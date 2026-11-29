@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { navigate } from '../../lib/router';
-import { cn } from '../../lib/utils';
+import { cn, isBlankValue } from '../../lib/utils';
 import { Button } from './Button';
 
 /**
@@ -64,17 +64,27 @@ export const SourceError: React.FC<{ what: string; onRetry: () => void; stale?: 
 /** Thin proportion bar inside tables and lists. */
 export const Bar: React.FC<{ value: number; max: number; tone?: string }> = ({ value, max, tone = 'bg-text-light' }) => (
   <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
-    <div className={cn('h-full rounded-full', tone)} style={{ width: `${max ? Math.max(2, (value / max) * 100) : 0}%` }} />
+    <div className={cn('h-full rounded-full', tone)} style={{ width: `${max && value ? Math.max(2, (value / max) * 100) : 0}%` }} />
   </div>
 );
 
 /** One small number inside a panel; `bad` when it breaks a rule. */
-export const Mini: React.FC<{ value: React.ReactNode; label: string; bad?: boolean; hint?: string }> = ({ value, label, bad, hint }) => (
+/** `sub`: an optional status line under the label (K-05 rate state), so the label itself stays short. */
+export const Mini: React.FC<{ value: React.ReactNode; label: string; bad?: boolean; hint?: string; sub?: string }> = ({ value, label, bad, hint, sub }) => (
   <div title={hint} className="min-w-0 px-3 py-2">
-    <div className={cn('truncate text-base font-semibold tabular-nums', bad ? 'text-danger-dark' : 'text-text')}>{value}</div>
-    <div className="truncate text-xs text-text-muted">{label}</div>
+    <div className={cn('truncate text-base font-semibold tabular-nums', bad ? 'text-danger-dark' : isBlankValue(value) ? 'text-text-light' : 'text-text')}>{value}</div>
+    <div className="text-xs text-text-muted">{label}</div>
+    {sub && <div className={cn('text-xs', bad ? 'text-danger-dark' : 'text-text-muted')}>{sub}</div>}
   </div>
 );
 export const MiniStrip: React.FC<{ children: React.ReactNode; cols: string }> = ({ children, cols }) => (
   <div className={cn('grid divide-x divide-border rounded-md border border-border', cols)}>{children}</div>
+);
+
+/**
+ * A block with nothing to list in its period: one line in place of an empty table or chart, saying what did not happen
+ * and over which dates, so "nothing happened" never looks like "failed to load".
+ */
+export const PanelEmpty: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
+  <p className={cn('rounded-md bg-background px-3 py-2.5 text-body text-text-muted', className)}>{children}</p>
 );

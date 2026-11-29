@@ -60,6 +60,7 @@ export function AnalyticsPage({ sub }: { sub?: string }) {
     <div className="h-full min-w-0 space-y-4 overflow-y-auto bg-background p-4 text-text sm:p-6">
       <PageHeader
         title="Phân tích"
+        description="Đọc theo tuần hoặc tháng. Chỉ tính người học, không tính tài khoản quản trị; tỉ lệ chỉ kết luận khi đủ mẫu."
         actions={<>
           {q.dataUpdatedAt > 0 && <span className="text-xs tabular-nums text-text-muted">Cập nhật {new Date(q.dataUpdatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>}
           <Button icon={<RotateCw />} label="Làm mới" loading={q.isFetching || shop.isFetching || missions.isFetching} onClick={refresh} />

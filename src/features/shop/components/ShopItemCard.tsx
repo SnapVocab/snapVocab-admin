@@ -2,7 +2,7 @@ import React from 'react';
 import { AdminShopItemDTO } from '../../../domains/shop/types';
 import { DerivedSaleState, formatFullDays } from '../../../domains/shop/mappers';
 import { Badge } from '../../../components/ui';
-import { BoosterIcon, CoinIcon, FreezeIcon } from '../../../components/brand/BrandIcons';
+import { BoosterIcon, CardFrameIcon, CoinIcon, FreezeIcon } from '../../../components/brand/BrandIcons';
 import { cn } from '../../../lib/utils';
 import { FramedAvatar, FramedCard } from './ShopItemPreview';
 import { ARTWORK_BG } from './artwork';
@@ -44,6 +44,22 @@ const Artwork: React.FC<{ item: AdminShopItemDTO }> = ({ item }) => {
       <span className="text-2xs">Chưa có ảnh</span>
     </div>
   );
+};
+
+/** The same artwork at list size (Dashboard, Phân tích): which item, at a glance, as the shelf shows it. */
+export const ItemThumb: React.FC<{ item: AdminShopItemDTO; size?: number }> = ({ item, size = 32 }) => {
+  // An icon URL that does not load (missing upload, storage down) falls back to the type glyph, not a broken-image box.
+  const [broken, setBroken] = React.useState(false);
+  if (item.type === 'CARD_FRAME') {
+    if (item.frameAssetUrl) {
+      return <img src={item.frameAssetUrl} alt="" className="shrink-0 object-contain" style={{ width: size, height: size }} />;
+    }
+    return <span className="flex shrink-0 items-center justify-center" style={{ width: size, height: size }}><CardFrameIcon size={Math.round(size * 0.85)} /></span>;
+  }
+  if (item.type === 'AVATAR_FRAME') return <FramedAvatar frameUrl={resolveFrameAsset(item)} size={size} />;
+  if (item.iconUrl && !broken) return <img src={item.iconUrl} alt="" onError={() => setBroken(true)} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
+  const Icon = item.type === 'STREAK_FREEZE' ? FreezeIcon : BoosterIcon;
+  return <span className="flex shrink-0 items-center justify-center" style={{ width: size, height: size }}><Icon size={Math.round(size * 0.7)} /></span>;
 };
 
 /** What sets this item apart from others of its type; the shelf already names the type. */

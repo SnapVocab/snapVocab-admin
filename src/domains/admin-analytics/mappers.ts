@@ -18,9 +18,18 @@ export const ANALYTICS_THRESHOLDS = {
   hardTopicRate: 0.6,
   /** …once it has at least this many answers; fewer answers are shown as "mẫu nhỏ". */
   minAnswers: 20,
+  /** Later reviews with a rating before the recall rate is read as more than "mẫu nhỏ". */
+  minRatings: 20,
 };
 
 export const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+
+/** Wilson 95% lower bound of wrong / answers: the backend's A-HARD order (fixtures sort by it). */
+export const wrongRateLow = (wrong: number, answers: number) => {
+  if (!answers) return 0;
+  const z = 1.96, p = wrong / answers;
+  return (p + (z * z) / (2 * answers) - z * Math.sqrt((p * (1 - p)) / answers + (z * z) / (4 * answers * answers))) / (1 + (z * z) / answers);
+};
 const ratio = (a: number, b: number) => (b ? a / b : 0);
 
 /* ── Học tập ─────────────────────────────────────────────────────────────── */
@@ -70,13 +79,40 @@ export function rootAccuracy(topics: TopicStat[]) {
     .sort((a, b) => a.accuracy - b.accuracy);
 }
 
+/**
+ * The four SRS buttons, colours as the app draws them (SnapVocab study-session-screen). AGAIN is called "Quên" here: its
+ * button says "Học lại", which on this page is already a card state (RELEARNING).
+ */
+export const RATINGS = [
+  { key: 'again', label: 'Quên', rule: 'Bấm "Học lại": chưa nhớ', color: '#E11D48' },
+  { key: 'hard', label: 'Khó', rule: 'Bấm "Khó": nhớ nhưng khó khăn', color: '#D97706' },
+  { key: 'good', label: 'Tốt', rule: 'Bấm "Tốt": đã nhớ', color: '#059669' },
+  { key: 'easy', label: 'Dễ', rule: 'Bấm "Dễ": nhớ dễ dàng', color: '#0284C7' },
+] as const;
+
+/** "Nhớ khi ôn": later reviews not rated AGAIN. null when the server does not send ratings yet (older backend). */
+export function recall(r: AdminAnalytics['learning']['ratings'] | undefined) {
+  if (!r) return null;
+  const rated = r.again + r.hard + r.good + r.easy;
+  return {
+    ...r,
+    rated,
+    rate: ratio(rated - r.again, rated),
+    small: rated < ANALYTICS_THRESHOLDS.minRatings,
+    rows: RATINGS.map((x) => ({ ...x, count: r[x.key], share: ratio(r[x.key], rated) })),
+  };
+}
+
 /* ── Giữ chân ────────────────────────────────────────────────────────────── */
 
 export const isSmallSample = (activated: number) => activated < ANALYTICS_THRESHOLDS.minRetentionN;
 
-/** Learners still studying w weeks after sign-up, summed over the cohorts old enough to have week w. */
+/**
+ * Learners still studying w weeks after sign-up, summed over the cohorts whose week w is over. A cohort's last cell is
+ * the running week, so counting it would read low early in the week (F2).
+ */
 export function cohortWeek(cohorts: AdminAnalytics['retention']['cohorts'], w: number) {
-  const old = cohorts.filter((c) => c.active.length > w);
+  const old = cohorts.filter((c) => c.active.length > w + 1);
   return { active: sum(old.map((c) => c.active[w])), size: sum(old.map((c) => c.size)) };
 }
 
@@ -89,6 +125,11 @@ export function streakDrop(longestReached: number[]) {
   }
   return best;
 }
+
+/* ── So với kỳ trước ─────────────────────────────────────────────────────── */
+
+/** Change of `cur` over `prev` (B4); null when there is no base to compare with. */
+export const change = (cur: number, prev: number | undefined) => (prev ? (cur - prev) / prev : null);
 
 /* ── Kinh tế ─────────────────────────────────────────────────────────────── */
 
@@ -104,8 +145,9 @@ export function coinVerdict(coinIn: number, coinOut: number) {
   return { ratio: r, state: 'balanced' as const, label: 'Cân bằng', text: `Vào/ra cân bằng: người học tiêu ${p} số Coin nhận được.` };
 }
 
-export function missionIncome(templates: MissionTemplate[] | undefined, inByMission: AdminAnalytics['economy']['inByMission']) {
-  const total = sum(inByMission.map((m) => m.coin));
+/** Shares are of every Coin in, so `inBadges` (the "Thưởng huy hiệu" row) counts in the total. */
+export function missionIncome(templates: MissionTemplate[] | undefined, inByMission: AdminAnalytics['economy']['inByMission'], inBadges = 0) {
+  const total = sum(inByMission.map((m) => m.coin)) + inBadges;
   return inByMission
     .map((m) => {
       const t = templates?.find((x) => x.code === m.code);

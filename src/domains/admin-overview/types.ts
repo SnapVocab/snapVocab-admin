@@ -32,7 +32,7 @@ export interface AdminOverview {
   /** Scan labels with no dictionary word (F-DICT-06), most frequent first. */
   unmappedLabels: { label: string; scans7d: number; learners: number }[];
   economy: {
-    /** coin_transactions: in = MISSION_REWARD, out = SHOP_PURCHASE (ADMIN_ADJUSTMENT has no API yet). */
+    /** coin_transactions: in = MISSION_REWARD + BADGE_REWARD, out = SHOP_PURCHASE (ADMIN_ADJUSTMENT has no API yet). */
     daily: { date: string; coinIn: number; coinOut: number }[];
     avgBalance: number;
   };

@@ -27,7 +27,15 @@ export interface Check {
   /** What is checked, phrased as the healthy state. */
   rule: string;
   issue: Issue | null;
+  /** K-05: set when the data cannot decide the rule yet; such a rule is neither passed nor an issue. */
+  undecided?: 'INCONCLUSIVE' | 'NO_DATA';
+  /** Shown instead of the state label when NO_DATA comes from a missing server value, not from zero events. */
+  undecidedLabel?: string;
 }
+
+export type CheckOutcome = 'VIOLATION' | 'PASS' | 'INCONCLUSIVE' | 'NO_DATA';
+/** The one classification the rule list, its counts and the "all passed" line use. */
+export const checkOutcome = (c: Check): CheckOutcome => (c.issue ? 'VIOLATION' : c.undecided ?? 'PASS');
 
 /**
  * Thresholds of the hint rules. UI hints only, nothing blocks on them (design.md P7).
@@ -39,18 +47,74 @@ export const THRESHOLDS = {
   staleDraftDays: 14,
   scanErrorRate: 0.05,
   scanErrorRateDanger: 0.15,
+  /** F3: fewer scans than this are not judged (1 failed of 1 is not "Nghiêm trọng"); same floor as p95 and missions. */
+  scanErrorMinTotal: 20,
   scanP95Ms: 10_000,
   unmappedScans7d: 10,
   missionMinRate: 0.25,
   missionMinAssigned: 20,
 };
 
+/**
+ * K-05 (WI-03): a rate judged against a hint threshold says how sure it is. Wilson 95% interval of k/n:
+ * VIOLATION when the whole interval is on the bad side, OK when it is all on the good side, NO_DATA when n = 0.
+ */
+export type RateState = 'NO_DATA' | 'VIOLATION' | 'OK' | 'INCONCLUSIVE';
+export const RATE_STATE_LABEL: Record<RateState, string> = { NO_DATA: 'Chưa có dữ liệu', VIOLATION: 'Vi phạm', OK: 'Đạt', INCONCLUSIVE: 'Chưa kết luận' };
+/**
+ * Three different blanks (PO 21/11): "0" = counted, nothing happened; NO_DATA "Chưa có dữ liệu" = no event in the period
+ * to compute a rate from; this one = events exist but the server did not report the value (e.g. p95 null after 25 scans).
+ */
+export const NOT_MEASURED_LABEL = 'Chưa đo được';
+/** p95 of fewer than this many finished scans is the slowest one or two, not a percentile. */
+export const P95_MIN_SAMPLE = 20;
+
+export function wilson(k: number, n: number): [number, number] {
+  const z = 1.96, p = k / n, z2n = (z * z) / n;
+  const mid = p + z2n / 2, half = z * Math.sqrt((p * (1 - p)) / n + z2n / (4 * n));
+  return [Math.max(0, (mid - half) / (1 + z2n)), Math.min(1, (mid + half) / (1 + z2n))];
+}
+
+/** `badWhen: 'above'`: k/n should stay ≤ threshold (error rate); `'below'`: it should stay ≥ threshold (completion). */
+export function rateState(k: number, n: number, threshold: number, badWhen: 'above' | 'below'): RateState {
+  if (n <= 0) return 'NO_DATA';
+  const [lo, hi] = wilson(k, n);
+  if (badWhen === 'above') return lo > threshold ? 'VIOLATION' : hi <= threshold ? 'OK' : 'INCONCLUSIVE';
+  return hi < threshold ? 'VIOLATION' : lo >= threshold ? 'OK' : 'INCONCLUSIVE';
+}
+
 const DAY = 86_400_000;
 const RANK: Record<Severity, number> = { danger: 0, warning: 1, info: 2 };
 
+/** "+1.250" / "−350", but a plain "0": a signed zero reads as a movement that did not happen. */
+export const signed = (x: number, sign: '+' | '−') => (x ? `${sign}${x.toLocaleString('vi-VN')}` : '0');
 export const pct = (x: number) => `${(x * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
 /** "2,4 giây"; "—" when there is nothing to measure (no scan finished in the range). */
 export const seconds = (ms: number | null) => (ms === null ? '—' : `${(ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây`);
+
+/** Scan error rate against its hint threshold, judged only from THRESHOLDS.scanErrorMinTotal scans on. */
+export function scanErrorState(failed: number, total: number): RateState {
+  if (total > 0 && total < THRESHOLDS.scanErrorMinTotal) return 'INCONCLUSIVE';
+  return rateState(failed, total, THRESHOLDS.scanErrorRate, 'above');
+}
+
+/** p95 is judged only from P95_MIN_SAMPLE finished scans on; below that it is the slowest one or two, not a percentile. */
+export function p95State(p95Ms: number | null, done: number): RateState {
+  if (!done || p95Ms === null) return 'NO_DATA';
+  if (done < P95_MIN_SAMPLE) return 'INCONCLUSIVE';
+  return p95Ms > THRESHOLDS.scanP95Ms ? 'VIOLATION' : 'OK';
+}
+/** Visible threshold text for verdict lines; these are suggestions, the PO has not approved them. No-break spaces keep "≤ 5%" on one line. */
+export const SUGGESTED = {
+  scanError: `lỗi ≤ ${pct(THRESHOLDS.scanErrorRate)}`,
+  scanP95: `≤ ${seconds(THRESHOLDS.scanP95Ms).replace(' ', ' ')}`,
+};
+/**
+ * "Vi phạm · ngưỡng gợi ý ≤ 10 giây": every verdict names what it was compared with (W3); NO_DATA compares nothing.
+ * `events`: how many events the value should have come from; NO_DATA with events is "Chưa đo được", not "Chưa có dữ liệu".
+ */
+export const verdict = (state: RateState, threshold: string, events = 0) =>
+  (state === 'NO_DATA' ? (events > 0 ? NOT_MEASURED_LABEL : RATE_STATE_LABEL.NO_DATA) : `${RATE_STATE_LABEL[state]} · ngưỡng gợi ý ${threshold}`);
 const pathFor = (base: string, ids: number[]) => (ids.length === 1 ? `${base}/${ids[0]}` : base);
 const list = (xs: string[], max = 3) => xs.slice(0, max).join('; ') + (xs.length > max ? `; và ${xs.length - max} mục khác` : '');
 
@@ -141,24 +205,35 @@ function shopChecks(shop: AdminShopItemDTO[], now: Date): Check[] {
 function overviewChecks(o: AdminOverview, missions: MissionTemplate[] | undefined, scope: Check['scope']): Check[] {
   const t = o.scan.today;
   const rate = t.total ? t.failed / t.total : 0;
+  const errorState = scanErrorState(t.failed, t.total);
+  const [errLo, errHi] = t.total ? wilson(t.failed, t.total) : [0, 0];
+  const doneToday = o.scan.daily.at(-1)?.done ?? 0;
   const topError = [...o.scan.errors7d].sort((a, b) => b.count - a.count)[0];
   const labels = o.unmappedLabels.filter((l) => l.scans7d >= THRESHOLDS.unmappedScans7d);
-  const low = o.missions.filter((m) => m.assigned7d >= THRESHOLDS.missionMinAssigned && m.completed7d / m.assigned7d < THRESHOLDS.missionMinRate);
+  const judged = o.missions.filter((m) => m.assigned7d >= THRESHOLDS.missionMinAssigned)
+    .map((m) => ({ m, state: rateState(m.completed7d, m.assigned7d, THRESHOLDS.missionMinRate, 'below') }));
+  const low = judged.filter((j) => j.state === 'VIOLATION').map((j) => j.m);
+  const undecided = (s: RateState): Check['undecided'] => (s === 'NO_DATA' || s === 'INCONCLUSIVE' ? s : undefined);
+  const missionUndecided: Check['undecided'] = !judged.length ? 'NO_DATA' : judged.some((j) => j.state === 'INCONCLUSIVE') ? 'INCONCLUSIVE' : undefined;
+  const p95 = p95State(t.p95Ms, doneToday);
   const template = (code: string) => missions?.find((m) => m.code === code);
 
   return [
     {
-      id: 'scan-errors', area: 'SCAN', scope, rule: `Tỉ lệ scan lỗi hôm nay ≤ ${pct(THRESHOLDS.scanErrorRate)}`,
-      issue: rate > THRESHOLDS.scanErrorRate ? {
-        severity: rate > THRESHOLDS.scanErrorRateDanger ? 'danger' : 'warning',
+      id: 'scan-errors', area: 'SCAN', scope, rule: `Tỉ lệ scan lỗi hôm nay ≤ ${pct(THRESHOLDS.scanErrorRate)} (ngưỡng gợi ý; cần ≥ ${THRESHOLDS.scanErrorMinTotal} lượt, hôm nay ${t.total})`,
+      undecided: undecided(errorState),
+      issue: errorState === 'VIOLATION' ? {
+        severity: errLo > THRESHOLDS.scanErrorRateDanger ? 'danger' : 'warning',
         title: `Scan lỗi ${pct(rate)} hôm nay`,
-        detail: `${t.failed}/${t.total} lượt lỗi${topError ? `; lỗi gặp nhiều nhất 7 ngày: ${scanErrorLabel(topError.code).toLowerCase()} (${topError.count} lượt)` : ''}. Lượt lỗi không trừ quota của người học.`,
+        detail: `${t.failed}/${t.total} lượt lỗi, khoảng tin cậy 95% ${pct(errLo)}–${pct(errHi)}${topError ? `; lỗi gặp nhiều nhất 7 ngày: ${scanErrorLabel(topError.code).toLowerCase()} (${topError.count} lượt)` : ''}. Lượt lỗi không trừ quota của người học.`,
         cta: 'Xem vận hành scan', path: '/ai-scan',
       } : null,
     },
     {
-      id: 'scan-p95', area: 'SCAN', scope, rule: `p95 thời gian xử lý scan ≤ ${seconds(THRESHOLDS.scanP95Ms)}`,
-      issue: t.p95Ms !== null && t.p95Ms > THRESHOLDS.scanP95Ms ? {
+      id: 'scan-p95', area: 'SCAN', scope, rule: `p95 thời gian xử lý scan ≤ ${seconds(THRESHOLDS.scanP95Ms)} (ngưỡng gợi ý; cần ≥ ${P95_MIN_SAMPLE} lượt hoàn tất, hôm nay ${doneToday})`,
+      undecided: undecided(p95),
+      ...(p95 === 'NO_DATA' && doneToday > 0 && { undecidedLabel: NOT_MEASURED_LABEL }),
+      issue: p95 === 'VIOLATION' ? {
         severity: 'warning', title: `Scan chậm: p95 ${seconds(t.p95Ms)}`,
         detail: `p50 ${seconds(t.p50Ms)}; máy chủ có ${o.scan.config.workers} worker xử lý lần lượt. Báo đội kỹ thuật kiểm tra dịch vụ AI.`,
         cta: 'Xem vận hành scan', path: '/ai-scan',
@@ -182,7 +257,8 @@ function overviewChecks(o: AdminOverview, missions: MissionTemplate[] | undefine
       } : null,
     },
     {
-      id: 'mission-completion', area: 'MISSIONS', scope, rule: `Nhiệm vụ được giao ≥ ${THRESHOLDS.missionMinAssigned} lần có tỉ lệ hoàn thành ≥ ${pct(THRESHOLDS.missionMinRate)} (7 ngày)`,
+      id: 'mission-completion', area: 'MISSIONS', scope, rule: `Nhiệm vụ được giao ≥ ${THRESHOLDS.missionMinAssigned} lần không có tỉ lệ hoàn thành chắc chắn dưới ${pct(THRESHOLDS.missionMinRate)} (7 ngày, ngưỡng gợi ý)`,
+      undecided: low.length ? undefined : missionUndecided,
       issue: low.length ? {
         severity: 'info', title: `${low.length} nhiệm vụ ít người hoàn thành`,
         detail: `${list(low.map((m) => `${template(m.code)?.name ?? m.code}: ${pct(m.completed7d / m.assigned7d)} (${m.completed7d}/${m.assigned7d})`))}. Có thể quá khó hoặc bị bỏ qua.`,

@@ -23,8 +23,8 @@ Dashboard trả lời "hôm nay có gì hỏng". Phân tích trả lời **"sả
 
 | Tab (`/analytics/:tab`) | Câu hỏi | Khối | Hành động dẫn tới |
 | :--- | :--- | :--- | :--- |
-| Học tập (`learning`) | Người học có nhớ từ không, chủ đề nào khó? | Dải KPI · Trạng thái thẻ (FSRS) · Độ chính xác quiz theo nhóm chủ đề · Chủ đề khó · Từ hay sai và hay quên | `/topics/:c/:root/:child`, `/dictionary/:word`, `/missions` |
-| Giữ chân (`retention`) | Người học có quay lại không? | Dải KPI · Cohort theo tuần đăng ký · Chuỗi học đi được bao xa · Nhóm cần chú ý | `/learners`, `/missions/:id` (Giữ Lửa Mỗi Ngày) |
+| Học tập (`learning`) | Người học có nhớ từ không, chủ đề nào khó? | Dải KPI · Hoạt động học theo ngày · Người học mỗi ngày · Nhớ khi ôn (mức chấm FSRS, lần ôn thứ hai trở đi) · Trạng thái thẻ (FSRS) · Độ chính xác quiz theo nhóm chủ đề · Chủ đề khó · Từ hay sai và hay quên | `/topics/:c/:root/:child`, `/dictionary/:word`, `/missions` |
+| Giữ chân (`retention`) | Người học có quay lại không? | Dải KPI · Cohort theo tuần đăng ký · Còn học sau N tuần · Chuỗi học đi được bao xa (mốc kèm ảnh huy hiệu chuỗi) · Nhóm cần chú ý (link sang Người học đã lọc) | `/learners`, `/missions/:id` (Giữ Lửa Mỗi Ngày) |
 | Kinh tế (`economy`) | Coin có cân, vật phẩm nào bán được? | Dải KPI · Cân bằng Coin · Coin phát/tiêu theo ngày · Nguồn Coin vào · Coin tiêu theo loại · Hiệu quả vật phẩm | `/shop/:id`, `/missions/:id` |
 | Scan (`scan`) | Scan có ra từ học được không? | Dải KPI · Phễu scan → có nhãn → có từ → lưu · Độ tin cậy nhãn · Thời gian xử lý và lỗi · Nhãn chưa có từ | `/ai-scan` |
 
@@ -32,7 +32,9 @@ Dashboard trả lời "hôm nay có gì hỏng". Phân tích trả lời **"sả
 - Tab "Tổng quan điều hành" của bản cũ đã gộp vào Dashboard (review §3.2).
 - Bố cục giữ mật độ bản mock cũ (dải số liệu, lưới nhiều tầng, biểu đồ, bảng dày); chỉ thay dữ liệu ngoài scope.
 
-**Đã bỏ khỏi bản cũ** (không có trong domain): CEFR, hộp Leitner, Gems, Streak Freeze, "doanh thu" Shop, % độ tin cậy AI, cặp nhầm lẫn từ báo cáo người học (OQ-ADS-02 FUTURE), GPU auto-scale, Gemini, Cloudflare R2, "khả năng cứu vãn %".
+**2026-11-23 (chưa commit):** F1 Coin vào gồm thưởng huy hiệu (dòng "Thưởng huy hiệu" ở Nguồn Coin vào); F2 "Còn học ở tuần N" chỉ cộng cohort đã qua hết tuần N (ô tuần đang chạy in nghiêng); F3 lỗi scan cần ≥ 20 lượt mới kết luận (`THRESHOLDS.scanErrorMinTotal`, chờ PO OQ-DASH-01); F6 key bảng từ hay sai; F7 "Ngừng học 8–30 ngày" theo ngày lịch; B3 KPI "Đang giữ chuỗi", "Ngày dùng Streak Freeze · 30 ngày" và "đang giữ" ở dải mốc chuỗi; B4 dòng "▲/▼ N% so với X ngày trước" dưới KPI số lượng (học tập: tô màu; Coin, scan: trung tính).
+
+**Đã bỏ khỏi bản cũ** (không có trong domain): CEFR, hộp Leitner, Gems, "doanh thu" Shop, % độ tin cậy AI, cặp nhầm lẫn từ báo cáo người học (OQ-ADS-02 FUTURE), GPU auto-scale, Gemini, Cloudflare R2, "khả năng cứu vãn %".
 
 ## 2. Quy tắc dữ liệu
 
@@ -44,9 +46,10 @@ Dashboard trả lời "hôm nay có gì hỏng". Phân tích trả lời **"sả
 | Độ chính xác quiz | `quiz_questions.outcome` CORRECT / (CORRECT + INCORRECT), theo `topic_item_id` → chủ đề con → nhóm gốc |
 | Chủ đề khó | Đúng < 60% khi có ≥ 20 câu trả lời. Dưới 20 câu: nhãn "mẫu nhỏ", xếp cuối, không bao giờ là "khó" |
 | Quên | Tổng `fsrs_records.lapses` hiện tại của mục từ, cộng trên mọi người học (từ trước tới nay, không theo kỳ: backend không lưu lịch sử ôn) |
-| Cohort | Tuần đăng ký (`users.created_at`, tuần bắt đầu thứ Hai, giờ VN); ô tuần N = số người của cohort có học trong tuần N sau đăng ký |
-| Chuỗi | `longest_streak_days` (kỷ lục của mỗi người); mốc 7 và 30 ngày là huy hiệu STREAK_7, STREAK_30 |
-| Coin vào / ra | `coin_transactions`: MISSION_REWARD (gồm Coin dự phòng của quà vật phẩm) / SHOP_PURCHASE. ADMIN_ADJUSTMENT hiện 0, FUTURE (OQ-ADS-07) |
+| Cohort | Tuần đăng ký (`users.created_at`, tuần bắt đầu thứ Hai, giờ VN); ô tuần N = số người của cohort có học trong tuần N sau đăng ký. "Còn học ở tuần N" chỉ cộng cohort đã qua hết tuần N |
+| Chuỗi | `longest_streak_days` (kỷ lục của mỗi người); mốc 7 và 30 ngày là huy hiệu STREAK_7, STREAK_30. **Đang giữ** = chuỗi còn sống hôm nay đúng như app hiện, gồm ngày được Streak Freeze giữ (`currentReached`) |
+| Coin vào / ra | `coin_transactions`: MISSION_REWARD (gồm Coin dự phòng của quà vật phẩm) + BADGE_REWARD / SHOP_PURCHASE. ADMIN_ADJUSTMENT hiện 0, FUTURE (OQ-ADS-07) |
+| So với kỳ trước | `previous` của API: cùng tổng trên kỳ liền trước cùng độ dài. Không hiện khi kỳ trước là 0 hoặc máy chủ chưa trả |
 | Phễu scan | Gửi = `scan_requests`; Có nhãn = DONE và `detection_count > 0`; Có từ = ≥ 1 nhãn có mục từ điển; Lưu = người học lưu ≥ 1 từ từ lượt đó |
 | Độ tin cậy nhãn | `reliability` theo nguồn (ai-service `reliability_by_source`): HIGH = od, od_tile · MEDIUM = self, dense · LOW = base. Không hiện %: `score` là hằng số xếp hạng |
 
@@ -55,7 +58,7 @@ Dashboard trả lời "hôm nay có gì hỏng". Phân tích trả lời **"sả
 | ID | Quy tắc | Gợi ý |
 | :--- | :--- | :--- |
 | `STREAK_AT_RISK` | Chuỗi ≥ 3 ngày, hôm nay chưa học | Nhắc ôn trước khi hết ngày |
-| `IDLE_8_30` | Lần học cuối cách 8–30 ngày (khớp bộ lọc của màn Người học) | Mời quay lại; xem nhiệm vụ có quá khó không |
+| `IDLE_8_30` | Có học trong 30 ngày, không học trong 7 ngày gần nhất (ngày lịch, hôm nay là ngày 1; màn Người học tính theo giờ nên có thể lệch dưới một ngày ở mép) | Mời quay lại; xem nhiệm vụ có quá khó không |
 | `NEVER_STUDIED` | Đã kích hoạt, chưa học lần nào | Xem lại hướng dẫn lần đầu |
 | `PENDING_EMAIL` | Chưa xác minh email | Kiểm tra email xác minh |
 

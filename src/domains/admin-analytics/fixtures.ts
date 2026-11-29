@@ -11,6 +11,7 @@ import { FIXTURE_NOW, fixtureList } from '../admin-learners/fixtures';
 import { activityOf } from '../admin-learners/mappers';
 import type { ScanErrorCode } from '../admin-learners/types';
 import type { AdminAnalytics, AnalyticsDays } from './types';
+import { sum, wrongRateLow } from './mappers';
 
 const DAY = 86_400_000;
 const VN = 7 * 3_600_000;
@@ -94,11 +95,21 @@ export async function fixtureAnalytics(days: AnalyticsDays): Promise<AdminAnalyt
   /* learning */
   const totalCards = activated.reduce((s, l) => s + l.wordsSaved, 0);
   const [nw, learning, relearning, review, mastered, suspended] = split(totalCards, [34, 9, 3, 38, 15, 1]);
+  // About a third of reviews are a card's first rating; later ones are recalled 85–92% of the time.
   const learningDaily = dates.map((date, i) => {
     const f = dayFactor(i);
     const quizAnswers = Math.round((90 + r() * 60) * f);
-    return { date, reviews: Math.round((180 + r() * 80) * f), newWords: Math.round((50 + r() * 30) * f), quizAnswers, quizCorrect: Math.round(quizAnswers * (0.7 + r() * 0.08)) };
+    const reviews = Math.round((180 + r() * 80) * f);
+    const rated = Math.round(reviews * 0.66);
+    return {
+      date, reviews, newWords: Math.round((50 + r() * 30) * f), quizAnswers, quizCorrect: Math.round(quizAnswers * (0.7 + r() * 0.08)),
+      learners: Math.round(activated.length * (0.35 + r() * 0.2) * f), rated, recalled: Math.round(rated * (0.85 + r() * 0.07)),
+    };
   });
+  const rated = sum(learningDaily.map((d) => d.rated));
+  const forgot = rated - sum(learningDaily.map((d) => d.recalled));
+  const [hard, good, easy] = split(rated - forgot, [18, 64, 18]);
+  const ratings = { again: forgot, hard, good, easy, firstReviews: sum(learningDaily.map((d) => d.reviews)) - rated, unrated: 0 };
   const topics = TOPICS.map(([rootId, rootName, topicId, name, acc, perDay]) => {
     const answers = Math.max(1, Math.round(perDay * days * (0.85 + r() * 0.3)));
     return { collectionId: 1, rootId, rootName, topicId, name, answers, correct: Math.round(answers * acc), learners: Math.min(activated.length, Math.round(3 + answers / 6)) };
@@ -108,7 +119,10 @@ export async function fixtureAnalytics(days: AnalyticsDays): Promise<AdminAnalyt
     const answers = Math.max(1, Math.round((perWeek * days) / 7));
     const t = topicOf.get(topicId)!;
     return { word, collectionId: 1, rootId: t.rootId, topicId, topicName: t.name, answers, wrong: Math.round(answers * wrongRate), lapses: Math.round(answers * wrongRate * 0.4), learners: Math.min(activated.length, Math.round(2 + answers / 3)) };
-  });
+  }).sort((x, y) => wrongRateLow(y.wrong, y.answers) - wrongRateLow(x.wrong, x.answers));
+  // About 8 answers per finished quiz; some are cancelled or left open past the TTL.
+  const completed = Math.round(sum(learningDaily.map((d) => d.quizAnswers)) / 8);
+  const quizSessions = { completed, cancelled: Math.round(completed * 0.12), expired: Math.round(completed * 0.07), inProgress: 2 };
 
   /* retention: from the learner rows, so it matches the Learners screen */
   const monday = (ms: number) => {
@@ -131,6 +145,9 @@ export async function fixtureAnalytics(days: AnalyticsDays): Promise<AdminAnalyt
   });
   const longestReached = Array.from({ length: 30 }, (_, d) => activated.filter((l) => l.longestStreakDays >= d + 1).length);
   const todayStart = vnDayStart(0);
+  // Alive = studied today or yesterday; the fixtures hold no Streak Freeze units.
+  const alive = activated.filter((l) => l.lastStudiedAt && new Date(l.lastStudiedAt).getTime() >= todayStart - DAY);
+  const currentReached = Array.from({ length: 30 }, (_, d) => alive.filter((l) => l.streakDays >= d + 1).length);
   const segments = [
     { id: 'STREAK_AT_RISK' as const, count: activated.filter((l) => l.streakDays >= 3 && l.lastStudiedAt && new Date(l.lastStudiedAt).getTime() < todayStart).length },
     { id: 'IDLE_8_30' as const, count: activated.filter((l) => activityOf(l.lastStudiedAt, FIXTURE_NOW) === 'IDLE').length },
@@ -147,7 +164,8 @@ export async function fixtureAnalytics(days: AnalyticsDays): Promise<AdminAnalyt
   const coinOutTotal = sales.reduce((s, x) => s + x.coin, 0);
   const economyOut = split(coinOutTotal, dates.map((_, i) => (0.3 + r() * 1.4) * dayFactor(i)));
   const coinInTotal = economyIn.reduce((s, x) => s + x, 0);
-  const inSplit = split(coinInTotal, MISSIONS.map(([, w]) => w));
+  const inBadges = Math.round(coinInTotal * 0.06);
+  const inSplit = split(coinInTotal - inBadges, MISSIONS.map(([, w]) => w));
 
   /* scan */
   const scanDaily = dates.map((date, i) => {
@@ -161,6 +179,9 @@ export async function fixtureAnalytics(days: AnalyticsDays): Promise<AdminAnalyt
   const withWord = Math.round(withLabels * 0.78);
   const [high, medium, low] = split(Math.round(withLabels * 3.2), [52, 31, 17]);
   const errorCounts = split(failed, ERROR_MIX.map(([, w]) => w));
+  const learners = Math.min(activated.length, Math.round(activated.length * (0.6 + scale * 0.1)));
+  /** The previous window: 75–110% of this one, so the strip shows both ▲ and ▼. */
+  const prev = (x: number) => Math.round(x * (0.75 + r() * 0.35));
 
   return {
     generatedAt: FIXTURE_NOW.toISOString(),
@@ -168,13 +189,17 @@ export async function fixtureAnalytics(days: AnalyticsDays): Promise<AdminAnalyt
     learning: {
       cards: { new: nw, learning, relearning, review, mastered, suspended, dueToday: Math.round(totalCards * 0.11) },
       daily: learningDaily,
+      learners,
+      ratings,
+      quizSessions,
       topics,
       hardWords,
     },
-    retention: { activated: activated.length, cohorts, longestReached, segments },
+    retention: { activated: activated.length, cohorts, longestReached, currentReached, freeze30d: { days: 7, learners: 4 }, segments },
     economy: {
       daily: dates.map((date, i) => ({ date, coinIn: economyIn[i], coinOut: economyOut[i] })),
       inByMission: MISSIONS.map(([code], i) => ({ code, coin: inSplit[i] })),
+      inBadges,
       adjustments: 0,
       sales,
       circulation: activated.reduce((s, l) => s + l.coin, 0),
@@ -192,6 +217,15 @@ export async function fixtureAnalytics(days: AnalyticsDays): Promise<AdminAnalyt
         label, scans: Math.max(1, Math.round((perWeek * days) / 7)), learners: Math.min(activated.length, Math.round(learners * Math.max(1, Math.sqrt(days / 7)))),
         lastSeen: new Date(now - hoursAgo * 3_600_000).toISOString(),
       })),
+    },
+    previous: {
+      learners: Math.round(learners * 0.9),
+      reviews: prev(learningDaily.reduce((s, d) => s + d.reviews, 0)),
+      newWords: prev(learningDaily.reduce((s, d) => s + d.newWords, 0)),
+      quizAnswers: prev(learningDaily.reduce((s, d) => s + d.quizAnswers, 0)),
+      coinIn: prev(coinInTotal),
+      coinOut: prev(coinOutTotal),
+      scans: prev(done + failed),
     },
   };
 }
