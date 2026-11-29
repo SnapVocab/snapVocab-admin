@@ -213,7 +213,7 @@ Mục tiêu: admin trông như công cụ một đội vận hành dùng hằng 
 | | Mẫu thẻ (`/templates`, `/templates/:id`) | **NOW** (đọc schema, mẫu, chủ đề, mục từ) · MOCK (sửa mẫu, đặt mặc định: chưa có API ghi; không dùng `PUT /api/schemas/{id}`) | **Đã làm lại 2026-10-21** ([templates_ui.md](./templates_ui.md)): mỗi mẫu một hàng vẽ bằng renderer của app trên từ thật, bảng thuộc tính × mẫu, editor theo §5.5 với kiểm tra Quiz, hiển thị, dữ liệu. Ghi chờ `PUT`/`POST /api/admin/templates` (§8 của đặc tả) |
 | | AI Scan (`/ai-scan`) | MOCK (Vận hành · Nhãn chưa có từ · Lịch sử) | Bản mock cũ. Gộp Scan Monitor |
 | LIVEOPS | Nhiệm vụ hằng ngày (`/missions`, `/missions/:id`) | **NOW** | Đã làm lại (rev 2). Thêm panel Hiệu quả: MOCK |
-| | Cửa hàng & Vật phẩm (`/shop`, `/shop/:id`) | **NOW** | Đã làm lại (rev 2). Thêm panel Hiệu quả: MOCK |
+| | Cửa hàng & Vật phẩm (`/shop`, `/shop/:id`) | **NOW** | Đã làm lại (rev 2). Panel Hiệu quả ở `/shop/:id` (vật phẩm đã phát hành): **NOW**, đọc `economy.sales` của `GET /api/admin/analytics` |
 | | Huy hiệu (`/badges`, `/badges/:id`) | **NOW** P1 (xem) · MOCK P2 (sửa nội dung, Bật/Tắt, ước tính cấp bù) | **Đã làm lại 2026-10-21** ([admin_badges_ui.md](../../../docs/ui/admin_badges_ui.md) rev 3). Sau cờ `VITE_ADMIN_BADGES_ENABLED`; P2 chạy trên dữ liệu mẫu (`VITE_ADMIN_BADGES_FIXTURES`) tới khi có `PATCH` |
 | | Thông báo | **NOW** (composer, A8) · MOCK (lịch sử) | Chưa có màn |
 | | Bảng xếp hạng (`/leaderboard`) | NOW (chỉ xem) | **Đã dựng 2026-10-21** ([leaderboard_ui.md](./leaderboard_ui.md)); gọi `GET /api/admin/leaderboards` thật từ 2026-11-10 ([leaderboard_backend.md](../../../docs/sa/leaderboard_backend.md) rev 1.3, backend trên nhánh `feat/leaderboard`, chưa deploy); phát hành sau màn người học |
