@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { checkOutcome, NOT_MEASURED_LABEL, openIssues, p95State, RATE_STATE_LABEL, rateState, recentChanges, runChecks, scanErrorState, signed, SUGGESTED, verdict, wilson, type Check } from '../src/domains/admin-overview/mappers';
+import { checkOutcome, DEFAULT_THRESHOLDS, missionState, NOT_MEASURED_LABEL, openIssues, p95State, RATE_STATE_LABEL, rateState, recentChanges, runChecks, scanErrorState, signed, SUGGESTED, verdict, wilson, type Check } from '../src/domains/admin-overview/mappers';
 import { fixtureOverview } from '../src/domains/admin-overview/fixtures';
 import { fixtureAnalytics } from '../src/domains/admin-analytics/fixtures';
 import { ScanTab } from '../src/features/analytics/tabs';
@@ -102,7 +102,7 @@ test('O4. overview fixture agrees with the Learners fixture and drives the MOCK 
   assert.equal(checkOutcome(checks.find((c) => c.id === 'mission-completion')!), 'INCONCLUSIVE');
   const clearlyLow = { ...o, missions: o.missions.map((m) => (m.code === 'PERFECT_MINI_QUIZ' ? { ...m, completed7d: 10 } : m)) };
   const low = issue(runChecks({ missions: seed, overview: clearlyLow, now: NOW }), 'mission-completion')!;
-  assert.match(low.detail, /Quiz Ngắn Hoàn Hảo: 8,5% \(10\/117\)/);
+  assert.match(low.detail, /Quiz Ngắn Hoàn Hảo: 8,5% \(10\/117, khoảng tin cậy 95% dưới 25%\)/);
   assert.equal(low.path, '/missions/4');
   assert.match(issue(checks, 'scan-unmapped')!.title, /^3 nhãn/);
   // AC-DASH-07: the same numbers from the real API are real alerts.
@@ -251,6 +251,49 @@ test('O4d. WI-03 W1/W3: status words never sit in a truncated value line, and ev
   const p95Violation = verdict('VIOLATION', SUGGESTED.scanP95);
   assert.ok(!html(5, 0, 18_000).includes(p95Violation));
   assert.ok(html(60, 15, 19_600).includes(p95Violation));
+});
+
+test('O4e. PO 2026-11-29: 1–19 given is "Chưa kết luận", only 0 is "Chưa có dữ liệu"; a quiet day is one line; work comes first', async () => {
+  assert.equal(missionState(0, 0, DEFAULT_THRESHOLDS), 'NO_DATA');
+  assert.equal(missionState(0, 5, DEFAULT_THRESHOLDS), 'INCONCLUSIVE'); // 0/5 is not judged either
+  assert.equal(missionState(19, 19, DEFAULT_THRESHOLDS), 'INCONCLUSIVE');
+  assert.equal(missionState(2, 20, DEFAULT_THRESHOLDS), 'INCONCLUSIVE'); // 10%, but the interval reaches 30%
+  assert.equal(missionState(1, 30, DEFAULT_THRESHOLDS), 'VIOLATION'); // upper bound 16,7%
+  const o = await fixtureOverview();
+  const rule = (missions: typeof o.missions) => runChecks({ overview: { ...o, missions }, now: NOW }).find((c) => c.id === 'mission-completion')!;
+  // The bug: no template reaching 20 used to make the whole rule "Chưa có dữ liệu".
+  assert.equal(checkOutcome(rule(o.missions.map((m) => ({ ...m, assigned7d: 7, completed7d: 1 })))), 'INCONCLUSIVE');
+  assert.equal(checkOutcome(rule(o.missions.map((m) => ({ ...m, assigned7d: 0, completed7d: 0 })))), 'NO_DATA');
+  // Thresholds come from the API when it sends them.
+  assert.equal(checkOutcome(rule([{ code: 'X', assigned7d: 40, completed7d: 4 }])), 'VIOLATION');
+  const lenient = { ...o, missions: [{ code: 'X', assigned7d: 40, completed7d: 4 }], thresholds: { ...DEFAULT_THRESHOLDS, missionMinRate: 0.05 } };
+  assert.equal(checkOutcome(runChecks({ overview: lenient, now: NOW }).find((c) => c.id === 'mission-completion')!), 'INCONCLUSIVE');
+
+  const quietDay = {
+    ...o, unmappedLabels: [],
+    scan: { ...o.scan, today: { total: 100, failed: 0, p50Ms: 2_000, p95Ms: 3_000, queueFull: 0, quotaHit: 0 }, daily: [...o.scan.daily.slice(0, -1), { date: o.scan.daily.at(-1)!.date, done: 100, failed: 0 }] },
+    missions: o.missions.map((m) => ({ ...m, assigned7d: 7, completed7d: 1 })),
+    internalExcluded: 3, learners: { ...o.learners, activePrev7d: o.learners.active7d },
+  };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(missionKeys.list, seed);
+  client.setQueryData(adminShopKeys.list(CATALOG_PARAMS), { data: shop, meta: { page: 0, size: 100, total: 3, pages: 1 } });
+  client.setQueryData(overviewKeys.all, quietDay);
+  const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client }, React.createElement(DashboardPage)));
+  const checks = runChecks({ missions: seed, shop, overview: quietDay, now: NOW });
+  // Every assert.ok has a message: without one, a failure under tsx hangs while Node reads the source for the expression.
+  assert.ok(!openIssues(checks).length, 'a quiet day has no open issue');
+  const undecided = checks.filter((c) => !c.issue && c.undecided).length;
+  assert.match(html, new RegExp(`Không có vi phạm trong ${checks.length - undecided} quy tắc đủ dữ liệu; ${undecided} chưa kết luận`));
+  assert.ok(!html.includes('Quy tắc đã kiểm'), 'one line, not a header plus a fold');
+  assert.ok(html.indexOf('Cần xử lý') < html.indexOf('Chỉ số vận hành'), '"Cần xử lý" before the KPI strip');
+  assert.ok(html.includes('không tính tài khoản quản trị và 3 tài khoản nội bộ') && !html.includes('Số liệu đang bao gồm tài khoản nội bộ'), 'internal accounts said in the description');
+  // An older backend (no flag) and one with nobody marked both say the numbers still include team accounts.
+  for (const internalExcluded of [undefined, 0]) {
+    client.setQueryData(overviewKeys.all, { ...o, internalExcluded });
+    const page = renderToStaticMarkup(React.createElement(QueryClientProvider, { client }, React.createElement(DashboardPage)));
+    assert.ok(page.includes('Số liệu đang bao gồm tài khoản nội bộ'), `notice when internalExcluded = ${internalExcluded}`);
+  }
 });
 
 test('O5. open issues: most severe first, real before sample at the same severity', () => {

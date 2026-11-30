@@ -77,8 +77,9 @@ export const Mini: React.FC<{ value: React.ReactNode; label: string; bad?: boole
     {sub && <div className={cn('text-xs', bad ? 'text-danger-dark' : 'text-text-muted')}>{sub}</div>}
   </div>
 );
+/** Always inside a Panel, which draws the box: hairlines above and below only, so it is not a box in a box. */
 export const MiniStrip: React.FC<{ children: React.ReactNode; cols: string }> = ({ children, cols }) => (
-  <div className={cn('grid divide-x divide-border rounded-md border border-border', cols)}>{children}</div>
+  <div className={cn('grid divide-x divide-border border-y border-border', cols)}>{children}</div>
 );
 
 /**

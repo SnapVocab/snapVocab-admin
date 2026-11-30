@@ -5,12 +5,13 @@ import { useMissionTemplates } from '../../domains/admin-missions/queries';
 import { useShopCatalog } from '../../domains/shop/queries';
 import { useOverview } from '../../domains/admin-overview/queries';
 import { overviewUsesFixtures } from '../../domains/admin-overview/api';
-import { recentChanges, runChecks, scanErrorState, SUGGESTED, verdict } from '../../domains/admin-overview/mappers';
-import { ActionCenter, EconomyBand, LearningBand, RecentChangesPanel, ScanBand, VitalsStrip } from './blocks';
+import { excludedText, recentChanges, runChecks, scanErrorState, SUGGESTED, verdict } from '../../domains/admin-overview/mappers';
+import { ActionCenter, EconomyBand, InternalNotice, LearningBand, RecentChangesPanel, ScanBand, VitalsStrip } from './blocks';
 
 /**
  * Dashboard · direction C "Bảng điều phối vận hành" (design.md §4.1, dashboard_ui.md).
- * Order = what an operator does each morning: see today's numbers → fix what is broken → is scan healthy → are learners learning → is the economy balanced.
+ * Order (PO 2026-11-29) = what an operator does each morning: fix what is broken → today's numbers → is scan healthy →
+ * are learners learning → is the economy balanced → what changed.
  */
 export function DashboardPage() {
   const missions = useMissionTemplates();
@@ -38,7 +39,7 @@ export function DashboardPage() {
     <div className="h-full min-w-0 space-y-4 overflow-y-auto bg-background p-4 text-text sm:p-6">
       <PageHeader
         title="Dashboard"
-        description="Hôm nay và 14 ngày gần nhất. Chỉ tính người học, không tính tài khoản quản trị; ngày theo giờ Việt Nam."
+        description={`Hôm nay và 14 ngày gần nhất. Chỉ tính người học, ${excludedText(o?.internalExcluded)}; ngày theo giờ Việt Nam.`}
         actions={<>
           {updated > 0 && <span className="text-xs tabular-nums text-text-muted">Cập nhật {new Date(updated).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>}
           <Button icon={<RotateCw />} label="Làm mới" loading={fetching} onClick={refresh} />
@@ -51,11 +52,13 @@ export function DashboardPage() {
         </SampleDataNotice>
       )}
 
-      {/* 1 · Today in numbers first, so the page opens on the state of things; each with its comparison and 14-day shape. */}
-      {o && <VitalsStrip o={o} scanVerdict={scanVerdict} />}
+      {o && <InternalNotice excluded={o.internalExcluded} />}
 
-      {/* 2 · What is broken, with every rule that was checked. */}
+      {/* 1 · What is broken, with every rule that was checked; one line when nothing is. */}
       <ActionCenter checks={checks} pending={pending} failed={failed} />
+
+      {/* 2 · Today in numbers, each with its comparison and 14-day shape. */}
+      {o && <VitalsStrip o={o} scanVerdict={scanVerdict} />}
 
       {/* 3 · Is scan healthy (sample data until the overview API ships). */}
       {o ? <ScanBand o={o} /> : overview.isPending && <PanelSkeleton rows={5} />}

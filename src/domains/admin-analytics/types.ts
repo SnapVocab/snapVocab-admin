@@ -9,12 +9,17 @@
  * except `retention`, which is fixed (8 sign-up weeks, all-time streaks) and ignores `days`.
  */
 import type { ScanErrorCode } from '../admin-learners/types';
+import type { StatsThresholds } from '../admin-overview/types';
 
 export type AnalyticsDays = 7 | 30 | 90;
 
 export interface AdminAnalytics {
   generatedAt: string;
   days: AnalyticsDays;
+  /** Non-admin accounts left out for users.is_internal (PD-ANL-02). Absent on an older backend: they are still counted. */
+  internalExcluded?: number;
+  /** Absent on an older backend: the client falls back to DEFAULT_THRESHOLDS, the same values. */
+  thresholds?: StatsThresholds;
   learning: {
     /**
      * fsrs_records.state of every reviewed card (any collection), now; `new` also counts own saved words never reviewed.
@@ -33,6 +38,13 @@ export interface AdminAnalytics {
      * second and later reviews; its first rating is learning, not recall (firstReviews). unrated = reviews without a rating.
      */
     ratings: { again: number; hard: number; good: number; easy: number; firstReviews: number; unrated: number };
+    /**
+     * PD-ANL-03: recall per learner, then averaged. learners = learners behind the four counts above; mean/low/high = mean of
+     * each learner's rate and its 95% bootstrap interval over learners, null with no learner. Absent on an older backend.
+     */
+    recallByLearner?: { learners: number; mean: number | null; low: number | null; high: number | null };
+    /** Learners behind the window's quiz answers. Absent on an older backend. */
+    quizLearners?: number;
     /**
      * Quizzes started in the window (created_at), by outcome. expired = EXPIRED + IN_PROGRESS older than the 24 h session TTL
      * (a quiz only turns EXPIRED when its owner comes back); inProgress = still within it.

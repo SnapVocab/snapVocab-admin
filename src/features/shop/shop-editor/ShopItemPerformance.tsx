@@ -3,6 +3,8 @@ import { analyticsUsesFixtures } from '../../../domains/admin-analytics/api';
 import { itemPerformance, type Trend } from '../../../domains/admin-analytics/mappers';
 import { useAnalytics } from '../../../domains/admin-analytics/queries';
 import type { AdminAnalytics, AnalyticsDays } from '../../../domains/admin-analytics/types';
+import { DEFAULT_THRESHOLDS, thresholdsOf } from '../../../domains/admin-overview/mappers';
+import type { StatsThresholds } from '../../../domains/admin-overview/types';
 import type { AdminShopItemDTO } from '../../../domains/shop/types';
 import { Mini, MiniStrip, PanelEmpty, PanelSkeleton, SectionLabel, TextLink } from '../../../components/ui';
 import { cn } from '../../../lib/utils';
@@ -10,13 +12,14 @@ import { cn } from '../../../lib/utils';
 const PERIODS: AnalyticsDays[] = [7, 30, 90];
 const n = (x: number) => x.toLocaleString('vi-VN');
 const pct = (x: number) => `${(x * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
-const TREND: Record<Trend, string> = { up: 'tăng', down: 'giảm', flat: 'ổn định', new: 'mới có lượt mua', none: '' };
+// 'few': the previous window is under the trend floor, so "kỳ trước N" alone says it.
+const TREND: Record<Trend, string> = { up: 'tăng', down: 'giảm', flat: 'ổn định', new: 'mới phát sinh', few: '', none: '' };
 
-/** One item's sales in the window, read from the Phân tích economy block (same numbers, same ±15% trend rule). */
-export const PerformanceBody: React.FC<{ item: AdminShopItemDTO; sales: AdminAnalytics['economy']['sales']; days: AnalyticsDays; now: Date }> = ({ item, sales, days, now }) => {
+/** One item's sales in the window, read from the Phân tích economy block (same numbers, same trend rule). */
+export const PerformanceBody: React.FC<{ item: AdminShopItemDTO; sales: AdminAnalytics['economy']['sales']; days: AnalyticsDays; now: Date; t?: StatsThresholds }> = ({ item, sales, days, now, t = DEFAULT_THRESHOLDS }) => {
   const s = sales.find((x) => x.code === item.code);
   // itemPerformance drops an item that is off sale and sold nothing; that is the "no row" case below.
-  const row = itemPerformance([item], sales, now).rows[0];
+  const row = itemPerformance([item], sales, now, t).rows[0];
   if (!row && !item.purchasable && item.price == null) {
     return <PanelEmpty>Vật phẩm thưởng, không bán trong Cửa hàng: không có lượt mua.</PanelEmpty>;
   }
@@ -54,7 +57,7 @@ export const ShopItemPerformance: React.FC<{ item: AdminShopItemDTO }> = ({ item
       {analyticsUsesFixtures && <p className="text-xs text-warning-dark">Số liệu mẫu, chưa nối API Phân tích.</p>}
       {q.data ? (
         <div className={cn(q.isPlaceholderData && 'opacity-60 transition-opacity')}>
-          <PerformanceBody item={item} sales={q.data.economy.sales} days={days} now={new Date()} />
+          <PerformanceBody item={item} sales={q.data.economy.sales} days={days} now={new Date()} t={thresholdsOf(q.data)} />
         </div>
       ) : q.isPending ? <PanelSkeleton rows={2} /> : <p className="text-xs text-text-muted">Không tải được số liệu Phân tích.</p>}
       <TextLink to="/analytics/economy">So với vật phẩm khác</TextLink>

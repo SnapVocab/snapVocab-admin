@@ -8,7 +8,7 @@ import { deriveSaleState, formatShopItemStatusLabel, formatVnDateTime, MAX_COIN_
 import type { MissionTemplate } from '../admin-missions/types';
 import { catalogSummary, CLIENTS, dailyOutlook, poolShortage } from '../admin-missions/mappers';
 import { scanErrorLabel } from '../scan/labels';
-import type { AdminOverview } from './types';
+import type { AdminOverview, StatsThresholds } from './types';
 
 export type Severity = 'danger' | 'warning' | 'info';
 export type CheckArea = 'MISSIONS' | 'SHOP' | 'SCAN';
@@ -38,21 +38,31 @@ export type CheckOutcome = 'VIOLATION' | 'PASS' | 'INCONCLUSIVE' | 'NO_DATA';
 export const checkOutcome = (c: Check): CheckOutcome => (c.issue ? 'VIOLATION' : c.undecided ?? 'PASS');
 
 /**
- * Thresholds of the hint rules. UI hints only, nothing blocks on them (design.md P7).
- * ponytail: fixed numbers; move to the overview API once the PO sets them (dashboard_ui.md §3).
+ * The approved thresholds as the backend serves them (StatsDTOs.Thresholds.APPROVED). Used only until a stats response
+ * has loaded, or from an older backend that sends none; the API's own values win (thresholdsOf).
+ */
+export const DEFAULT_THRESHOLDS: StatsThresholds = {
+  endingSoonDays: 7, endingUrgentDays: 2, staleDraftDays: 14, missionWindowDays: 7, missionMinRate: 0.25, missionMinAssigned: 20,
+  minRateSample: 20, retentionMinLearners: 200, hardTopicRate: 0.6, recallGroupMinReviews: 150, recallGroupMinLearners: 30,
+  coinBandLow: 0.5, coinBandHigh: 0.9, trendRate: 0.15, trendMinPrev: 20,
+};
+export const thresholdsOf = (src?: { thresholds?: StatsThresholds }) => src?.thresholds ?? DEFAULT_THRESHOLDS;
+
+/** PD-ANL-02, for page descriptions: "không tính tài khoản quản trị và 3 tài khoản nội bộ". */
+export const excludedText = (excluded?: number) =>
+  `không tính tài khoản quản trị${excluded ? ` và ${excluded.toLocaleString('vi-VN')} tài khoản nội bộ` : ''}`;
+
+/**
+ * Scan hint thresholds: UI hints only, nothing blocks on them (design.md P7). Not approved: the PO decides them in the
+ * scan round (2026-11-29), so they stay here and every scan verdict says "ngưỡng gợi ý".
  */
 export const THRESHOLDS = {
-  endingSoonDays: 7,
-  endingUrgentDays: 2,
-  staleDraftDays: 14,
   scanErrorRate: 0.05,
   scanErrorRateDanger: 0.15,
   /** F3: fewer scans than this are not judged (1 failed of 1 is not "Nghiêm trọng"); same floor as p95 and missions. */
   scanErrorMinTotal: 20,
   scanP95Ms: 10_000,
   unmappedScans7d: 10,
-  missionMinRate: 0.25,
-  missionMinAssigned: 20,
 };
 
 /**
@@ -81,6 +91,29 @@ export function rateState(k: number, n: number, threshold: number, badWhen: 'abo
   const [lo, hi] = wilson(k, n);
   if (badWhen === 'above') return lo > threshold ? 'VIOLATION' : hi <= threshold ? 'OK' : 'INCONCLUSIVE';
   return hi < threshold ? 'VIOLATION' : lo >= threshold ? 'OK' : 'INCONCLUSIVE';
+}
+
+/**
+ * A mission template's 7-day completion (PO 2026-11-29): 0 given = NO_DATA; 1 to missionMinAssigned − 1 = INCONCLUSIVE
+ * (too few to judge); from there Wilson 95% against missionMinRate.
+ */
+export function missionState(completed: number, assigned: number, t: StatsThresholds): RateState {
+  if (assigned > 0 && assigned < t.missionMinAssigned) return 'INCONCLUSIVE';
+  return rateState(completed, assigned, t.missionMinRate, 'below');
+}
+
+/**
+ * How a count compares with the previous window of the same length (PO 2026-11-29). 'few': the previous one is under
+ * trendMinPrev, so both counts are shown instead of a percentage; 'new': nothing before, something now. `flagged`
+ * from trendRate either way. 'none': nothing to compare (an older backend sends no previous value, or both are 0).
+ */
+export type TrendRead = { kind: 'none' } | { kind: 'new' } | { kind: 'few'; prev: number } | { kind: 'change'; change: number; flagged: boolean };
+export function trendOf(cur: number, prev: number | undefined, t: StatsThresholds): TrendRead {
+  if (prev === undefined || (!prev && !cur)) return { kind: 'none' };
+  if (!prev) return { kind: 'new' };
+  if (prev < t.trendMinPrev) return { kind: 'few', prev };
+  const change = (cur - prev) / prev;
+  return { kind: 'change', change, flagged: Math.abs(change) >= t.trendRate };
 }
 
 const DAY = 86_400_000;
@@ -162,20 +195,21 @@ function missionChecks(missions: MissionTemplate[], shop?: AdminShopItemDTO[]): 
   return out;
 }
 
-function shopChecks(shop: AdminShopItemDTO[], now: Date): Check[] {
+function shopChecks(shop: AdminShopItemDTO[], now: Date, t: StatsThresholds): Check[] {
   const onSale = shop.filter((i) => deriveSaleState(i, now).state === 'ON_SALE');
   const left = (i: AdminShopItemDTO) => (i.availableUntil ? new Date(i.availableUntil).getTime() - now.getTime() : Infinity);
-  const ending = onSale.filter((i) => left(i) < THRESHOLDS.endingSoonDays * DAY).sort((a, b) => left(a) - left(b));
+  const ending = onSale.filter((i) => left(i) < t.endingSoonDays * DAY).sort((a, b) => left(a) - left(b));
   const offBand = onSale
     .map((i) => ({ i, hint: priceHint(i.price, priceBand(shop, i.type, i.id, now)) }))
     .filter((x) => x.hint);
-  const stale = shop.filter((i) => i.status === 'DRAFT' && now.getTime() - new Date(i.updatedAt).getTime() > THRESHOLDS.staleDraftDays * DAY);
+  // Since the last edit (updatedAt), PO 2026-11-29.
+  const stale = shop.filter((i) => i.status === 'DRAFT' && now.getTime() - new Date(i.updatedAt).getTime() > t.staleDraftDays * DAY);
 
   return [
     {
-      id: 'shop-ending', area: 'SHOP', scope: 'NOW', rule: `Không có vật phẩm đang bán hết hạn trong ${THRESHOLDS.endingSoonDays} ngày tới`,
+      id: 'shop-ending', area: 'SHOP', scope: 'NOW', rule: `Không có vật phẩm đang bán hết hạn trong ${t.endingSoonDays} ngày tới`,
       issue: ending.length ? {
-        severity: left(ending[0]) < THRESHOLDS.endingUrgentDays * DAY ? 'warning' : 'info',
+        severity: left(ending[0]) < t.endingUrgentDays * DAY ? 'warning' : 'info',
         title: `${ending.length} vật phẩm sắp hết thời gian bán`,
         detail: `${list(ending.map((i) => `${i.name} đến ${formatVnDateTime(i.availableUntil)}`))}. Gia hạn, hoặc để hết hạn nếu đúng kế hoạch.`,
         cta: 'Xem vật phẩm', path: pathFor('/shop', ending.map((i) => i.id)),
@@ -191,10 +225,10 @@ function shopChecks(shop: AdminShopItemDTO[], now: Date): Check[] {
       } : null,
     },
     {
-      id: 'shop-stale-draft', area: 'SHOP', scope: 'NOW', rule: `Không có bản nháp bỏ dở quá ${THRESHOLDS.staleDraftDays} ngày`,
+      id: 'shop-stale-draft', area: 'SHOP', scope: 'NOW', rule: `Không có bản nháp quá ${t.staleDraftDays} ngày kể từ lần sửa cuối`,
       issue: stale.length ? {
         severity: 'info',
-        title: `${stale.length} bản nháp chưa động tới quá ${THRESHOLDS.staleDraftDays} ngày`,
+        title: `${stale.length} bản nháp chưa sửa quá ${t.staleDraftDays} ngày`,
         detail: `${list(stale.map((i) => i.name))}. Phát hành hoặc xóa để kệ nháp gọn.`,
         cta: 'Rà bản nháp', path: pathFor('/shop', stale.map((i) => i.id)),
       } : null,
@@ -202,7 +236,7 @@ function shopChecks(shop: AdminShopItemDTO[], now: Date): Check[] {
   ];
 }
 
-function overviewChecks(o: AdminOverview, missions: MissionTemplate[] | undefined, scope: Check['scope']): Check[] {
+function overviewChecks(o: AdminOverview, missions: MissionTemplate[] | undefined, scope: Check['scope'], th: StatsThresholds): Check[] {
   const t = o.scan.today;
   const rate = t.total ? t.failed / t.total : 0;
   const errorState = scanErrorState(t.failed, t.total);
@@ -210,10 +244,10 @@ function overviewChecks(o: AdminOverview, missions: MissionTemplate[] | undefine
   const doneToday = o.scan.daily.at(-1)?.done ?? 0;
   const topError = [...o.scan.errors7d].sort((a, b) => b.count - a.count)[0];
   const labels = o.unmappedLabels.filter((l) => l.scans7d >= THRESHOLDS.unmappedScans7d);
-  const judged = o.missions.filter((m) => m.assigned7d >= THRESHOLDS.missionMinAssigned)
-    .map((m) => ({ m, state: rateState(m.completed7d, m.assigned7d, THRESHOLDS.missionMinRate, 'below') }));
+  const judged = o.missions.filter((m) => m.assigned7d > 0).map((m) => ({ m, state: missionState(m.completed7d, m.assigned7d, th) }));
   const low = judged.filter((j) => j.state === 'VIOLATION').map((j) => j.m);
   const undecided = (s: RateState): Check['undecided'] => (s === 'NO_DATA' || s === 'INCONCLUSIVE' ? s : undefined);
+  // Only "nobody was given one" is NO_DATA; 1–19 given is INCONCLUSIVE, like a sample whose interval straddles the rate.
   const missionUndecided: Check['undecided'] = !judged.length ? 'NO_DATA' : judged.some((j) => j.state === 'INCONCLUSIVE') ? 'INCONCLUSIVE' : undefined;
   const p95 = p95State(t.p95Ms, doneToday);
   const template = (code: string) => missions?.find((m) => m.code === code);
@@ -257,11 +291,11 @@ function overviewChecks(o: AdminOverview, missions: MissionTemplate[] | undefine
       } : null,
     },
     {
-      id: 'mission-completion', area: 'MISSIONS', scope, rule: `Nhiệm vụ được giao ≥ ${THRESHOLDS.missionMinAssigned} lần không có tỉ lệ hoàn thành chắc chắn dưới ${pct(THRESHOLDS.missionMinRate)} (7 ngày, ngưỡng gợi ý)`,
+      id: 'mission-completion', area: 'MISSIONS', scope, rule: `Không mẫu nhiệm vụ nào có tỉ lệ hoàn thành chắc chắn dưới ${pct(th.missionMinRate)} (${th.missionWindowDays} ngày, xét từ ${th.missionMinAssigned} lượt giao)`,
       undecided: low.length ? undefined : missionUndecided,
       issue: low.length ? {
         severity: 'info', title: `${low.length} nhiệm vụ ít người hoàn thành`,
-        detail: `${list(low.map((m) => `${template(m.code)?.name ?? m.code}: ${pct(m.completed7d / m.assigned7d)} (${m.completed7d}/${m.assigned7d})`))}. Có thể quá khó hoặc bị bỏ qua.`,
+        detail: `${list(low.map((m) => `${template(m.code)?.name ?? m.code}: ${pct(m.completed7d / m.assigned7d)} (${m.completed7d}/${m.assigned7d}, khoảng tin cậy 95% dưới ${pct(th.missionMinRate)})`))}. Có thể quá khó hoặc bị bỏ qua.`,
         cta: 'Xem nhiệm vụ', path: pathFor('/missions', low.map((m) => template(m.code)?.id).filter((id): id is number => id !== undefined)),
       } : null,
     },
@@ -270,10 +304,11 @@ function overviewChecks(o: AdminOverview, missions: MissionTemplate[] | undefine
 
 /** Checks for every source that has loaded; a source still loading or failed contributes none. */
 export function runChecks(src: { missions?: MissionTemplate[]; shop?: AdminShopItemDTO[]; overview?: AdminOverview; overviewSample?: boolean; now: Date }): Check[] {
+  const t = thresholdsOf(src.overview);
   return [
     ...(src.missions ? missionChecks(src.missions, src.shop) : []),
-    ...(src.shop ? shopChecks(src.shop, src.now) : []),
-    ...(src.overview ? overviewChecks(src.overview, src.missions, src.overviewSample ? 'MOCK' : 'NOW') : []),
+    ...(src.shop ? shopChecks(src.shop, src.now, t) : []),
+    ...(src.overview ? overviewChecks(src.overview, src.missions, src.overviewSample ? 'MOCK' : 'NOW', t) : []),
   ];
 }
 

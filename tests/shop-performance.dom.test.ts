@@ -27,7 +27,10 @@ function render(el: React.ReactElement) {
 test('P1. purchases, Coin, share of all shop Coin and the trend against the previous window', () => {
   const sales = [{ code: item.code, purchases: 3, coin: 1500, prevPurchases: 1 }, { code: 'XP_BOOSTER_X2_15M', purchases: 5, coin: 500, prevPurchases: 5 }];
   const text = render(React.createElement(PerformanceBody, { item, sales, days: 30, now }));
-  assert.match(text, /3Lượt muakỳ trước 1 · tăng/);
+  // Under 20 purchases before (PO 2026-11-29): the two counts, no direction.
+  assert.match(text, /3Lượt muakỳ trước 11\.500Coin tiêu/); // "kỳ trước 1", then the next cell's "1.500"
+  const more = render(React.createElement(PerformanceBody, { item, sales: [{ ...sales[0], purchases: 30, prevPurchases: 20 }, sales[1]], days: 30, now }));
+  assert.match(more, /30Lượt muakỳ trước 20 · tăng/);
   assert.match(text, /1\.500Coin tiêu/);
   assert.match(text, /75%Tỉ trọng/);
   assert.doesNotMatch(text, /chưa ai mua/);

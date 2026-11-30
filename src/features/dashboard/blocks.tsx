@@ -9,10 +9,10 @@ import { deriveSaleState, formatVnDateTime, MAX_COIN_PER_DAY, type SaleState } f
 import type { AdminShopItemDTO } from '../../domains/shop/types';
 import type { MissionTemplate } from '../../domains/admin-missions/types';
 import { catalogSummary, categoryLabels, CLIENTS, dailyOutlook } from '../../domains/admin-missions/mappers';
-import { checkOutcome, openIssues, P95_MIN_SAMPLE, p95State, pct, RATE_STATE_LABEL, rateState, type RateState, scanErrorState, seconds, signed, SUGGESTED, THRESHOLDS, verdict, type ChangeEvent, type CheckOutcome, type Check as Rule, type CheckArea, type Severity } from '../../domains/admin-overview/mappers';
-import type { AdminOverview } from '../../domains/admin-overview/types';
+import { checkOutcome, missionState, openIssues, P95_MIN_SAMPLE, p95State, pct, RATE_STATE_LABEL, type RateState, scanErrorState, seconds, signed, SUGGESTED, THRESHOLDS, thresholdsOf, trendOf, verdict, type ChangeEvent, type CheckOutcome, type Check as Rule, type CheckArea, type Severity } from '../../domains/admin-overview/mappers';
+import type { AdminOverview, StatsThresholds } from '../../domains/admin-overview/types';
 import { overviewUsesFixtures } from '../../domains/admin-overview/api';
-import { change, COIN_BAND, coinVerdict } from '../../domains/admin-analytics/mappers';
+import { COIN_BAND_NOTE, coinVerdict } from '../../domains/admin-analytics/mappers';
 import { RELIABILITY_LABEL, scanErrorLabel } from '../../domains/scan/labels';
 import { MissionTile } from '../admin-missions/MissionCard';
 import { ItemThumb } from '../shop/components/ShopItemCard';
@@ -31,12 +31,37 @@ const ColumnTitle: React.FC<{ children: React.ReactNode; meta?: React.ReactNode;
 /* ── Chỉ số hôm nay ────────────────────────────────────────────────────────── */
 
 const sumOf = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
-/** "▲ 12%" coloured only when a direction means better or worse (learners); Coin moves are neither, so they stay neutral. */
-export const Delta: React.FC<{ value: number | null; judged?: boolean; title?: string }> = ({ value, judged, title }) => {
-  if (value === null) return null;
-  const tone = !judged || Math.abs(value) < 0.005 ? 'text-text-muted' : value > 0 ? 'text-primary-dark' : 'text-danger-dark';
-  return <span title={title} className={cn('font-medium tabular-nums', tone)}>{value >= 0 ? '▲' : '▼'} {pct(Math.abs(value))}</span>;
+/**
+ * "▲ 12%", marked only from the approved trendRate (`flagged`); then coloured when a direction means better or worse
+ * (learning), bold otherwise (Coin, scan volume move either way).
+ */
+const Delta: React.FC<{ value: number; flagged: boolean; judged?: boolean; title?: string }> = ({ value, flagged, judged, title }) => {
+  const tone = !flagged ? 'font-medium text-text-muted' : !judged ? 'font-semibold text-text' : value > 0 ? 'font-semibold text-primary-dark' : 'font-semibold text-danger-dark';
+  return <span title={title} className={cn('tabular-nums', tone)}>{value >= 0 ? '▲' : '▼'} {pct(Math.abs(value))}</span>;
 };
+
+/**
+ * A count against the previous window of the same length (trendOf, PO 2026-11-29): a percentage from trendMinPrev in
+ * that window, both counts below it, "Mới phát sinh" from 0. `vs` names the window ("7 ngày trước").
+ */
+export const TrendNote: React.FC<{ cur: number; prev?: number; t: StatsThresholds; vs: string; judged?: boolean }> = ({ cur, prev, t, vs, judged }) => {
+  const r = trendOf(cur, prev, t);
+  if (r.kind === 'none') return null;
+  if (r.kind === 'new') return <><span className="font-semibold text-text">Mới phát sinh</span> · {vs}: 0</>;
+  if (r.kind === 'few') return <span title={`Dưới ${t.trendMinPrev} ở kỳ trước: so hai số đếm, không tính %`}>{vs}: {n(r.prev)}</span>;
+  return <><Delta value={r.change} flagged={r.flagged} judged={judged} title={`${vs}: ${n(prev!)}`} /> so với {vs}</>;
+};
+
+/**
+ * PD-ANL-02: says when the numbers still include team accounts. `excluded` undefined = a backend without the flag;
+ * 0 = none marked yet. Nothing to say once some are left out (the page description counts them).
+ */
+export const InternalNotice: React.FC<{ excluded?: number }> = ({ excluded }) => (excluded ? null : (
+  <p role="note" className="rounded-md border border-warning/30 bg-warning-light px-3 py-2 text-xs leading-relaxed text-warning-dark">
+    <strong className="font-semibold">Số liệu đang bao gồm tài khoản nội bộ.</strong>{' '}
+    {excluded === undefined ? 'Máy chủ chưa có cờ đánh dấu tài khoản team/QA, nên mọi số người học đều gồm cả chúng.' : 'Chưa có tài khoản team/QA nào được đánh dấu nội bộ.'}
+  </p>
+));
 
 const Vital: React.FC<{ label: string; value: React.ReactNode; of?: React.ReactNode; foot: React.ReactNode; spark?: number[]; hint?: string; to?: string }> = ({ label, value, of, foot, spark, hint, to }) => {
   const body = (
@@ -58,35 +83,34 @@ const Vital: React.FC<{ label: string; value: React.ReactNode; of?: React.ReactN
 };
 
 /**
- * Today and the last 7 days, with the 14-day shape beside each number. Trends compare the daily average of the last 7
- * finished days with the days before them; today is left out because it is not over yet.
+ * Today and the last 7 days, with the 14-day shape beside each number. Each 7-day count is compared with the 7 days
+ * before it (trendOf), the same length; the Coin ratio lives in "Kinh tế Coin" only (P1, one place per number).
  */
 export const VitalsStrip: React.FC<{ o: AdminOverview; scanVerdict?: string }> = ({ o, scanVerdict }) => {
+  const th = thresholdsOf(o);
   const l = o.learners;
   const active = l.daily.map((d) => d.active);
   const yesterday = active.at(-2) ?? 0;
-  const avg = (xs: number[]) => (xs.length ? sumOf(xs) / xs.length : 0);
-  const [cur, prev] = [(xs: number[]) => avg(xs.slice(-8, -1)), (xs: number[]) => avg(xs.slice(0, -8))];
-  const trend = (xs: number[]) => change(cur(xs), prev(xs));
   const coinIn = o.economy.daily.map((d) => d.coinIn);
   const coinOut = o.economy.daily.map((d) => d.coinOut);
-  const [inCur, outCur] = [sumOf(coinIn.slice(-7)), sumOf(coinOut.slice(-7))];
+  // The 14-day series: the last 7 days (today included, as the value shows) and the 7 before them.
+  const last7 = (xs: number[]) => sumOf(xs.slice(-7));
+  const prev7 = (xs: number[]) => (xs.length >= 14 ? sumOf(xs.slice(-14, -7)) : undefined);
   const scans = o.scan.daily.map((d) => d.done + d.failed);
   const t = o.scan.today;
-  const one = (x: number) => x.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
   return (
     <SummaryStrip label="Chỉ số vận hành" wrap className="[&>*]:basis-52">
       <Vital label="Học hôm nay" value={l.activeToday} of={`/ ${n(l.activated)}`} spark={active} to="/learners"
         foot={<>{pct(l.activeToday / Math.max(1, l.activated))} tài khoản · hôm qua {n(yesterday)}</>} hint="Người học có ít nhất một hoạt động học trong ngày; hôm nay tính đến hiện tại" />
       <Vital label="Học trong 7 ngày" value={l.active7d} of={`/ ${n(l.activated)}`}
-        foot={<>{pct(l.active7d / Math.max(1, l.activated))} tài khoản · <Delta value={trend(active)} judged /> TB/ngày so với tuần trước</>}
-        hint={`Trung bình ${one(cur(active))} người/ngày, tuần trước ${one(prev(active))}; không tính hôm nay`} />
+        foot={<>{pct(l.active7d / Math.max(1, l.activated))} tài khoản · <TrendNote cur={l.active7d} prev={l.activePrev7d} t={th} vs="7 ngày trước" judged /></>}
+        hint="Người học có ít nhất một hoạt động học trong 7 ngày gần nhất, hôm nay tính đến hiện tại" />
       <Vital label="Scan hôm nay" value={t.total} of={t.total ? `lỗi ${t.failed}/${t.total}` : undefined} spark={scans} to="/ai-scan"
         foot={scanVerdict ?? <>Hôm qua {n(scans.at(-2) ?? 0)} lượt</>} hint={`Ngưỡng gợi ý lỗi ${pct(THRESHOLDS.scanErrorRate)}, khoảng tin cậy 95%`} />
-      <Vital label="Coin phát · 7 ngày" value={signed(inCur, '+')} spark={coinIn} hint={`Thưởng nhiệm vụ và huy hiệu. TB ${one(cur(coinIn))} Coin/ngày, tuần trước ${one(prev(coinIn))}; không tính hôm nay`}
-        foot={<><Delta value={trend(coinIn)} /> TB/ngày so với tuần trước</>} />
-      <Vital label="Coin tiêu · 7 ngày" value={signed(outCur, '−')} spark={coinOut} hint={`Mua vật phẩm. TB ${one(cur(coinOut))} Coin/ngày, tuần trước ${one(prev(coinOut))}; không tính hôm nay`}
-        foot={<><Delta value={trend(coinOut)} /> TB/ngày so với tuần trước{inCur > 0 && <> · bằng {pct(outCur / inCur)} số phát</>}</>} />
+      <Vital label="Coin phát · 7 ngày" value={signed(last7(coinIn), '+')} spark={coinIn} hint="Thưởng nhiệm vụ và huy hiệu, 7 ngày gần nhất tính cả hôm nay"
+        foot={<TrendNote cur={last7(coinIn)} prev={prev7(coinIn)} t={th} vs="7 ngày trước" />} />
+      <Vital label="Coin tiêu · 7 ngày" value={signed(last7(coinOut), '−')} spark={coinOut} hint="Mua vật phẩm, 7 ngày gần nhất tính cả hôm nay"
+        foot={<TrendNote cur={last7(coinOut)} prev={prev7(coinOut)} t={th} vs="7 ngày trước" />} />
     </SummaryStrip>
   );
 };
@@ -102,9 +126,9 @@ const AREA: Record<CheckArea, string> = { MISSIONS: 'Nhiệm vụ', SHOP: 'Cửa
 const ruleLabel = (c: Rule) => c.undecidedLabel ?? (c.undecided ? RATE_STATE_LABEL[c.undecided] : '');
 
 /**
- * The page starts with work, not numbers: every broken rule as one row, worst first, each with the screen that fixes it.
- * Rules the data cannot decide yet stay in sight under the work (they are not "passed"); passed rules fold into one line
- * that opens the full list, so a quiet day is one short block instead of a tall checklist beside an empty column.
+ * The page starts with work, not numbers (direction C, PO 2026-11-29): every broken rule as one row, worst first, each
+ * with the screen that fixes it. With nothing to fix the block is one line that opens the rule list, and that line says
+ * how many rules the data cannot decide yet (they are not "passed").
  */
 export const ActionCenter: React.FC<{ checks: Rule[]; pending: string[]; failed: { what: string; retry: () => void }[] }> = ({ checks, pending, failed }) => {
   const issues = openIssues(checks);
@@ -113,12 +137,65 @@ export const ActionCenter: React.FC<{ checks: Rule[]; pending: string[]; failed:
   const tally = (o: CheckOutcome) => outcomes.filter((x) => x === o).length;
   const passed = tally('PASS');
   const undecided = checks.filter((c) => !c.issue && c.undecided);
+  const undecidedStates = (['INCONCLUSIVE', 'NO_DATA'] as const).filter((s) => tally(s)).map((s) => `${tally(s)} ${RATE_STATE_LABEL[s].toLowerCase()}`);
   // Every rule lands in exactly one group, so the groups always add up to checks.length.
   const breakdown = [
     `${passed} đạt`,
     ...(tally('VIOLATION') ? [`${tally('VIOLATION')} ${RATE_STATE_LABEL.VIOLATION.toLowerCase()}`] : []),
-    ...(['INCONCLUSIVE', 'NO_DATA'] as const).filter((s) => tally(s)).map((s) => `${tally(s)} ${RATE_STATE_LABEL[s].toLowerCase()}`),
+    ...undecidedStates,
   ].join(' · ');
+  const ruleList = (
+    <div className="grid gap-x-6 gap-y-3 border-t border-border bg-background/60 px-4 py-3 md:grid-cols-3">
+      {(Object.keys(AREA) as CheckArea[]).map((area) => {
+        const rows = checks.filter((c) => c.area === area);
+        if (!rows.length) return null;
+        return (
+          <div key={area}>
+            <p className="text-xs font-medium text-text-muted">{AREA[area]}</p>
+            <ul className="mt-1 space-y-1">
+              {rows.map((c) => (
+                <li key={c.id} className="flex items-start gap-2 text-xs">
+                  {c.issue
+                    ? <span aria-label={SEVERITY[c.issue.severity].label} className={cn('mt-[5px] h-1.5 w-1.5 shrink-0 rounded-sm', SEVERITY[c.issue.severity].dot)} />
+                    : c.undecided
+                      ? <span aria-label={ruleLabel(c)} data-outcome={checkOutcome(c)} className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-sm bg-border-strong" />
+                      : <Check size={12} aria-label="Đạt" data-outcome="PASS" className="mt-0.5 shrink-0 text-primary-dark" />}
+                  <span className={c.issue ? 'text-text' : 'text-text-muted'}>
+                    {c.rule}{c.scope === 'MOCK' && <span className="text-text-light"> (mẫu)</span>}
+                    {c.undecided && <span className="text-text-light"> · {ruleLabel(c)}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      <p className="text-xs text-text-light md:col-span-3">Ngưỡng do PO duyệt, dùng để biết khi nào cần xem; không chặn thao tác. Ngưỡng AI Scan còn là gợi ý.</p>
+    </div>
+  );
+  const summaryCls = 'flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 px-4 hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info [&::-webkit-details-marker]:hidden';
+
+  if (!issues.length && !pending.length && !failed.length) {
+    return (
+      <section aria-labelledby="todo-title" className="overflow-hidden rounded-lg border border-border bg-surface">
+        <details className="group">
+          <summary className={cn(summaryCls, 'py-3')}>
+            <Check size={16} aria-hidden className="text-primary-dark" />
+            <h2 id="todo-title" className="text-sm font-semibold text-text">Cần xử lý</h2>
+            <span className="text-body text-text-muted">
+              {undecided.length
+                ? `Không có vi phạm trong ${checks.length - undecided.length} quy tắc đủ dữ liệu; ${undecidedStates.join(', ')}.`
+                : `Đã kiểm ${checks.length} quy tắc, tất cả đạt.`}
+            </span>
+            <span className="ml-auto flex items-center gap-1 text-xs text-text-muted">
+              Xem {checks.length} quy tắc<ChevronRight size={14} aria-hidden className="transition-transform group-open:rotate-90" />
+            </span>
+          </summary>
+          {ruleList}
+        </details>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="todo-title" className="overflow-hidden rounded-lg border border-border bg-surface">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pb-2.5 pt-3.5">
@@ -154,47 +231,15 @@ export const ActionCenter: React.FC<{ checks: Rule[]; pending: string[]; failed:
           })}
         </ol>
       )}
-      {!issues.length && pending.length === 0 && failed.length === 0 && (
-        <p className="flex items-center gap-2 border-t border-border px-4 py-3 text-body text-text-muted">
-          <Check size={16} className="text-primary-dark" />
-          {undecided.length ? `Không có vi phạm trong ${checks.length - undecided.length} quy tắc đã đủ dữ liệu.` : `Đã kiểm ${checks.length} quy tắc, tất cả đạt.`}
-        </p>
-      )}
       {pending.length > 0 && <p role="status" className="border-t border-border px-4 py-2.5 text-xs text-text-muted">Đang tải {pending.join(', ')}…</p>}
 
       <details className="group border-t border-border">
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2.5 text-xs text-text-muted hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info [&::-webkit-details-marker]:hidden">
+        <summary className={cn(summaryCls, 'gap-x-1.5 py-2.5 text-xs text-text-muted')}>
           <ChevronRight size={14} aria-hidden className="transition-transform group-open:rotate-90" />
           <span className="font-medium text-text">Quy tắc đã kiểm</span>
           <span>{checks.length} quy tắc · {breakdown}</span>
         </summary>
-        <div className="grid gap-x-6 gap-y-3 border-t border-border bg-background/60 px-4 py-3 md:grid-cols-3">
-          {(Object.keys(AREA) as CheckArea[]).map((area) => {
-            const rows = checks.filter((c) => c.area === area);
-            if (!rows.length) return null;
-            return (
-              <div key={area}>
-                <p className="text-xs font-medium text-text-muted">{AREA[area]}</p>
-                <ul className="mt-1 space-y-1">
-                  {rows.map((c) => (
-                    <li key={c.id} className="flex items-start gap-2 text-xs">
-                      {c.issue
-                        ? <span aria-label={SEVERITY[c.issue.severity].label} className={cn('mt-[5px] h-1.5 w-1.5 shrink-0 rounded-sm', SEVERITY[c.issue.severity].dot)} />
-                        : c.undecided
-                          ? <span aria-label={ruleLabel(c)} data-outcome={checkOutcome(c)} className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-sm bg-border-strong" />
-                          : <Check size={12} aria-label="Đạt" data-outcome="PASS" className="mt-0.5 shrink-0 text-primary-dark" />}
-                      <span className={c.issue ? 'text-text' : 'text-text-muted'}>
-                        {c.rule}{c.scope === 'MOCK' && <span className="text-text-light"> (mẫu)</span>}
-                        {c.undecided && <span className="text-text-light"> · {ruleLabel(c)}</span>}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-          <p className="text-xs text-text-light md:col-span-3">Ngưỡng là gợi ý vận hành, không chặn thao tác.</p>
-        </div>
+        {ruleList}
       </details>
     </section>
   );
@@ -306,6 +351,23 @@ export const ScanBand: React.FC<{ o: AdminOverview }> = ({ o }) => {
 
 const range = ([a, b]: [number, number]) => (a === b ? `${a}` : `${a}–${b}`);
 
+/**
+ * The chart takes the height its column has left, so a short learner column does not leave a hole beside a tall missions
+ * column. Stacked (no xl grid) the column has no height to give, and the chart keeps `min`.
+ */
+const FillHeight: React.FC<{ min: number; children: (height: number) => React.ReactNode }> = ({ min, children }) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [height, setHeight] = React.useState(min);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setHeight(Math.max(min, Math.floor(e.contentRect.height))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [min]);
+  return <div ref={ref} className="min-h-0 flex-1">{children(height)}</div>;
+};
+
 export const LearningBand: React.FC<{ o?: AdminOverview; missions?: MissionTemplate[]; missionsPending: boolean }> = ({ o, missions, missionsPending }) => {
   const l = o?.learners;
   const period = l?.daily.length ? `${l.daily.length} ngày (${ddmm(l.daily[0].date)}–${ddmm(l.daily[l.daily.length - 1].date)})` : '14 ngày';
@@ -313,13 +375,15 @@ export const LearningBand: React.FC<{ o?: AdminOverview; missions?: MissionTempl
     <Panel title="Nhịp học" meta={l ? `mẫu số ${l.activated} tài khoản đã kích hoạt` : undefined} action={<TextLink to="/learners">Người học</TextLink>} bodyClassName="p-0 pt-0 gap-0">
       <div className="grid xl:grid-cols-12 xl:divide-x xl:divide-border">
         {l && (
-          <div className="min-w-0 space-y-3 p-4 pt-3 xl:col-span-7">
-            <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-              <span><span className={cn('text-figure tabular-nums', !l.activeToday && 'text-text-light')}>{l.activeToday}</span><span className="text-body text-text-muted"> / {l.activated} học hôm nay</span></span>
-              <span><span className={cn('text-base font-semibold tabular-nums', !l.active7d && 'text-text-light')}>{l.active7d}</span><span className="text-body text-text-muted"> / {l.activated} trong 7 ngày ({pct(l.active7d / Math.max(1, l.activated))})</span></span>
-            </p>
-            <LineChart kind="columns" height={140} showLegend={false} labels={l.daily.map((d) => ddmm(d.date))} empty={`Không có người học nào học trong ${period}.`}
-              series={[{ name: 'Người học', color: '#58CC02', data: l.daily.map((d) => d.active) }]} detail={(i) => `${l.daily[i].active}/${l.activated} người học`} />
+          // Today and 7 days live in the KPI strip above (P1); this column is their 14-day shape and today's activity.
+          <div className="flex min-w-0 flex-col gap-3 p-4 pt-3 xl:col-span-7">
+            <ColumnTitle meta={period}>Người học mỗi ngày</ColumnTitle>
+            <FillHeight min={160}>
+              {(height) => (
+                <LineChart kind="columns" height={height} showLegend={false} labels={l.daily.map((d) => ddmm(d.date))} empty={`Không có người học nào học trong ${period}.`}
+                  series={[{ name: 'Người học', color: '#58CC02', data: l.daily.map((d) => d.active) }]} detail={(i) => `${l.daily[i].active}/${l.activated} người học`} />
+              )}
+            </FillHeight>
             <div>
               <ColumnTitle meta="tính đến hiện tại">Hôm nay</ColumnTitle>
               <MiniStrip cols="mt-1.5 grid-cols-2 sm:grid-cols-5">
@@ -341,6 +405,7 @@ export const LearningBand: React.FC<{ o?: AdminOverview; missions?: MissionTempl
 };
 
 const MissionsColumn: React.FC<{ missions: MissionTemplate[]; o?: AdminOverview }> = ({ missions, o }) => {
+  const t = thresholdsOf(o);
   const s = catalogSummary(missions);
   // What a learner on the current app gets: the approved ceiling applies to it (PD-DM-02).
   const outlook = dailyOutlook(missions, [CLIENTS.current]);
@@ -353,7 +418,7 @@ const MissionsColumn: React.FC<{ missions: MissionTemplate[]; o?: AdminOverview 
   const rows = given.map((m) => {
     const st = stat(m.code);
     const rate = st && st.assigned7d ? st.completed7d / st.assigned7d : null;
-    const state = st ? rateState(st.completed7d, st.assigned7d, THRESHOLDS.missionMinRate, 'below') : 'NO_DATA';
+    const state = st ? missionState(st.completed7d, st.assigned7d, t) : 'NO_DATA';
     return { m, st, rate, state };
   }).sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || (a.rate ?? 1) - (b.rate ?? 1));
   const shown = rows.filter((r, i) => r.state !== 'OK' || i < MISSION_ROWS);
@@ -368,15 +433,15 @@ const MissionsColumn: React.FC<{ missions: MissionTemplate[]; o?: AdminOverview 
         <Mini value={outlook.xp ? range(outlook.xp) : '—'} label="XP mỗi người/ngày" />
       </MiniStrip>
       <div>
-        <p className="text-xs font-medium text-text-muted">Tỉ lệ hoàn thành 7 ngày{o && overviewUsesFixtures && <span className="font-normal text-text-light"> · dữ liệu mẫu</span>}</p>
-        {shown.length > 0 && <MissionRateTable rows={shown} />}
+        <p className="text-xs font-medium text-text-muted">Tỉ lệ hoàn thành {t.missionWindowDays} ngày{o && overviewUsesFixtures && <span className="font-normal text-text-light"> · dữ liệu mẫu</span>}</p>
+        {shown.length > 0 && <MissionRateTable rows={shown} t={t} />}
         {folded.length > 0 && (
           <details className="group mt-1 border-t border-border">
             <summary className="flex cursor-pointer list-none items-center gap-1.5 py-2 text-xs text-text-muted hover:text-text [&::-webkit-details-marker]:hidden">
               <ChevronRight size={14} aria-hidden className="transition-transform group-open:rotate-90" />
               {folded.length} mẫu khác đều đạt
             </summary>
-            <MissionRateTable rows={folded} />
+            <MissionRateTable rows={folded} t={t} />
           </details>
         )}
         {idle.length > 0 && (
@@ -407,13 +472,13 @@ const STATE_ORDER: Record<RateState, number> = { VIOLATION: 0, INCONCLUSIVE: 1, 
 
 type MissionRateRow = { m: MissionTemplate; st?: AdminOverview['missions'][number]; rate: number | null; state: RateState };
 
-const MissionRateTable: React.FC<{ rows: MissionRateRow[] }> = ({ rows }) => (
+const MissionRateTable: React.FC<{ rows: MissionRateRow[]; t: StatsThresholds }> = ({ rows, t }) => (
   <table className="mt-1 w-full text-left text-body">
     <tbody className="divide-y divide-border">
       {rows.map(({ m, st, rate, state }) => {
-        const low = rate !== null && st!.assigned7d >= THRESHOLDS.missionMinAssigned && state === 'VIOLATION';
-        // Only a sample under the minimum is "too small"; a big sample whose interval straddles the threshold shows its rate as "Chưa kết luận".
-        const smallSample = st && st.assigned7d > 0 && st.assigned7d < THRESHOLDS.missionMinAssigned;
+        const low = state === 'VIOLATION';
+        // 1–19 given is "Chưa kết luận" without a rate; a big sample whose interval straddles the threshold shows its rate.
+        const smallSample = st && st.assigned7d > 0 && st.assigned7d < t.missionMinAssigned;
         return (
           <tr key={m.id} onClick={() => navigate(`/missions/${m.id}`)} className="cursor-pointer hover:bg-surface-subtle/60">
             <td className="py-1.5 pr-3">
@@ -431,9 +496,9 @@ const MissionRateTable: React.FC<{ rows: MissionRateRow[] }> = ({ rows }) => (
                 <Bar value={rate} max={1} tone={low ? 'bg-danger/60' : state === 'OK' ? 'bg-primary' : 'bg-border-strong'} />
               )}
             </td>
-            <td className="w-28 whitespace-nowrap py-1.5 text-right tabular-nums" title={`${RATE_STATE_LABEL[state]} so với ngưỡng gợi ý ${pct(THRESHOLDS.missionMinRate)}`}>
+            <td className="w-28 whitespace-nowrap py-1.5 text-right tabular-nums" title={smallSample ? `${st!.assigned7d} lượt giao; cần từ ${t.missionMinAssigned} lượt để so với ${pct(t.missionMinRate)}` : `${RATE_STATE_LABEL[state]} so với ngưỡng ${pct(t.missionMinRate)}, khoảng tin cậy 95%`}>
               {smallSample ? (
-                <span className="text-xs text-text-muted">n={st!.assigned7d} · chưa đủ mẫu</span>
+                <span className="text-xs text-text-muted">{st!.completed7d}/{st!.assigned7d} · {RATE_STATE_LABEL.INCONCLUSIVE}</span>
               ) : rate !== null ? (
                 <><span className="font-medium">{pct(rate)}</span><span className="block text-xs text-text-muted">{st!.completed7d}/{st!.assigned7d} · {RATE_STATE_LABEL[state]}</span></>
               ) : (
@@ -469,37 +534,32 @@ export const EconomyBand: React.FC<{ o?: AdminOverview; shop?: AdminShopItemDTO[
   </Panel>
 );
 
+/** Phát and tiêu 7 ngày are KPI cells above (P1); here only their ratio, the balance and the 14-day shape. */
 const CoinColumn: React.FC<{ o: AdminOverview }> = ({ o }) => {
+  const t = thresholdsOf(o);
   const d = o.economy.daily;
   const last7 = d.slice(-7);
   const coinIn = last7.reduce((s, x) => s + x.coinIn, 0);
   const coinOut = last7.reduce((s, x) => s + x.coinOut, 0);
-  const verdict = coinVerdict(coinIn, coinOut);
+  const v = coinVerdict(coinIn, coinOut, t);
   const period = d.length ? `${d.length} ngày (${ddmm(d[0].date)}–${ddmm(d[d.length - 1].date)})` : '14 ngày';
-  const smallSample = o.learners.active7d < 5;
+  const band = `${pct(t.coinBandLow)}–${pct(t.coinBandHigh)}`;
   return (
     <>
-      <MiniStrip cols="grid-cols-2 sm:grid-cols-4">
-        <Mini value={signed(coinIn, '+')} label="Phát · 7 ngày" hint="Thưởng nhiệm vụ và huy hiệu" />
-        <Mini value={signed(coinOut, '−')} label="Tiêu · 7 ngày" hint="Mua vật phẩm" />
-        {/* Spent / earned needs Coin earned and enough learners: with small sample it is not evaluated. */}
-        <Mini value={coinIn ? (smallSample ? '—' : pct(verdict.ratio)) : '—'} label="Tiêu / phát" sub={!coinIn ? RATE_STATE_LABEL.NO_DATA : smallSample ? 'Chưa đủ mẫu' : undefined} />
+      <MiniStrip cols="grid-cols-2">
+        {/* No Coin earned, no ratio: the two counts are the KPI cells above. */}
+        <Mini value={v ? pct(v.ratio) : '—'} label="Tiêu / phát · 7 ngày"
+          sub={v ? `${signed(coinOut, '−')} / ${signed(coinIn, '+')} · ${v.label}` : `${signed(coinOut, '−')} tiêu, 0 phát`} hint={`Dải tham chiếu ${band}, gồm cả hai đầu`} />
         <Mini value={n(o.economy.avgBalance)} label="Số dư TB/người" />
       </MiniStrip>
       <LineChart kind="columns" height={150} labels={d.map((x) => ddmm(x.date))} empty={`Không có Coin phát hay tiêu trong ${period}.`} series={[
         { name: 'Phát (thưởng nhiệm vụ, huy hiệu)', color: '#E0AB26', data: d.map((x) => x.coinIn) },
         { name: 'Tiêu (mua vật phẩm)', color: '#8A6100', data: d.map((x) => x.coinOut) },
       ]} />
-      {!coinIn ? (
-        <p className="text-xs text-text-muted">Chưa đánh giá cân bằng Coin: 7 ngày qua không có Coin nào được phát.</p>
-      ) : smallSample ? (
-        <p className="text-xs text-text-muted">Chưa đánh giá cân bằng Coin: 7 ngày qua chỉ có {o.learners.active7d} người học hoạt động, chưa đủ mẫu để kết luận.</p>
-      ) : (
-        <p className="text-xs text-text-muted">
-          <span className={cn('font-semibold', verdict.state === 'balanced' ? 'text-primary-dark' : 'text-warning-dark')}>{verdict.label}.</span>{' '}
-          Người học tiêu {pct(verdict.ratio)} số Coin nhận được trong 7 ngày; vùng tham chiếu {pct(COIN_BAND.low)}–{pct(COIN_BAND.high)}.
-        </p>
-      )}
+      <p className="text-xs text-text-muted">
+        {v ? <>Người học tiêu {pct(v.ratio)} số Coin được phát trong 7 ngày, {v.state === 'within' ? 'trong' : 'ngoài'} dải tham chiếu {band}. {COIN_BAND_NOTE}</>
+          : <>7 ngày qua không có Coin nào được phát, nên không có tỉ lệ tiêu / phát.</>}
+      </p>
     </>
   );
 };
@@ -569,36 +629,50 @@ const ShopColumn: React.FC<{ shop: AdminShopItemDTO[]; o?: AdminOverview; now: D
 
 /* ── Thay đổi gần đây ──────────────────────────────────────────────────────── */
 
-export const RecentChangesPanel: React.FC<{ events: ChangeEvent[]; now: Date; shop?: AdminShopItemDTO[]; missions?: MissionTemplate[] }> = ({ events, now, shop, missions }) => (
-  <Panel title="Thay đổi gần đây" meta="mốc thời gian thật · chưa ghi được ai sửa" action={<TextLink to="/activity-log">Nhật ký hoạt động</TextLink>}>
-    {events.length ? (
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-body">
-          <thead className="border-b border-border text-xs text-text-muted">
-            <tr><th className="py-2 pr-3 font-medium">Thời điểm</th><th className="py-2 pr-3 font-medium">Khu vực</th><th className="py-2 pr-3 font-medium">Đối tượng</th><th className="py-2 pr-3 font-medium">Sự kiện</th><th className="hidden py-2 pr-3 text-right font-medium sm:table-cell">Phiên bản</th></tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {events.map((e) => {
-              const item = e.area === 'SHOP' ? shop?.find((i) => i.code === e.code) : undefined;
-              const mission = e.area === 'MISSIONS' ? missions?.find((m) => m.code === e.code) : undefined;
-              return (
-                <tr key={`${e.path}-${e.event}`} onClick={() => navigate(e.path)} className="cursor-pointer hover:bg-surface-subtle/60">
-                  <td className="whitespace-nowrap py-1.5 pr-3 tabular-nums text-text-muted" title={formatVnDateTime(e.at)}>{formatAgo(e.at, now)}</td>
-                  <td className="whitespace-nowrap py-1.5 pr-3 text-text-muted">{e.area === 'SHOP' ? 'Cửa hàng' : 'Nhiệm vụ'}</td>
-                  <td className="py-1.5 pr-3">
-                    <span className="flex items-center gap-2.5">
-                      {item ? <ItemThumb item={item} size={32} /> : mission && <MissionTile category={mission.category} size="sm" />}
-                      <span className="min-w-0"><span className="font-medium text-text">{e.name}</span> <span className="ml-1 font-mono text-2xs text-text-light">{e.code}</span></span>
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap py-1.5 pr-3">{e.event}</td>
-                  <td className="hidden py-1.5 pr-3 text-right tabular-nums text-text-muted sm:table-cell">v{e.version}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    ) : <PanelEmpty>Chưa có thay đổi nào.</PanelEmpty>}
-  </Panel>
-);
+/** Newest changes shown before the rest fold (P2, PO 2026-11-29). */
+const RECENT_SHOWN = 3;
+
+export const RecentChangesPanel: React.FC<{ events: ChangeEvent[]; now: Date; shop?: AdminShopItemDTO[]; missions?: MissionTemplate[] }> = ({ events, now, shop, missions }) => {
+  const rows = (list: ChangeEvent[]) => list.map((e) => {
+    const item = e.area === 'SHOP' ? shop?.find((i) => i.code === e.code) : undefined;
+    const mission = e.area === 'MISSIONS' ? missions?.find((m) => m.code === e.code) : undefined;
+    return (
+      <tr key={`${e.path}-${e.event}`} onClick={() => navigate(e.path)} className="cursor-pointer hover:bg-surface-subtle/60">
+        <td className="w-28 whitespace-nowrap py-1.5 pr-3 tabular-nums text-text-muted" title={formatVnDateTime(e.at)}>{formatAgo(e.at, now)}</td>
+        <td className="w-24 whitespace-nowrap py-1.5 pr-3 text-text-muted">{e.area === 'SHOP' ? 'Cửa hàng' : 'Nhiệm vụ'}</td>
+        <td className="py-1.5 pr-3">
+          <span className="flex items-center gap-2.5">
+            {item ? <ItemThumb item={item} size={32} /> : mission && <MissionTile category={mission.category} size="sm" />}
+            <span className="min-w-0"><span className="font-medium text-text">{e.name}</span> <span className="ml-1 font-mono text-2xs text-text-light">{e.code}</span></span>
+          </span>
+        </td>
+        <td className="w-48 whitespace-nowrap py-1.5 pr-3">{e.event}</td>
+        <td className="hidden w-20 py-1.5 pr-3 text-right tabular-nums text-text-muted sm:table-cell">v{e.version}</td>
+      </tr>
+    );
+  });
+  const rest = events.slice(RECENT_SHOWN);
+  return (
+    <Panel title="Thay đổi gần đây" meta="mốc thời gian thật · chưa ghi được ai sửa" action={<TextLink to="/activity-log">Nhật ký hoạt động</TextLink>}>
+      {events.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full table-fixed text-left text-body">
+            <thead className="border-b border-border text-xs text-text-muted">
+              <tr><th className="w-28 py-2 pr-3 font-medium">Thời điểm</th><th className="w-24 py-2 pr-3 font-medium">Khu vực</th><th className="py-2 pr-3 font-medium">Đối tượng</th><th className="w-48 py-2 pr-3 font-medium">Sự kiện</th><th className="hidden w-20 py-2 pr-3 text-right font-medium sm:table-cell">Phiên bản</th></tr>
+            </thead>
+            <tbody className="divide-y divide-border">{rows(events.slice(0, RECENT_SHOWN))}</tbody>
+          </table>
+          {rest.length > 0 && (
+            <details className="group border-t border-border">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 py-2 text-xs text-text-muted hover:text-text [&::-webkit-details-marker]:hidden">
+                <ChevronRight size={14} aria-hidden className="transition-transform group-open:rotate-90" />
+                {rest.length} thay đổi trước đó
+              </summary>
+              <table className="w-full table-fixed text-left text-body"><tbody className="divide-y divide-border">{rows(rest)}</tbody></table>
+            </details>
+          )}
+        </div>
+      ) : <PanelEmpty>Chưa có thay đổi nào.</PanelEmpty>}
+    </Panel>
+  );
+};

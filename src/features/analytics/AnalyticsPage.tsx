@@ -5,11 +5,13 @@ import { navigate } from '../../lib/router';
 import { cn, downloadCsv } from '../../lib/utils';
 import { useAnalytics } from '../../domains/admin-analytics/queries';
 import { analyticsUsesFixtures } from '../../domains/admin-analytics/api';
-import { ANALYTICS_THRESHOLDS, cohortWeek, funnelSteps, isSmallSample, itemPerformance, toCsv, topicAccuracy } from '../../domains/admin-analytics/mappers';
+import { cohortWeek, funnelSteps, itemPerformance, retentionShowsPct, toCsv, topicAccuracy } from '../../domains/admin-analytics/mappers';
+import { excludedText, thresholdsOf } from '../../domains/admin-overview/mappers';
 import type { AdminAnalytics, AnalyticsDays } from '../../domains/admin-analytics/types';
 import type { AdminShopItemDTO } from '../../domains/shop/types';
 import { useShopCatalog } from '../../domains/shop/queries';
 import { useMissionTemplates } from '../../domains/admin-missions/queries';
+import { InternalNotice } from '../dashboard/blocks';
 import { EconomyTab, LearningTab, RetentionTab, ScanTab } from './tabs';
 
 type TabId = 'learning' | 'retention' | 'economy' | 'scan';
@@ -21,12 +23,13 @@ const TABS: { id: TabId; label: string; question: string }[] = [
 ];
 const PERIODS: AnalyticsDays[] = [7, 30, 90];
 
-/** One CSV per tab: the table an operator would paste into a weekly report. */
+/** One CSV per tab: the table an operator would paste into a weekly report. Same learners as the page (internal accounts out). */
 function csvFor(tab: TabId, a: AdminAnalytics, shop: AdminShopItemDTO[] | undefined, now: Date) {
-  if (tab === 'learning') return [['Nhóm', 'Chủ đề', 'Câu trả lời', 'Đúng', 'Tỉ lệ đúng'], ...topicAccuracy(a.learning.topics).map((t) => [t.rootName, t.name, t.answers, t.correct, t.accuracy.toFixed(3)])];
+  const t = thresholdsOf(a);
+  if (tab === 'learning') return [['Nhóm', 'Chủ đề', 'Câu trả lời', 'Đúng', 'Tỉ lệ đúng', 'Mẫu nhỏ', 'Khó'], ...topicAccuracy(a.learning.topics, t).map((x) => [x.rootName, x.name, x.answers, x.correct, x.accuracy.toFixed(3), x.small ? 'có' : '', x.hard ? 'có' : ''])];
   if (tab === 'retention') return [['Tuần đăng ký', 'Người', ...Array.from({ length: 8 }, (_, w) => `Tuần ${w}`)], ...a.retention.cohorts.map((c) => [c.weekStart, c.size, ...c.active])];
   if (tab === 'economy') {
-    const rows = shop ? itemPerformance(shop, a.economy.sales, now).rows.map((r) => [r.item.code, r.item.name, r.item.price ?? '', r.purchases, r.coin, r.share.toFixed(3)]) : a.economy.sales.map((s) => [s.code, '', '', s.purchases, s.coin, '']);
+    const rows = shop ? itemPerformance(shop, a.economy.sales, now, t).rows.map((r) => [r.item.code, r.item.name, r.item.price ?? '', r.purchases, r.coin, r.share.toFixed(3)]) : a.economy.sales.map((s) => [s.code, '', '', s.purchases, s.coin, '']);
     return [['Mã', 'Vật phẩm', 'Giá', 'Lượt mua', 'Coin tiêu', 'Tỉ trọng'], ...rows];
   }
   return [['Bước', 'Số lượt', 'Từ đầu phễu'], ...funnelSteps(a.scan.funnel).steps.map((s) => [s.label, s.count, s.fromStart.toFixed(3)]), [], ['Nhãn chưa có từ', 'Lượt scan', 'Người học'], ...a.scan.unmappedLabels.map((l) => [l.label, l.scans, l.learners])];
@@ -49,10 +52,11 @@ export function AnalyticsPage({ sub }: { sub?: string }) {
   const refresh = () => { void q.refetch(); void shop.refetch(); void missions.refetch(); };
 
   /** What each tab is hiding, said in plain text next to its name; coloured only when it is a problem. */
+  const t = thresholdsOf(a);
   const flag: Record<TabId, { text: string; tone: string } | null> = a ? {
-    learning: (() => { const k = topicAccuracy(a.learning.topics).filter((t) => t.hard).length; return k ? { text: `${k} chủ đề khó`, tone: 'text-danger-dark' } : null; })(),
-    retention: isSmallSample(a.retention.activated) ? { text: 'mẫu nhỏ', tone: 'text-text-light' } : { text: `tuần 1: ${cohortWeek(a.retention.cohorts, 1).active}`, tone: 'text-text-muted' },
-    economy: (() => { const u = items ? itemPerformance(items, a.economy.sales, now).unsold.length : 0; return u ? { text: `${u} chưa ai mua`, tone: 'text-warning-dark' } : null; })(),
+    learning: (() => { const k = topicAccuracy(a.learning.topics, t).filter((x) => x.hard).length; return k ? { text: `${k} chủ đề khó`, tone: 'text-danger-dark' } : null; })(),
+    retention: (() => { const w1 = cohortWeek(a.retention.cohorts, 1); return retentionShowsPct(w1.size, t) ? { text: `tuần 1: ${w1.active}/${w1.size}`, tone: 'text-text-muted' } : { text: 'mẫu nhỏ', tone: 'text-text-light' }; })(),
+    economy: (() => { const u = items ? itemPerformance(items, a.economy.sales, now, t).unsold.length : 0; return u ? { text: `${u} chưa ai mua`, tone: 'text-warning-dark' } : null; })(),
     scan: a.scan.unmappedLabels.length ? { text: `${a.scan.unmappedLabels.length} nhãn thiếu từ`, tone: 'text-warning-dark' } : null,
   } : { learning: null, retention: null, economy: null, scan: null };
 
@@ -60,7 +64,7 @@ export function AnalyticsPage({ sub }: { sub?: string }) {
     <div className="h-full min-w-0 space-y-4 overflow-y-auto bg-background p-4 text-text sm:p-6">
       <PageHeader
         title="Phân tích"
-        description="Đọc theo tuần hoặc tháng. Chỉ tính người học, không tính tài khoản quản trị; tỉ lệ chỉ kết luận khi đủ mẫu."
+        description={`Đọc theo tuần hoặc tháng. Chỉ tính người học, ${excludedText(a?.internalExcluded)}; tỉ lệ chỉ kết luận khi đủ mẫu.`}
         actions={<>
           {q.dataUpdatedAt > 0 && <span className="text-xs tabular-nums text-text-muted">Cập nhật {new Date(q.dataUpdatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>}
           <Button icon={<RotateCw />} label="Làm mới" loading={q.isFetching || shop.isFetching || missions.isFetching} onClick={refresh} />
@@ -69,9 +73,10 @@ export function AnalyticsPage({ sub }: { sub?: string }) {
       {analyticsUsesFixtures && (
         <SampleDataNotice>
           Số liệu đang chờ <code className="font-mono">GET /api/admin/analytics?days=</code>. Tên chủ đề, vật phẩm, giá, trạng thái bán và mẫu nhiệm vụ là dữ liệu thật.
-          Tỉ lệ giữ chân theo % chỉ hiện khi có từ {ANALYTICS_THRESHOLDS.minRetentionN} người học đã kích hoạt.
+          Tỉ lệ giữ chân theo % chỉ hiện khi mỗi mốc có từ {t.retentionMinLearners} người đủ thời gian quan sát.
         </SampleDataNotice>
       )}
+      {a && <InternalNotice excluded={a.internalExcluded} />}
 
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border">
         <div role="tablist" aria-label="Nhóm phân tích" className="flex items-end gap-5 overflow-x-auto">

@@ -12,16 +12,17 @@ import { formatAgo } from '../../domains/admin-learners/mappers';
 import { formatShopItemTypeLabel, MAX_COIN_PER_DAY } from '../../domains/shop/mappers';
 import type { AdminShopItemDTO, ShopItemType } from '../../domains/shop/types';
 import type { MissionTemplate } from '../../domains/admin-missions/types';
-import { NOT_MEASURED_LABEL, P95_MIN_SAMPLE, p95State, pct, RATE_STATE_LABEL, scanErrorState, seconds, signed, SUGGESTED, THRESHOLDS, verdict } from '../../domains/admin-overview/mappers';
+import { NOT_MEASURED_LABEL, P95_MIN_SAMPLE, p95State, pct, RATE_STATE_LABEL, scanErrorState, seconds, signed, SUGGESTED, THRESHOLDS, thresholdsOf, verdict } from '../../domains/admin-overview/mappers';
+import type { StatsThresholds } from '../../domains/admin-overview/types';
 import type { AdminAnalytics, SegmentId } from '../../domains/admin-analytics/types';
 import {
-  ANALYTICS_THRESHOLDS, cardBreakdown, change, COIN_BAND, coinVerdict, cohortWeek, funnelSteps, isSmallSample, itemPerformance, missionIncome, rootAccuracy,
+  cardBreakdown, COIN_BAND_NOTE, coinVerdict, cohortWeek, funnelSteps, itemPerformance, missionIncome, retentionShowsPct, rootAccuracy,
   recall, streakDrop, sum, topicAccuracy, type Trend,
 } from '../../domains/admin-analytics/mappers';
 import { RELIABILITY_LABEL, scanErrorLabel } from '../../domains/scan/labels';
 import { MissionTile } from '../admin-missions/MissionCard';
 import { ItemThumb } from '../shop/components/ShopItemCard';
-import { Delta } from '../dashboard/blocks';
+import { TrendNote } from '../dashboard/blocks';
 
 const n = (x: number) => x.toLocaleString('vi-VN');
 const ddmm = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
@@ -32,17 +33,18 @@ const spark = (xs: number[]) => (xs.some((x) => x) ? xs : undefined);
 /** "30 ngày (23/10–21/11)": an empty block still says which dates it looked at. */
 const period = (days: number, daily: { date: string }[]) => (daily.length ? `${days} ngày (${ddmm(daily[0].date)}–${ddmm(daily[daily.length - 1].date)})` : `${days} ngày`);
 
-const Small: React.FC = () => <Badge tone="neutral" title={`Dưới ${ANALYTICS_THRESHOLDS.minAnswers} câu trả lời: tỉ lệ chưa đáng tin`}>mẫu nhỏ</Badge>;
+const Small: React.FC<{ t: StatsThresholds; unit?: string }> = ({ t, unit = 'câu trả lời' }) => <Badge tone="neutral" title={`Dưới ${t.minRateSample} ${unit}: chỉ đọc số đếm`}>Mẫu nhỏ</Badge>;
 
 /**
- * "▲ 12% so với 30 ngày trước" under a KPI (B4). Nothing without a base: an older backend sends no `previous`, and a
- * previous total of 0 has no percentage. `judged`: more is better (learning); Coin and scan volume stay neutral.
+ * Under a KPI, the count against the previous window of the same length (B4, TrendNote). Nothing on an older backend
+ * (no `previous`). `judged`: more is better (learning); Coin and scan volume stay neutral.
  */
-const vsPrev = (a: AdminAnalytics, cur: number, key: keyof NonNullable<AdminAnalytics['previous']>, judged = false) => {
-  const prev = a.previous?.[key];
-  const c = change(cur, prev);
-  return c === null ? undefined : <><Delta value={c} judged={judged} title={`${a.days} ngày trước đó: ${n(prev!)}`} /> so với {a.days} ngày trước</>;
-};
+const vsPrev = (a: AdminAnalytics, cur: number, key: keyof NonNullable<AdminAnalytics['previous']>, judged = false) =>
+  (a.previous ? <TrendNote cur={cur} prev={a.previous[key]} t={thresholdsOf(a)} vs={`${a.days} ngày trước`} judged={judged} /> : undefined);
+
+/** "đúng 72% · 4 người" from minRateSample on, "đúng 3/5" below it: a rate the sample cannot back is not shown. */
+const observed = (k: number, n0: number, t: StatsThresholds, word: string, learners?: number) =>
+  (!n0 ? undefined : n0 < t.minRateSample ? `${word} ${n(k)}/${n(n0)}` : `${word} ${pct(k / n0)}${learners !== undefined ? ` · ${n(learners)} người` : ''}`);
 
 /** Row that opens a screen: the whole row is the target, the name is a real link for new tabs. */
 const go = (path: string) => () => navigate(path);
@@ -65,12 +67,13 @@ const ACTIVITY = [
 ] as const;
 
 export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
+  const t = thresholdsOf(a);
   const { cards, daily, quizSessions: qs, topics, hardWords } = a.learning;
   const abandoned = qs.cancelled + qs.expired;
   const started = abandoned + qs.completed + qs.inProgress;
   const cb = cardBreakdown(cards);
-  const roots = rootAccuracy(topics);
-  const rows = topicAccuracy(topics);
+  const roots = rootAccuracy(topics, t);
+  const rows = topicAccuracy(topics, t);
   const hard = rows.filter((t) => t.hard);
   const reviews = sum(daily.map((d) => d.reviews));
   const newWords = sum(daily.map((d) => d.newWords));
@@ -87,7 +90,7 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
   const learners: number | undefined = a.learning.learners;
   const dayLearners = daily.map((d) => d.learners ?? 0);
   const learnerDays = sum(dayLearners);
-  const rec = recall(a.learning.ratings);
+  const rec = recall(a.learning, t);
   return (
     <div className="space-y-4">
       <SummaryStrip label="Chỉ số học tập">
@@ -95,9 +98,11 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
           sub={learners === undefined ? NOT_MEASURED_LABEL : learners ? `TB ${n(Math.round(learnerDays / daily.length))} người/ngày` : undefined}
           trend={learners === undefined ? undefined : vsPrev(a, learners, 'learners', true)}
           hint="Người học có ít nhất một hoạt động học trong kỳ (ôn thẻ, làm quiz hoặc lưu từ đã quét), trên số người đã kích hoạt" />
-        <KpiCell value={n(reviews)} of={rec?.rated ? `nhớ ${pct(rec.rate)}` : undefined} label={`Lượt ôn thẻ · ${a.days} ngày`} trend={vsPrev(a, reviews, 'reviews', true)} />
+        {/* Recall has one place, "Nhớ khi ôn" (P1); the KPI is the volume. */}
+        <KpiCell value={n(reviews)} label={`Lượt ôn thẻ · ${a.days} ngày`} trend={vsPrev(a, reviews, 'reviews', true)} />
         <KpiCell value={n(newWords)} label={`Từ mới lưu · ${a.days} ngày`} trend={vsPrev(a, newWords, 'newWords', true)} />
-        <KpiCell value={n(answers)} of={answers ? `đúng ${pct(correct / answers)}` : undefined} label="Câu trả lời quiz" trend={vsPrev(a, answers, 'quizAnswers', true)} />
+        <KpiCell value={n(answers)} of={observed(correct, answers, t, 'đúng', a.learning.quizLearners)} label="Câu trả lời quiz" trend={vsPrev(a, answers, 'quizAnswers', true)}
+          hint={`Câu đúng trên câu đã trả lời đúng hoặc sai, trong bài đã nộp. Tỉ lệ hiện từ ${t.minRateSample} câu.`} />
         <KpiCell value={n(abandoned)} of={started ? `/ ${n(started)} bài` : undefined} label={`Quiz bỏ dở · ${a.days} ngày`}
           sub={abandoned ? `tự hủy ${n(qs.cancelled)} · quá 24 giờ ${n(qs.expired)}` : undefined}
           hint={`Bài quiz bắt đầu trong kỳ: ${n(qs.completed)} nộp, ${n(qs.cancelled)} tự hủy, ${n(qs.expired)} để quá 24 giờ không nộp, ${n(qs.inProgress)} đang làm. Câu trả lời và độ chính xác chỉ tính bài đã nộp.`} />
@@ -109,7 +114,7 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
           series={ACTIVITY.map((s) => ({ name: s.name, color: s.color, data: daily.map((d) => d[s.key]) }))}
           detail={(i) => {
             const d = daily[i];
-            return [d.rated ? `Nhớ ${pct(d.recalled / d.rated)} khi ôn` : '', d.quizAnswers ? `Quiz đúng ${pct(d.quizCorrect / d.quizAnswers)}` : ''].filter(Boolean).join(' · ') || undefined;
+            return [observed(d.recalled, d.rated, t, 'Nhớ khi ôn'), observed(d.quizCorrect, d.quizAnswers, t, 'Quiz đúng')].filter(Boolean).join(' · ') || undefined;
           }} />
         {totals[peak] > 0 && (
           <p className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-text-muted">
@@ -128,7 +133,6 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
             {learners > 0 && (
               <p className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-text-muted">
                 <span>Trung bình <strong className="font-semibold tabular-nums text-text">{n(Math.round(learnerDays / daily.length))}</strong> người/ngày</span>
-                <span><strong className="font-semibold tabular-nums text-text">{n(learners)}</strong>/{n(activated)} người học ít nhất 1 ngày</span>
                 <span title="Tổng số ngày-người có học chia cho số người có học trong kỳ">Mỗi người trung bình <strong className="font-semibold tabular-nums text-text">{(learnerDays / learners).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}</strong>/{daily.length} ngày</span>
               </p>
             )}
@@ -144,17 +148,23 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
                   : <><span className="font-medium text-text">{RATE_STATE_LABEL.NO_DATA}.</span> Không có lượt ôn lại nào trong {period(a.days, daily)}{rec.firstReviews ? `; ${n(rec.firstReviews)} lượt đều là lần đầu gặp thẻ` : ''}.</>}
               </PanelEmpty>
             ) : <>
-              <div className="flex items-baseline gap-3">
-                <span className="text-3xl font-semibold tabular-nums text-text">{pct(rec.rate)}</span>
-                {rec.small && <Badge tone="neutral" title={`Dưới ${ANALYTICS_THRESHOLDS.minRatings} lượt ôn có mức chấm: tỉ lệ chưa đáng tin`}>mẫu nhỏ</Badge>}
+              {/* PO 2026-11-29: under minRateSample counts only; the % needs its numerator, denominator and contributors beside it. */}
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                {rec.small
+                  ? <span className="text-3xl font-semibold tabular-nums text-text">{n(rec.recalled)}<span className="text-base font-normal text-text-muted"> / {n(rec.rated)} lượt nhớ</span></span>
+                  : <><span className="text-3xl font-semibold tabular-nums text-text">{pct(rec.rate)}</span>
+                    <span className="text-body tabular-nums text-text-muted">{n(rec.recalled)}/{n(rec.rated)} lượt{rec.learners !== undefined && ` · ${n(rec.learners)} người`}</span></>}
+                {rec.small && <Small t={t} unit="lượt ôn có mức chấm" />}
               </div>
-              <p className="text-xs text-text-muted">Phần lượt ôn người học còn nhớ thẻ (không bấm "Học lại"), trên {n(rec.rated)} lượt.</p>
-              <div className="flex h-3 overflow-hidden rounded-full bg-surface-subtle" role="img" aria-label={rec.rows.map((r) => `${r.label} ${pct(r.share)}`).join(', ')}>
-                {rec.rows.map((r) => <span key={r.key} style={{ width: `${r.share * 100}%`, backgroundColor: r.color }} />)}
-              </div>
+              <p className="text-xs text-text-muted">Lượt ôn người học còn nhớ thẻ: bấm "Khó", "Tốt" hoặc "Dễ" ở lần ôn thứ hai trở đi.</p>
+              {!rec.small && (
+                <div className="flex h-3 overflow-hidden rounded-full bg-surface-subtle" role="img" aria-label={rec.rows.map((r) => `${r.label} ${pct(r.share)}`).join(', ')}>
+                  {rec.rows.map((r) => <span key={r.key} style={{ width: `${r.share * 100}%`, backgroundColor: r.color }} />)}
+                </div>
+              )}
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-border text-text-muted">
-                  <tr><th className={th}>Mức chấm</th><th className={cn(th, 'hidden sm:table-cell')}>Nghĩa là</th><th className={cn(th, 'text-right')}>Lượt</th><th className="py-2 text-right font-medium">Tỉ lệ</th></tr>
+                  <tr><th className={th}>Mức chấm</th><th className={cn(th, 'hidden sm:table-cell')}>Nghĩa là</th><th className={cn(th, 'text-right')}>Lượt</th>{!rec.small && <th className="py-2 text-right font-medium">Tỉ lệ</th>}</tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {rec.rows.map((r) => (
@@ -162,11 +172,17 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
                       <td className="py-1.5 pr-3"><span className="inline-flex items-center gap-2 font-medium text-text"><span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: r.color }} />{r.label}</span></td>
                       <td className="hidden py-1.5 pr-3 text-text-muted sm:table-cell">{r.rule}</td>
                       <td className="py-1.5 pr-3 text-right font-medium tabular-nums">{n(r.count)}</td>
-                      <td className="py-1.5 text-right tabular-nums text-text-muted">{pct(r.share)}</td>
+                      {!rec.small && <td className="py-1.5 text-right tabular-nums text-text-muted">{pct(r.share)}</td>}
                     </tr>
                   ))}
                 </tbody>
               </table>
+              {/* PD-ANL-03: a statement about the group needs both floors; it is read per learner, not per review. */}
+              <p className="border-t border-border pt-2 text-xs text-text-muted">
+                {rec.group && rec.byLearner
+                  ? <>Theo người học: trung bình mỗi người nhớ <strong className="font-semibold tabular-nums text-text">{pct(rec.byLearner.mean!)}</strong> số lượt ôn, khoảng tin cậy 95% {pct(rec.byLearner.low!)}–{pct(rec.byLearner.high!)} ({n(rec.byLearner.learners)} người).</>
+                  : <>Chưa đủ để nhận định khả năng nhớ của nhóm: cần từ {n(t.recallGroupMinReviews)} lượt và {n(t.recallGroupMinLearners)} người học, hiện {n(rec.rated)} lượt{rec.learners !== undefined ? `, ${n(rec.learners)} người` : ''}.</>}
+              </p>
             </>}
           {rec && (rec.firstReviews > 0 || rec.unrated > 0) && rec.rated > 0 && (
             <p className="text-xs text-text-muted">
@@ -223,47 +239,47 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
               </thead>
               <tbody className="divide-y divide-border">
                 {roots.map((r) => {
-                  const low = r.accuracy < ANALYTICS_THRESHOLDS.hardTopicRate;
+                  const low = r.low;
                   return (
                     <tr key={r.rootId} onClick={go(r.path)} className="cursor-pointer hover:bg-surface-subtle/60">
                       <td className="py-2 pr-3"><RowLink to={r.path} className="font-medium text-text hover:underline">{r.rootName}</RowLink></td>
                       <td className="py-2 pr-3 text-right tabular-nums text-text-muted">{r.topics}{r.hard > 0 && <span className="ml-1.5 font-medium text-danger-dark">{r.hard} khó</span>}</td>
                       <td className="w-32 py-2 pr-3"><div className="flex items-center gap-2"><Bar value={r.answers} max={maxAnswers} tone="bg-border-strong" /><span className="w-10 text-right tabular-nums">{n(r.answers)}</span></div></td>
-                      <td className="w-32 py-2"><div className="flex items-center gap-2"><Bar value={r.accuracy} max={1} tone={low ? 'bg-danger/60' : 'bg-primary'} /><span className={cn('w-12 text-right font-medium tabular-nums', low && 'text-danger-dark')}>{pct(r.accuracy)}</span></div></td>
+                      <td className="w-32 py-2"><div className="flex items-center justify-end gap-2">{r.small ? <Small t={t} /> : <Bar value={r.accuracy} max={1} tone={low ? 'bg-danger/60' : 'bg-primary'} />}<span className={cn('w-12 text-right font-medium tabular-nums', low && 'text-danger-dark')}>{r.small ? `${n(r.correct)}/${n(r.answers)}` : pct(r.accuracy)}</span></div></td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-text-muted">Chữ đỏ: đúng dưới {pct(ANALYTICS_THRESHOLDS.hardTopicRate)}. Bấm một nhóm để mở trong Chủ đề.</p>
+          <p className="text-xs text-text-muted">Chữ đỏ: từ {t.minRateSample} câu và chắc chắn đúng dưới {pct(t.hardTopicRate)} (cận trên khoảng tin cậy 95%). Bấm một nhóm để mở trong Chủ đề.</p>
           </> : <PanelEmpty>Chưa có câu trả lời quiz nào ở chủ đề hệ thống trong {period(a.days, daily)}.</PanelEmpty>}
           {outsideNote}
         </Panel>
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-12">
-        <Panel className="xl:col-span-5" title="Chủ đề khó" meta={!rows.length ? `${a.days} ngày` : hard.length ? `${hard.length} chủ đề con đúng dưới ${pct(ANALYTICS_THRESHOLDS.hardTopicRate)}` : `không có chủ đề con nào dưới ${pct(ANALYTICS_THRESHOLDS.hardTopicRate)}`}>
+        <Panel className="xl:col-span-5" title="Chủ đề khó" meta={!rows.length ? `${a.days} ngày` : hard.length ? `${hard.length} chủ đề con chắc chắn đúng dưới ${pct(t.hardTopicRate)}` : `không có chủ đề con nào chắc chắn dưới ${pct(t.hardTopicRate)}`}>
           {rows.length ? <>
           <table className="w-full text-left text-xs">
             <thead className="border-b border-border text-text-muted">
               <tr><th className={th}>Chủ đề con</th><th className={cn(th, 'text-right')}>Câu</th><th className={cn(th, 'hidden text-right sm:table-cell')}>Người học</th><th className="py-2 text-right font-medium">Đúng</th></tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.slice(0, 7).map((t) => (
-                <tr key={t.topicId} onClick={go(t.path)} className="cursor-pointer hover:bg-surface-subtle/60">
+              {rows.slice(0, 7).map((x) => (
+                <tr key={x.topicId} onClick={go(x.path)} className="cursor-pointer hover:bg-surface-subtle/60">
                   <td className="min-w-[180px] py-2 pr-3">
-                    <RowLink to={t.path} className={cn('block font-medium hover:underline', t.hard ? 'text-danger-dark' : 'text-text')}>{t.name}</RowLink>
-                    <span className="block text-text-muted">{t.rootName}</span>
+                    <RowLink to={x.path} className={cn('block font-medium hover:underline', x.hard ? 'text-danger-dark' : 'text-text')}>{x.name}</RowLink>
+                    <span className="block text-text-muted">{x.rootName}</span>
                   </td>
-                  <td className="py-2 pr-3 text-right tabular-nums text-text-muted">{n(t.answers)}</td>
-                  <td className="hidden py-2 pr-3 text-right tabular-nums text-text-muted sm:table-cell">{t.learners}</td>
-                  <td className="w-36 py-2"><div className="flex items-center justify-end gap-2">{t.small ? <Small /> : <span className="w-16"><Bar value={t.accuracy} max={1} tone={t.hard ? 'bg-danger/60' : 'bg-primary'} /></span>}<span className="w-12 text-right font-medium tabular-nums">{pct(t.accuracy)}</span></div></td>
+                  <td className="py-2 pr-3 text-right tabular-nums text-text-muted">{n(x.answers)}</td>
+                  <td className="hidden py-2 pr-3 text-right tabular-nums text-text-muted sm:table-cell">{x.learners}</td>
+                  <td className="w-36 py-2"><div className="flex items-center justify-end gap-2">{x.small ? <Small t={t} /> : <span className="w-16"><Bar value={x.accuracy} max={1} tone={x.hard ? 'bg-danger/60' : 'bg-primary'} /></span>}<span className="w-12 text-right font-medium tabular-nums">{x.small ? `${n(x.correct)}/${n(x.answers)}` : pct(x.accuracy)}</span></div></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="text-xs text-text-muted">Chỉ xét chủ đề có từ {ANALYTICS_THRESHOLDS.minAnswers} câu trả lời; ít hơn là mẫu nhỏ, xếp cuối.</p>
+          <p className="text-xs text-text-muted">Đúng trên số câu trả lời đúng hoặc sai. "Khó" khi từ {t.minRateSample} câu và cận trên khoảng tin cậy 95% vẫn dưới {pct(t.hardTopicRate)}; dưới {t.minRateSample} câu là mẫu nhỏ, xếp cuối.</p>
           </> : <PanelEmpty>Chưa có chủ đề nào được làm quiz trong {a.days} ngày.</PanelEmpty>}
         </Panel>
 
@@ -287,7 +303,7 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
                       <td className="py-2 pr-3"><RowLink to={word} title="Mở trong Từ điển" className="font-semibold text-text underline decoration-border-strong underline-offset-2 hover:decoration-text">{w.word}</RowLink></td>
                       <td className="max-w-[180px] py-2 pr-3"><RowLink to={topic} className="block text-text-muted hover:text-text hover:underline">{w.topicName}</RowLink></td>
                       <td className="py-2 pr-3 text-right tabular-nums text-text-muted">{n(w.answers)}</td>
-                      <td className="w-36 py-2 pr-3"><div className="flex items-center gap-2">{w.answers < ANALYTICS_THRESHOLDS.minAnswers ? <Small /> : <span className="w-16"><Bar value={rate} max={1} tone="bg-danger/60" /></span>}<span className="w-12 text-right font-medium tabular-nums text-danger-dark">{pct(rate)}</span></div></td>
+                      <td className="w-36 py-2 pr-3"><div className="flex items-center gap-2">{w.answers < t.minRateSample ? <Small t={t} /> : <span className="w-16"><Bar value={rate} max={1} tone="bg-danger/60" /></span>}<span className="w-12 text-right font-medium tabular-nums text-danger-dark">{w.answers < t.minRateSample ? `${n(w.wrong)}/${n(w.answers)}` : pct(rate)}</span></div></td>
                       <td className="py-2 pr-3 text-right tabular-nums">{w.lapses}</td>
                       <td className="py-2 text-right tabular-nums text-text-muted">{w.learners}</td>
                     </tr>
@@ -331,11 +347,23 @@ function cohortCell(active: number, size: number) {
   return 'bg-danger-light text-danger-dark';
 }
 
+/**
+ * P3 (PO 2026-11-29): a small retention sample in words, "2 trong 3 người đủ thời gian quan sát đã quay lại ở tuần 1",
+ * or why there is nothing to say yet.
+ */
+const returnedText = (w: { active: number; size: number }, week: number) => (w.size
+  ? `${n(w.active)} trong ${n(w.size)} người đủ thời gian quan sát đã quay lại ở tuần ${week}.`
+  : `Chưa có ai đủ thời gian quan sát tuần ${week}: chưa nhóm đăng ký nào đi hết tuần đó.`);
+
 export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
+  const t = thresholdsOf(a);
   const { activated, cohorts, longestReached, segments } = a.retention;
-  const small = isSmallSample(activated);
   const w1 = cohortWeek(cohorts, 1);
   const w4 = cohortWeek(cohorts, 4);
+  // Each milestone and cohort row is judged by its own denominator; the streak chart by every activated learner.
+  const big = (size: number) => retentionShowsPct(size, t);
+  const smallMilestone = !big(w1.size) || !big(w4.size);
+  const smallStreak = !big(activated);
   const drop = streakDrop(longestReached);
   const reachable = segments.filter((s) => SEGMENTS[s.id].urgent).reduce((s, x) => s + x.count, 0);
   const week = (iso: string) => {
@@ -354,17 +382,19 @@ export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
   const freeze = a.retention.freeze30d;
   return (
     <div className="space-y-4">
-      {small && (
+      {smallMilestone && (
         <p role="note" className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-text-muted">
-          <strong className="font-semibold text-text">Mẫu nhỏ: {activated} người học đã kích hoạt</strong>, dưới ngưỡng {ANALYTICS_THRESHOLDS.minRetentionN} để đọc tỉ lệ giữ chân.
-          Bảng cohort hiện số người; tỉ lệ % và so sánh giữa các cohort chỉ có khi đủ người.
+          <strong className="font-semibold text-text">Mẫu nhỏ.</strong> {returnedText(w1, 1)} {returnedText(w4, 4)}{' '}
+          Tỉ lệ % của mỗi mốc chỉ hiện khi mốc đó có từ {n(t.retentionMinLearners)} người đủ thời gian quan sát.
         </p>
       )}
 
       <SummaryStrip label="Chỉ số giữ chân">
         <KpiCell value={activated} label="Người học đã kích hoạt" onClick={() => navigate('/learners')} />
-        <KpiCell value={w1.size ? w1.active : '—'} of={w1.size ? `/ ${w1.size}` : undefined} label="Còn học ở tuần 1" hint={weekHint} sub={w1.size ? undefined : `${RATE_STATE_LABEL.NO_DATA}: chưa có cohort đủ 1 tuần`} />
-        <KpiCell value={w4.size ? w4.active : '—'} of={w4.size ? `/ ${w4.size}` : undefined} label="Còn học ở tuần 4" hint={weekHint} sub={w4.size ? undefined : `${RATE_STATE_LABEL.NO_DATA}: chưa có cohort đủ 4 tuần`} />
+        <KpiCell value={w1.size ? w1.active : '—'} of={w1.size ? `/ ${w1.size}` : undefined} label="Còn học ở tuần 1" hint={weekHint}
+          sub={!w1.size ? 'Chưa ai đủ thời gian quan sát' : big(w1.size) ? pct(w1.active / w1.size) : undefined} />
+        <KpiCell value={w4.size ? w4.active : '—'} of={w4.size ? `/ ${w4.size}` : undefined} label="Còn học ở tuần 4" hint={weekHint}
+          sub={!w4.size ? 'Chưa ai đủ thời gian quan sát' : big(w4.size) ? pct(w4.active / w4.size) : undefined} />
         <KpiCell value={alive ? alive[0] : '—'} of={alive ? `/ ${activated}` : undefined} label="Đang giữ chuỗi"
           sub={!alive ? NOT_MEASURED_LABEL : alive[2] ? `${alive[2]} người từ 3 ngày` : undefined}
           hint="Người học có chuỗi học còn giữ hôm nay, đúng như app hiển thị: đã học hôm nay hoặc hôm qua, hoặc các ngày lỡ được Streak Freeze giữ" />
@@ -375,7 +405,7 @@ export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
 
       {filled.length ? (
         <div className="grid items-start gap-4 xl:grid-cols-12">
-          <Panel className="xl:col-span-8" title="Cohort theo tuần đăng ký" meta={small ? 'số người còn học ở tuần N sau đăng ký' : '% còn học ở tuần N sau đăng ký'}
+          <Panel className="xl:col-span-8" title="Cohort theo tuần đăng ký" meta={`số người còn học ở tuần N sau đăng ký; % khi cohort từ ${n(t.retentionMinLearners)} người`}
             action={<span className="hidden text-xs text-text-muted sm:inline">Ô đậm hơn: còn học nhiều hơn</span>}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-center text-xs">
@@ -391,10 +421,12 @@ export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
                         const v = c.active[w];
                         if (v === undefined) return <td key={w} className="px-1 py-1.5 text-text-light">—</td>;
                         const running = w === c.active.length - 1;
+                        // A small cohort shows people, not a rate or its colour: 1 of 2 is not "50%".
+                        const pctOk = big(c.size);
                         return (
                           <td key={w} className="p-0.5">
-                            <span title={`${v}/${c.size} người${small ? '' : ` · ${pct(v / c.size)}`}${running ? ' · tuần đang chạy, chưa tính vào "Còn học"' : ''}`}
-                              className={cn('block rounded px-1 py-1 tabular-nums', cohortCell(v, c.size), running && 'italic')}>{small ? v : pct(v / c.size)}</span>
+                            <span title={`${v}/${c.size} người${pctOk ? ` · ${pct(v / c.size)}` : ''}${running ? ' · tuần đang chạy, chưa tính vào "Còn học"' : ''}`}
+                              className={cn('block rounded px-1 py-1 tabular-nums', pctOk ? cohortCell(v, c.size) : v ? 'text-text' : 'text-text-light', running && 'italic')}>{pctOk ? pct(v / c.size) : v}</span>
                           </td>
                         );
                       })}
@@ -419,12 +451,12 @@ export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
                     <td className="w-16 whitespace-nowrap py-1.5 text-right tabular-nums">
                       {c.size ? <><span className={c.active ? 'font-medium text-text' : 'text-text-light'}>{c.active}</span><span className="text-text-muted"> / {c.size}</span></> : <span className="text-text-light">—</span>}
                     </td>
-                    {!small && <td className="w-12 py-1.5 text-right font-medium tabular-nums">{c.size ? pct(c.active / c.size) : ''}</td>}
+                    <td className="w-12 py-1.5 text-right font-medium tabular-nums">{big(c.size) ? pct(c.active / c.size) : ''}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="text-xs text-text-muted">Mỗi tuần chỉ cộng các cohort đã qua hết tuần đó, nên mẫu số nhỏ dần về cuối.</p>
+            <p className="text-xs text-text-muted">Mỗi tuần chỉ cộng các cohort đã qua hết tuần đó, nên mẫu số nhỏ dần về cuối; % khi mẫu số từ {n(t.retentionMinLearners)} người.</p>
           </Panel>
         </div>
       ) : (
@@ -435,12 +467,17 @@ export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
 
       <div className="grid items-start gap-4 xl:grid-cols-12">
         <Panel className="xl:col-span-7" title="Chuỗi học đi được bao xa" meta={`số người từng giữ chuỗi ít nhất N ngày liền, trên ${activated} người`}>
-          {/* Axis up to every activated learner: 1 of 40 sits near the floor instead of filling the frame. */}
-          <LineChart height={170} showLegend={false} labels={longestReached.map((_, i) => `Ngày ${i + 1}`)} yMax={activated}
-            series={[{ name: 'Người học đã đạt', color: '#FF8A00', data: longestReached, fill: true }]} empty="Chưa có người học nào giữ được chuỗi học."
-            marks={drop.lost ? [{ index: drop.from - 1, note: `rơi ${drop.lost} người` }] : []} />
-          {drop.lost > 0 && <p className="text-xs text-text-muted">Rơi nhiều nhất từ ngày {drop.from} sang ngày {drop.from + 1}: <span className="font-semibold text-text">{drop.lost} người</span> dừng chuỗi ở đó.</p>}
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 sm:grid-cols-4">
+          {/* P3: hidden on a small sample; a streak is a daily habit, not the W1/W4 return, and a few people make its curve noise. */}
+          {smallStreak ? (
+            <p className="text-xs text-text-muted">Biểu đồ chuỗi ngày ẩn khi dưới {n(t.retentionMinLearners)} người học đã kích hoạt; dưới đây là số người đạt từng mốc.</p>
+          ) : <>
+            {/* Axis up to every activated learner: 1 of 400 sits near the floor instead of filling the frame. */}
+            <LineChart height={170} showLegend={false} labels={longestReached.map((_, i) => `Ngày ${i + 1}`)} yMax={activated}
+              series={[{ name: 'Người học đã đạt', color: '#FF8A00', data: longestReached, fill: true }]} empty="Chưa có người học nào giữ được chuỗi học."
+              marks={drop.lost ? [{ index: drop.from - 1, note: `rơi ${drop.lost} người` }] : []} />
+            {drop.lost > 0 && <p className="text-xs text-text-muted">Rơi nhiều nhất từ ngày {drop.from} sang ngày {drop.from + 1}: <span className="font-semibold text-text">{drop.lost} người</span> dừng chuỗi ở đó.</p>}
+          </>}
+          <ul className={cn('grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4', !smallStreak && 'border-t border-border pt-3')}>
             {MILESTONES.map((d) => {
               const b = streakBadge(d);
               const v = longestReached[d - 1] ?? 0;
@@ -451,7 +488,7 @@ export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
                     : <span className="grid h-9 w-9 shrink-0 place-items-center"><StreakFlameIcon size={24} className={cn(!v && 'opacity-35')} /></span>}
                   <div className="min-w-0">
                     <div className={cn('text-base font-semibold tabular-nums', v ? 'text-text' : 'text-text-light')}>{v}<span className="text-xs font-normal text-text-muted"> / {activated}</span></div>
-                    <div className="whitespace-nowrap text-xs text-text-muted">≥ {d} ngày{alive && <> · đang giữ <span className="tabular-nums text-text">{alive[d - 1] ?? 0}</span></>}</div>
+                    <div className="text-xs leading-snug text-text-muted">≥ {d} ngày{alive && <> · đang giữ <span className="tabular-nums text-text">{alive[d - 1] ?? 0}</span></>}</div>
                     {b && <div className="text-2xs leading-tight text-text-muted">{b.name}</div>}
                   </div>
                 </li>
@@ -489,27 +526,31 @@ export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
 
 /* ── Kinh tế ───────────────────────────────────────────────────────────────── */
 
-const TREND: Record<Trend, React.ReactNode> = {
-  up: <span className="inline-flex items-center gap-0.5 text-primary-dark"><ArrowUp size={12} />Tăng</span>,
-  down: <span className="inline-flex items-center gap-0.5 text-danger-dark"><ArrowDown size={12} />Giảm</span>,
+const TREND: Record<Exclude<Trend, 'few'>, React.ReactNode> = {
+  up: <span className="inline-flex items-center gap-0.5 font-medium text-primary-dark"><ArrowUp size={12} />Tăng</span>,
+  down: <span className="inline-flex items-center gap-0.5 font-medium text-danger-dark"><ArrowDown size={12} />Giảm</span>,
   flat: <span className="inline-flex items-center gap-0.5 text-text-muted"><Minus size={12} />Ổn định</span>,
-  new: <span className="text-text">Mới có lượt mua</span>,
+  new: <span className="font-medium text-text">Mới phát sinh</span>,
   none: <span className="text-text-light">—</span>,
 };
+/** 'few': under trendMinPrev purchases before, so the two counts, not a direction. */
+const trendCell = (r: { trend: Trend; prevPurchases: number }, t: StatsThresholds) => (r.trend === 'few'
+  ? <span className="tabular-nums text-text-muted" title={`Dưới ${t.trendMinPrev} lượt ở kỳ trước: so hai số đếm`}>kỳ trước {n(r.prevPurchases)}</span>
+  : TREND[r.trend]);
 
-/** Where the spent / earned ratio sits against the reading band: a scale, not a sentence. */
-const BandScale: React.FC<{ ratio: number }> = ({ ratio }) => {
+/** Where the spent / earned ratio sits against the reference band: a scale, not a sentence. */
+const BandScale: React.FC<{ ratio: number; t: StatsThresholds }> = ({ ratio, t }) => {
   const at = Math.min(1, Math.max(0, ratio)) * 100;
   return (
     <div aria-hidden className="pt-1">
       <div className="relative h-2 rounded-full bg-surface-subtle">
-        <div className="absolute inset-y-0 rounded-full bg-primary/25" style={{ left: `${COIN_BAND.low * 100}%`, width: `${(COIN_BAND.high - COIN_BAND.low) * 100}%` }} />
+        <div className="absolute inset-y-0 rounded-full bg-primary/25" style={{ left: `${t.coinBandLow * 100}%`, width: `${(t.coinBandHigh - t.coinBandLow) * 100}%` }} />
         <div className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded bg-text" style={{ left: `${at}%` }} />
       </div>
       <div className="relative mt-1 h-3 text-2xs tabular-nums text-text-light">
         <span className="absolute left-0">0%</span>
-        <span className="absolute -translate-x-1/2" style={{ left: `${COIN_BAND.low * 100}%` }}>{pct(COIN_BAND.low)}</span>
-        <span className="absolute -translate-x-1/2" style={{ left: `${COIN_BAND.high * 100}%` }}>{pct(COIN_BAND.high)}</span>
+        <span className="absolute -translate-x-1/2" style={{ left: `${t.coinBandLow * 100}%` }}>{pct(t.coinBandLow)}</span>
+        <span className="absolute -translate-x-1/2" style={{ left: `${t.coinBandHigh * 100}%` }}>{pct(t.coinBandHigh)}</span>
       </div>
     </div>
   );
@@ -519,12 +560,13 @@ export const EconomyTab: React.FC<{ a: AdminAnalytics; shop?: AdminShopItemDTO[]
   const d = a.economy.daily;
   const coinIn = sum(d.map((x) => x.coinIn));
   const coinOut = sum(d.map((x) => x.coinOut));
-  const v = coinVerdict(coinIn, coinOut);
+  const t = thresholdsOf(a);
+  const v = coinVerdict(coinIn, coinOut, t);
   const inBadges = a.economy.inBadges;
   const income = missionIncome(missions, a.economy.inByMission, inBadges);
   const incomeTotal = sum(income.map((m) => m.coin)) + (inBadges ?? 0);
   const maxIncome = Math.max(...income.map((m) => m.coin), inBadges ?? 0, 1);
-  const perf = shop ? itemPerformance(shop, a.economy.sales, now) : null;
+  const perf = shop ? itemPerformance(shop, a.economy.sales, now, t) : null;
   const peakIndex = d.reduce((m, x, i) => (x.coinOut > d[m].coinOut ? i : m), 0);
   const peak = d[peakIndex];
   const activated = a.retention.activated;
@@ -537,23 +579,27 @@ export const EconomyTab: React.FC<{ a: AdminAnalytics; shop?: AdminShopItemDTO[]
       <SummaryStrip label="Chỉ số kinh tế">
         <KpiCell value={signed(coinIn, '+')} label={`Coin phát · ${a.days} ngày`} spark={spark(d.map((x) => x.coinIn))} hint="Thưởng nhiệm vụ và huy hiệu" trend={vsPrev(a, coinIn, 'coinIn')} />
         <KpiCell value={signed(coinOut, '−')} label={`Coin tiêu · ${a.days} ngày`} spark={spark(d.map((x) => x.coinOut))} hint="Mua vật phẩm" trend={vsPrev(a, coinOut, 'coinOut')} />
-        {/* Spent / earned needs Coin earned: with none it is not 0%. */}
-        <KpiCell value={coinIn ? pct(v.ratio) : '—'} label="Tiêu / phát" sub={coinIn ? undefined : RATE_STATE_LABEL.NO_DATA} />
+        {/* Tiêu / phát has one place, "Cân bằng Coin" below (P1). */}
         <KpiCell value={n(a.economy.circulation)} label="Coin đang lưu hành" hint="Tổng số dư ví của người học đã kích hoạt" />
         <KpiCell value={n(Math.round(a.economy.circulation / Math.max(1, activated)))} label="Số dư TB/người" />
       </SummaryStrip>
 
       <div className="grid gap-4 xl:grid-cols-12">
         <Panel className="xl:col-span-4" title="Cân bằng Coin" meta={`${a.days} ngày`}>
-          {coinIn ? <>
-            <div className="flex items-baseline gap-3">
+          {v ? <>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-3xl font-semibold tabular-nums text-text">{pct(v.ratio)}</span>
-              <Badge tone={v.state === 'balanced' ? 'success' : 'warning'}>{v.label}</Badge>
+              <Badge tone={v.state === 'within' ? 'success' : 'warning'}>{v.label}</Badge>
             </div>
-            <p className="text-xs text-text-muted">Phần Coin người học đã tiêu trên số Coin nhận được.</p>
-            <BandScale ratio={v.ratio} />
-            <p className="text-xs text-text-light">Vùng {pct(COIN_BAND.low)}–{pct(COIN_BAND.high)} là mốc đọc, không phải quy tắc.</p>
-          </> : <PanelEmpty><span className="font-medium text-text">{RATE_STATE_LABEL.NO_DATA}.</span> Không có Coin nào được phát trong {period(a.days, d)}, nên chưa tính được tỉ lệ tiêu / phát.</PanelEmpty>}
+            <p className="text-xs tabular-nums text-text-muted">Coin tiêu {n(coinOut)} trên Coin phát {n(coinIn)} trong kỳ.</p>
+            <BandScale ratio={v.ratio} t={t} />
+            <p className="text-xs text-text-light">Dải tham chiếu {pct(t.coinBandLow)}–{pct(t.coinBandHigh)}, gồm cả hai đầu. {COIN_BAND_NOTE}</p>
+          </> : (
+            <PanelEmpty>
+              <span className="font-medium text-text">Không có Coin nào được phát trong {period(a.days, d)}</span>, nên không có tỉ lệ tiêu / phát.
+              {' '}Coin tiêu trong kỳ: <span className="tabular-nums">{n(coinOut)}</span>.
+            </PanelEmpty>
+          )}
           <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-border pt-3 text-xs">
             <dt className="text-text-muted">Trần thưởng nhiệm vụ</dt><dd className="text-right tabular-nums text-text">{MAX_COIN_PER_DAY} Coin/người/ngày</dd>
             <dt className="text-text-muted">Điều chỉnh thủ công</dt><dd className="text-right text-text-light" title="ADMIN_ADJUSTMENT: được phép, kèm lý do và audit; chưa có API">Chưa hỗ trợ</dd>
@@ -638,7 +684,7 @@ export const EconomyTab: React.FC<{ a: AdminAnalytics; shop?: AdminShopItemDTO[]
                     <td className="py-2 pr-3 text-right tabular-nums">{r.unsold ? <Badge tone="warning">Chưa ai mua</Badge> : n(r.purchases)}</td>
                     <td className="py-2 pr-3 text-right font-medium tabular-nums">{r.coin ? n(r.coin) : <span className="text-text-light">0</span>}</td>
                     <td className="w-32 py-2 pr-3"><div className="flex items-center gap-2"><Bar value={r.share} max={1} tone="bg-reward" /><span className="w-10 text-right tabular-nums text-text-muted">{pct(r.share)}</span></div></td>
-                    <td className="py-2">{TREND[r.trend]}</td>
+                    <td className="py-2">{trendCell(r, t)}</td>
                   </tr>
                 ))}
               </tbody>

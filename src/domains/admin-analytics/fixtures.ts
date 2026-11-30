@@ -183,15 +183,22 @@ export async function fixtureAnalytics(days: AnalyticsDays): Promise<AdminAnalyt
   /** The previous window: 75–110% of this one, so the strip shows both ▲ and ▼. */
   const prev = (x: number) => Math.round(x * (0.75 + r() * 0.35));
 
+  // PD-ANL-03: per learner the mean sits a little under the per-review rate (frequent reviewers recall more).
+  const perReview = (rated - forgot) / Math.max(1, rated);
+  const recallLearners = Math.min(activated.length, learners);
+
   return {
     generatedAt: FIXTURE_NOW.toISOString(),
     days,
+    internalExcluded: 2,
     learning: {
       cards: { new: nw, learning, relearning, review, mastered, suspended, dueToday: Math.round(totalCards * 0.11) },
       daily: learningDaily,
       learners,
       ratings,
+      recallByLearner: { learners: recallLearners, mean: perReview - 0.03, low: perReview - 0.08, high: perReview + 0.02 },
       quizSessions,
+      quizLearners: Math.round(learners * 0.7),
       topics,
       hardWords,
     },
