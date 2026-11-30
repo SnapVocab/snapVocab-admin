@@ -7,8 +7,8 @@ export const badgeKeys = {
   estimate: (id: number) => ['adminBadges', 'estimate', id] as const,
 };
 
-export function useAdminBadges() {
-  return useQuery({ queryKey: badgeKeys.list, queryFn: getAdminBadges, retry: false });
+export function useAdminBadges(enabled = true) {
+  return useQuery({ queryKey: badgeKeys.list, queryFn: getAdminBadges, retry: false, enabled });
 }
 
 export function useAdminBadge(id?: number) {

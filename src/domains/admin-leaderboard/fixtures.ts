@@ -81,7 +81,7 @@ type Unranked = Omit<AdminLeaderboardRow, 'rank' | 'tied' | 'rankChange'>;
 function aggregate(row: AdminLearnerRow, xp: Xp[]): Unranked | null {
   if (!xp.length) return null;
   const hours = new Map<number, number>();
-  const days = new Set<number>();
+  const days = new Set<number>(), reviewDays = new Set<number>();
   let score = 0, reviewXp = 0, quizXp = 0, bonusXp = 0, last = 0;
   for (const e of xp) {
     score += e.amount;
@@ -91,10 +91,11 @@ function aggregate(row: AdminLearnerRow, xp: Xp[]): Unranked | null {
     // Clock hours in UTC: Vietnam is a whole-hour offset, so they are Vietnam hours too (§3.5).
     hours.set(Math.floor(e.at / HOUR), (hours.get(Math.floor(e.at / HOUR)) ?? 0) + e.amount);
     days.add(Math.floor((e.at + 7 * HOUR) / DAY));
+    if (e.source === 'FLASHCARD_REVIEW') reviewDays.add(Math.floor((e.at + 7 * HOUR) / DAY));
   }
   return {
     userId: row.id, displayName: row.displayName, email: row.email, score, reachedAt: new Date(last).toISOString(),
-    reviewXp, quizXp, bonusXp, events: xp.length, activeDays: days.size, peakHourXp: Math.max(...hours.values()),
+    reviewXp, quizXp, bonusXp, events: xp.length, activeDays: days.size, reviewDays: reviewDays.size, peakHourXp: Math.max(...hours.values()),
   };
 }
 

@@ -47,6 +47,8 @@ export interface AdminLeaderboardRow {
   events: number;
   /** Vietnam days with counted XP. */
   activeDays: number;
+  /** Vietnam days with FLASHCARD_REVIEW XP: the "Ôn thẻ dồn dập" denominator. */
+  reviewDays: number;
   /** Most XP within one clock hour. */
   peakHourXp: number;
   /** Rank at 00:00 today − rank now (> 0 = up). Null for PREVIOUS, on Mondays and for newcomers today (LB-08). */

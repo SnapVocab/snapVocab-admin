@@ -93,7 +93,7 @@ Không có mẫu nhóm này đang bật: lấy mẫu cốt lõi.
   - **Thẻ nhiệm vụ giống mobile** (`MissionCard` dạng gọn) của bộ ví dụ.
   - Ghi chú "Không có mẫu nhóm này đang bật: lấy mẫu cốt lõi" nếu nhóm của slot không có mẫu nào đang bật.
 - Bộ ví dụ là nhánh đầu tiên (id nhỏ nhất mỗi slot) của người học **dùng app hiện tại, không đạt điều kiện cấp nào**.
-- Số mẫu mỗi slot và khoảng thưởng tính cho **mọi** người học, gồm cả người dùng app cũ (họ vẫn có thể nhận tới 85 Coin cho tới khi app cũ hết).
+- Số mẫu mỗi slot và khoảng thưởng tính cho **mọi** người học, gồm cả người dùng app cũ Từ 2026-11-29 chỉ tính app hiện tại (§3.5); người dùng app cũ (tới 85 Coin) chưa tồn tại trước khi phát hành.
 - Nếu người học đó không nhận đủ 5 nhiệm vụ, panel hiện banner lỗi thay cho các thẻ.
 - Đây là mô phỏng từ catalog, **không** phải bộ của một người học cụ thể và không phải mock.
 
@@ -139,6 +139,25 @@ Hộp xác nhận dùng `components/ui/ConfirmModal` chung (TD-ADS-05; tắt m�
 - **Dự kiến sau thao tác:** số mẫu cốt lõi, số mẫu slot 5 và invariant đạt/không đạt; hộp chuyển đỏ khi không đạt.
 
 Mất phản hồi: không gửi lại mù. Hộp hiện nút "Kiểm tra trạng thái server", đóng lại theo trạng thái thật và báo bằng toast.
+
+### 3.5. Thưởng theo phiên bản app: bối cảnh và hướng xử lý (2026-11-13; bước 1–3 dựng 2026-11-29)
+
+**Bối cảnh.** App chưa phát hành trên CH Play; chỉ nhóm phát triển dùng các bản build nội bộ và luôn cập nhật bản mới. Vì vậy hiện **không có người dùng "app cũ"** thật (app không gửi header `X-Mission-Triggers`, PD-DM-13). Khái niệm này chỉ có nghĩa sau khi đã phát hành và có người không cập nhật.
+
+**Vấn đề.** Dải "Thưởng mỗi người/ngày" (§3.1, §3.2) gộp cả hai nhóm (`dailyOutlook(items)`) nên hiện 60–85 Coin. 85 là của app cũ, trong khi trần 75 Coin mà backend kiểm (`MissionTracker.dailyCoinRange` → `rewardGuardrail`) chỉ tính app hiện tại. Người vận hành đọc 85 và tưởng catalog vượt trần. Hộp Bật/Tắt (§3.4) không cho thấy thưởng thay đổi; Admin chỉ biết vượt trần khi backend đòi nhập lý do.
+
+**Hướng xử lý, giai đoạn trước phát hành (làm bây giờ):**
+
+1. Dải số liệu và panel "Một ngày" chỉ tính app hiện tại: `dailyOutlook(items, [CLIENTS.current])`. Số khớp đúng con số backend dùng để kiểm trần; tô đỏ khi Coin tối đa > 75. Không hiện dòng app cũ.
+2. Hộp Bật/Tắt thêm dòng trước → sau, tính bằng `dailyOutlook(toggled(activation), [CLIENTS.current])`: "Thưởng mỗi ngày: 60–75 → 55–80 Coin". Vượt 75 thì cảnh báo "sẽ phải nhập lý do khi xác nhận"; không chặn, backend vẫn quyết định.
+3. Giữ nguyên trong code: `CLIENTS.legacy`, `LEGACY_TRIGGERS`, invariant chỉ đếm trigger cũ (`catalogSummary` = `satisfiesInvariant`), và vector dùng chung AC-MIS-01. Invariant như vậy chặt hơn cần thiết khi chưa có app cũ, nhưng an toàn và là luật backend.
+
+**Hướng xử lý, sau khi phát hành trên CH Play (làm khi có bản build thứ hai ra công khai):**
+
+4. Từ lúc có người dùng có thể đang ở bản cũ, thêm lại dòng phụ "App cũ 80–85 Coin (đã duyệt, PD-DM-07)" ở dải số liệu, chữ nhạt, không tô đỏ. Trong hộp Bật/Tắt, hiện dòng app cũ chỉ khi con số của nó thay đổi.
+5. Cần một số đo tỉ lệ yêu cầu không có `X-Mission-Triggers` để biết khi nào bỏ dòng app cũ. Hiện không làm số đo này.
+
+Mốc xem lại: lần phát hành CH Play đầu tiên, rồi bản cập nhật đầu tiên đổi tập trigger.
 
 ## 4. Editor (builder)
 
