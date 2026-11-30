@@ -315,7 +315,7 @@ function LearnerWeek({ b, r, covered, current, onClose }: { b: AdminLeaderboard;
       </section>
       <section className="space-y-2">
         <SectionLabel>Người học thấy trên ứng dụng</SectionLabel>
-        <PhoneBoard b={b} me={r} />
+        <PhoneBoard b={b} me={r} current={current} />
         <p className="text-xs text-text-muted">
           Mô phỏng theo thiết kế mobile, dùng chữ cái đầu thay ảnh đại diện. Người học khác chỉ thấy tên, ảnh
           đại diện, khung, XP tuần và xu hướng, không thấy email hay các số phía trên.
@@ -325,9 +325,12 @@ function LearnerWeek({ b, r, covered, current, onClose }: { b: AdminLeaderboard;
   );
 }
 
-/** The app's rows (mobile design.md §10.4, avatar §6.11), condensed to the top three and this learner's own row. */
-function PhoneBoard({ b, me }: { b: AdminLeaderboard; me: AdminLeaderboardRow }) {
-  const gap = gapAbove(b.entries, me);
+/**
+ * The app's rows (mobile design.md §10.4, avatar §6.11), condensed to the top three and this learner's own row.
+ * Like the app, trend marks and the gap line exist only for this week.
+ */
+function PhoneBoard({ b, me, current }: { b: AdminLeaderboard; me: AdminLeaderboardRow; current: boolean }) {
+  const gap = current ? gapAbove(b.entries, me) : null;
   return (
     <div className="mx-auto w-full max-w-[320px] overflow-hidden rounded-2xl border border-border bg-white">
       <div className="px-4 pb-2 pt-3">
@@ -343,9 +346,11 @@ function PhoneBoard({ b, me }: { b: AdminLeaderboard; me: AdminLeaderboardRow })
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-2xs font-semibold text-primary-dark ring-2 ring-primary ring-offset-2">{initials(line.row.displayName)}</span>
               <span className="min-w-0 flex-1 truncate text-body font-medium text-text">{line.row.displayName}</span>
               <span className="text-body font-bold tabular-nums text-reward-dark">{n(line.row.score)}</span>
-              <span className={cn('w-4 text-center text-xs', (line.row.rankChange ?? 0) > 0 ? 'text-primary' : (line.row.rankChange ?? 0) < 0 ? 'text-neutral-400' : 'text-neutral-300')}>
-                {(line.row.rankChange ?? 0) > 0 ? '▲' : (line.row.rankChange ?? 0) < 0 ? '▼' : '—'}
-              </span>
+              {current && (
+                <span className={cn('w-4 text-center text-xs', (line.row.rankChange ?? 0) > 0 ? 'text-primary' : (line.row.rankChange ?? 0) < 0 ? 'text-neutral-400' : 'text-neutral-300')}>
+                  {(line.row.rankChange ?? 0) > 0 ? '▲' : (line.row.rankChange ?? 0) < 0 ? '▼' : '—'}
+                </span>
+              )}
             </li>
           ))}
       </ul>
