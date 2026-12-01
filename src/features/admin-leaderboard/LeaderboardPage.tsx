@@ -56,14 +56,13 @@ export function LeaderboardPage() {
               </button>
             ))}
           </div>
-          {stamp && <span className="hidden text-xs tabular-nums text-text-muted sm:inline" title="Mọi số trên trang lấy từ cùng một ảnh chụp bảng, ảnh mà người học đang thấy. Máy chủ chụp lại mỗi phút.">{stamp}</span>}
+          {stamp && <span className="hidden text-xs tabular-nums text-text-muted sm:inline" title="Dữ liệu đồng bộ với bảng xếp hạng người học đang xem, cập nhật mỗi phút.">{stamp}</span>}
           <Button icon={<RotateCw />} label="Làm mới" loading={board.isFetching && !board.isPending} onClick={() => void board.refetch()} />
         </>}
       />
       {leaderboardUsesFixtures && (
         <SampleDataNotice>
-          Đang chạy dữ liệu mẫu (<code className="font-mono">VITE_ADMIN_LEADERBOARD_FIXTURES=true</code>), không gọi máy chủ. Người học là người học
-          mẫu của màn Người học; XP sinh theo đúng luật cộng XP của ứng dụng (ôn thẻ, quiz, Booster) và tính tới 14:20 Thứ Tư 21/10.
+          Đang dùng dữ liệu mẫu (chốt lúc 14:20 Thứ Tư 21/10), chưa kết nối máy chủ.
         </SampleDataNotice>
       )}
       {board.isError && <SourceError what="bảng xếp hạng" stale={!!b} detail={leaderboardErrorDetail(board.error)} onRetry={() => void board.refetch()} />}
@@ -117,10 +116,10 @@ export function LeaderboardPage() {
               <th className="px-3 py-2 text-right font-medium" title="XP cần thêm để vượt nhóm điểm liền trên">Để vượt hạng trên</th>
               <th className="hidden px-3 py-2 text-right font-medium xl:table-cell">Ôn thẻ</th>
               <th className="hidden px-3 py-2 text-right font-medium xl:table-cell">Quiz</th>
-              <th className="hidden px-3 py-2 text-right font-medium xl:table-cell" title="Phần XP do XP Booster nhân đôi, đã nằm trong XP tuần">Booster</th>
+              <th className="hidden px-3 py-2 text-right font-medium xl:table-cell" title="Phần XP nhân đôi từ Booster (đã cộng vào XP tuần)">Booster</th>
               <th className="px-3 py-2 text-right font-medium" title="Số ngày có XP được tính, trên số ngày đã qua của tuần">Ngày học</th>
               <th className="px-3 py-2 text-right font-medium" title="XP nhiều nhất trong một giờ đồng hồ">Cao nhất 1 giờ</th>
-              <th className="hidden px-4 py-2 font-medium 2xl:table-cell" title="Lúc người học đạt số XP hiện tại; bằng điểm thì ai đạt trước đứng trên">Đạt mức lúc</th>
+              <th className="hidden px-4 py-2 font-medium 2xl:table-cell" title="Thời điểm đạt mức XP hiện tại; bằng điểm thì người đạt trước xếp trên">Đạt mức lúc</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -135,7 +134,7 @@ export function LeaderboardPage() {
           <div className="flex flex-col items-center gap-2 p-12 text-center text-sm text-text-muted">
             <p className="font-semibold text-text">{filtered ? 'Không có người học phù hợp' : current ? 'Chưa ai có XP trong tuần này' : 'Tuần trước không ai có XP'}</p>
             {filtered ? <Button size="sm" onClick={clear}>Xóa bộ lọc</Button>
-              : current && <p>Sáng Thứ Hai thường như vậy. Bảng cập nhật mỗi phút: người vừa học xong có tên ở lần cập nhật kế tiếp.</p>}
+              : current && <p>Bảng cập nhật mỗi phút khi người học bắt đầu có XP.</p>}
           </div>
         )}
         {rows.length > shown && (
@@ -252,7 +251,7 @@ function Sources({ s, total, board }: { s: ReturnType<typeof summarize>; total: 
         {line('Booster', s.bonusXp, true)}
       </ul>
       <p className="mt-2 text-xs text-text-muted">
-        Booster là phần nhân đôi đã nằm trong hai dòng trên.{rewardSourcesSkipped(board.countedSources) && ` XP ${rewardSourcesSkipped(board.countedSources)} không tính vào bảng.`}
+        XP Booster đã nằm trong hai nguồn trên.{rewardSourcesSkipped(board.countedSources) && ` XP ${rewardSourcesSkipped(board.countedSources)} không tính vào bảng.`}
       </p>
     </div>
   );
@@ -290,7 +289,7 @@ function LearnerWeek({ b, r, covered, current, onClose }: { b: AdminLeaderboard;
       {flags.length > 0 && (
         <div role="note" className="space-y-1.5 rounded-lg border border-warning/40 bg-warning-light px-3 py-2.5 text-xs text-warning-dark">
           {flags.map((f) => <p key={f.key}><strong className="font-semibold">{f.label}:</strong> {f.detail}.</p>)}
-          <p>Bảng không tự loại ai hay trừ điểm. Nếu xác minh là gian lận, khóa tài khoản trong hồ sơ người học: người bị khóa rời bảng ở lần cập nhật kế tiếp.</p>
+          <p>Nếu xác minh gian lận, hãy khóa tài khoản trong hồ sơ người học; tài khoản bị khóa sẽ rời bảng ở lần cập nhật tiếp theo.</p>
         </div>
       )}
       <section className="space-y-2">
@@ -317,8 +316,7 @@ function LearnerWeek({ b, r, covered, current, onClose }: { b: AdminLeaderboard;
         <SectionLabel>Người học thấy trên ứng dụng</SectionLabel>
         <PhoneBoard b={b} me={r} current={current} />
         <p className="text-xs text-text-muted">
-          Mô phỏng theo thiết kế mobile, dùng chữ cái đầu thay ảnh đại diện. Người học khác chỉ thấy tên, ảnh
-          đại diện, khung, XP tuần và xu hướng, không thấy email hay các số phía trên.
+          Người học khác chỉ thấy tên, ảnh đại diện, khung, XP tuần và xu hướng.
         </p>
       </section>
     </Drawer>

@@ -170,7 +170,7 @@ export const ActionCenter: React.FC<{ checks: Rule[]; pending: string[]; failed:
           </div>
         );
       })}
-      <p className="text-xs text-text-light md:col-span-3">Ngưỡng do PO duyệt, dùng để biết khi nào cần xem; không chặn thao tác. Ngưỡng AI Scan còn là gợi ý.</p>
+      <p className="text-xs text-text-light md:col-span-3">Ngưỡng cảnh báo dùng để theo dõi, không chặn thao tác. Ngưỡng AI Scan hiện mang tính tham khảo.</p>
     </div>
   );
   const summaryCls = 'flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 px-4 hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info [&::-webkit-details-marker]:hidden';
@@ -653,7 +653,7 @@ export const RecentChangesPanel: React.FC<{ events: ChangeEvent[]; now: Date; sh
   });
   const rest = events.slice(RECENT_SHOWN);
   return (
-    <Panel title="Thay đổi gần đây" meta="mốc thời gian thật · chưa ghi được ai sửa" action={<TextLink to="/activity-log">Nhật ký hoạt động</TextLink>}>
+    <Panel title="Thay đổi gần đây" meta="mốc thời gian thật" action={<TextLink to="/activity-log">Nhật ký hoạt động</TextLink>}>
       {events.length ? (
         <div className="overflow-x-auto">
           <table className="w-full table-fixed text-left text-body">

@@ -96,11 +96,11 @@ export function LearnerProfile({ id }: { id: number }) {
         </div>
       </header>
 
-      {learnersUseFixtures && <SampleDataNotice>Hồ sơ chờ <code className="font-mono">GET /api/admin/users/{'{id}'}</code>; số liệu sinh từ danh mục thật (huy hiệu, vật phẩm, nhiệm vụ, lỗi scan).</SampleDataNotice>}
+      {learnersUseFixtures && <SampleDataNotice>Đang dùng dữ liệu mẫu cho hồ sơ người học.</SampleDataNotice>}
 
       {l.ban && (
         <div role="alert" className="flex flex-col gap-2 rounded-lg border border-danger/30 bg-danger-light p-3 text-body text-danger-dark sm:flex-row sm:items-center sm:justify-between">
-          <span className="flex items-start gap-2"><Lock size={16} className="mt-0.5 shrink-0" /><span>Đã khóa {formatDate(l.ban.at)} bởi {l.ban.by}. Lý do: <strong className="font-semibold">{l.ban.reason}</strong> Người học không đăng nhập được; dữ liệu học giữ nguyên.</span></span>
+          <span className="flex items-start gap-2"><Lock size={16} className="mt-0.5 shrink-0" /><span>Đã khóa {formatDate(l.ban.at)} bởi {l.ban.by}. Lý do: <strong className="font-semibold">{l.ban.reason}</strong></span></span>
           <Button size="sm" icon={<LockOpen />} onClick={() => setDialog('unban')}>Mở khóa</Button>
         </div>
       )}
@@ -117,7 +117,7 @@ export function LearnerProfile({ id }: { id: number }) {
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
-          <Panel title="Học tập" meta="chỉ xem: admin không sửa tiến độ hay lịch ôn của người học">
+          <Panel title="Học tập">
             <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-subtle" role="img" aria-label="Phân bố trạng thái thẻ">
               {STATES.map((s) => <div key={s.key} style={{ width: `${(p[s.key] / Math.max(1, l.wordsSaved)) * 100}%`, backgroundColor: s.color }} />)}
             </div>
@@ -226,7 +226,7 @@ export function LearnerProfile({ id }: { id: number }) {
 
       {dialog === 'ban' && <BanDialog learner={l} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash('Đã khóa tài khoản.'); }} />}
       {dialog === 'unban' && <UnbanDialog learner={l} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash('Đã mở khóa tài khoản.'); }} />}
-      {dialog === 'reset' && <ResetDialog learner={l} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash(learnersUseFixtures ? 'Đã ghi nhận gửi mã (dữ liệu mẫu, không gửi email thật).' : 'Đã gửi mã đặt lại mật khẩu.'); }} />}
+      {dialog === 'reset' && <ResetDialog learner={l} onClose={() => setDialog(null)} onDone={() => { setDialog(null); flash(learnersUseFixtures ? 'Đã gửi mã đặt lại mật khẩu (dữ liệu mẫu).' : 'Đã gửi mã đặt lại mật khẩu.'); }} />}
     </div>
   );
 }
@@ -250,8 +250,8 @@ function BanDialog({ learner, onClose, onDone }: DialogProps) {
       description={learner.email}
     >
       <ul className="list-disc space-y-1 pl-4 text-text-muted">
-        <li>Người học không đăng nhập được; các phiên đang mở bị thu hồi.</li>
-        <li>Từ đã lưu, tiến độ, Coin và vật phẩm giữ nguyên. Mở khóa được bất cứ lúc nào.</li>
+        <li>Người học bị đăng xuất khỏi mọi thiết bị và không thể đăng nhập lại.</li>
+        <li>Dữ liệu học tập, Coin và vật phẩm vẫn được giữ nguyên.</li>
       </ul>
       <label className="block space-y-1.5 font-semibold">
         <span>Lý do <span className="text-danger-dark">*</span></span>
@@ -288,7 +288,7 @@ function ResetDialog({ learner, onClose, onDone }: DialogProps) {
   return (
     <ConfirmModal title="Gửi mã đặt lại mật khẩu?" tone="info" confirmLabel="Gửi mã" busy={reset.isPending} onClose={onClose}
       onConfirm={() => reset.mutate(undefined, { onSuccess: onDone })} description={`Tới ${learner.email}`}>
-      <p className="text-text-muted">Email chứa mã 6 số, hiệu lực 5 phút: người học nhập mã ở màn Quên mật khẩu của ứng dụng rồi tự đặt mật khẩu mới; mọi phiên cũ bị thu hồi sau khi đổi. Admin không xem hay đặt mật khẩu thay người học.</p>
+      <p className="text-text-muted">Gửi mã 6 số (hiệu lực 5 phút) qua email để người học tự đặt mật khẩu mới. Mọi phiên đăng nhập cũ sẽ hết hiệu lực sau khi đổi.</p>
       {reset.isError && <p role="alert" className="text-danger-dark">Gửi thất bại: {reset.error.message}</p>}
     </ConfirmModal>
   );

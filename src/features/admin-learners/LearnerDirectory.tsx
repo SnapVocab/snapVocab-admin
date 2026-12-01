@@ -65,7 +65,7 @@ export function LearnerDirectory() {
     <div className="space-y-4">
       <PageHeader title="Người học" />
       {learnersUseFixtures && (
-        <SampleDataNotice>Màn này chờ <code className="font-mono">GET /api/admin/users</code>. Khóa, mở khóa và gửi mã chỉ đổi dữ liệu mẫu trong phiên này.</SampleDataNotice>
+        <SampleDataNotice>Đang dùng dữ liệu mẫu. Thao tác khóa, mở khóa và gửi mã đặt lại mật khẩu chỉ áp dụng tạm trong phiên này.</SampleDataNotice>
       )}
 
       {data && (
@@ -81,7 +81,7 @@ export function LearnerDirectory() {
         <div className="relative min-w-[240px] max-w-sm flex-1">
           <Search size={14} className="absolute left-3 top-3 text-text-muted" />
           <input type="search" aria-label="Tìm người học theo tên hoặc email" value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tên hoặc email (gõ không dấu cũng được)" className={`${toolbarControl} w-full pl-9`} />
+            placeholder="Tìm theo tên hoặc email..." className={`${toolbarControl} w-full pl-9`} />
         </div>
         <select aria-label="Sắp xếp" value={sort} onChange={(e) => { setSort(e.target.value as LearnerSort); setPage(0); }} className={`${toolbarControl} cursor-pointer`}>
           {SORTS.map((s) => <option key={s.key} value={s.key}>Sắp xếp: {s.label}</option>)}

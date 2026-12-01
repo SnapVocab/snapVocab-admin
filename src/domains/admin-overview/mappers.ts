@@ -158,7 +158,7 @@ function missionChecks(missions: MissionTemplate[], shop?: AdminShopItemDTO[]): 
     issue: s.inactive
       ? { severity: 'warning', title: 'Chưa kích hoạt nhiệm vụ hằng ngày', detail: 'Không có mẫu nào đang bật nên người học chưa nhận nhiệm vụ.', cta: 'Mở Nhiệm vụ', path: '/missions' }
       : !s.valid
-        ? { severity: 'danger', title: 'Catalog nhiệm vụ không đủ cấp 5 nhiệm vụ mỗi ngày', detail: `Đang bật ${s.core} mẫu cốt lõi và ${s.slotFive} mẫu slot 5 không có điều kiện cấp. ${poolShortage(missions)}`, cta: 'Mở Nhiệm vụ', path: '/missions' }
+        ? { severity: 'danger', title: 'Catalog nhiệm vụ không đủ cấp 5 nhiệm vụ mỗi ngày', detail: `Đang bật ${s.core} mẫu học chính và ${s.slotFive} mẫu slot 5 không có điều kiện cấp. ${poolShortage(missions)}`, cta: 'Mở Nhiệm vụ', path: '/missions' }
         : null,
   }];
 
@@ -229,7 +229,7 @@ function shopChecks(shop: AdminShopItemDTO[], now: Date, t: StatsThresholds): Ch
       issue: stale.length ? {
         severity: 'info',
         title: `${stale.length} bản nháp chưa sửa quá ${t.staleDraftDays} ngày`,
-        detail: `${list(stale.map((i) => i.name))}. Phát hành hoặc xóa để kệ nháp gọn.`,
+        detail: `${list(stale.map((i) => i.name))}. Phát hành hoặc xóa bản nháp cũ.`,
         cta: 'Rà bản nháp', path: pathFor('/shop', stale.map((i) => i.id)),
       } : null,
     },
@@ -277,7 +277,7 @@ function overviewChecks(o: AdminOverview, missions: MissionTemplate[] | undefine
       id: 'scan-queue', area: 'SCAN', scope, rule: 'Hàng đợi scan không bị đầy hôm nay',
       issue: t.queueFull > 0 ? {
         severity: 'warning', title: `Hàng đợi scan đầy ${t.queueFull} lần hôm nay`,
-        detail: `Máy chủ có ${o.scan.config.workers} worker và hàng đợi ${o.scan.config.queueCapacity} chỗ; người học bị báo "${scanErrorLabel('AI_QUEUE_FULL')}" và phải chụp lại. Tăng worker hoặc hàng đợi là cấu hình máy chủ.`,
+        detail: `Máy chủ có ${o.scan.config.workers} worker và hàng đợi ${o.scan.config.queueCapacity} chỗ; người học bị báo "${scanErrorLabel('AI_QUEUE_FULL')}" và phải chụp lại.`,
         cta: 'Xem vận hành scan', path: '/ai-scan',
       } : null,
     },

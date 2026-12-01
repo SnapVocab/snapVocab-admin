@@ -141,7 +141,7 @@ export const DictionaryPreview: React.FC<DictionaryPreviewProps> = ({ card }) =>
         <div className="flex items-center justify-between text-xs font-bold text-text uppercase tracking-wider">
           <span className="flex items-center gap-1.5">
             <BookOpen size={13} className="text-primary" />
-            Các tầng nghĩa ({card.meanings.length})
+            Nghĩa ({card.meanings.length})
           </span>
         </div>
 
@@ -186,7 +186,7 @@ export const DictionaryPreview: React.FC<DictionaryPreviewProps> = ({ card }) =>
                       "{ex.en}"
                     </p>
                     <p className="text-[11px] text-text-muted">
-                      👉 {ex.vi}
+                      {ex.vi}
                     </p>
                   </div>
                 ))}

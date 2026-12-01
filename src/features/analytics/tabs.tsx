@@ -195,7 +195,7 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
       {!cb.total && !rows.length && !hardWords.length ? (
         <Panel title="Thẻ và chủ đề" meta={period(a.days, daily)}>
           <PanelEmpty>
-            Chưa có thẻ nào trong vòng ôn và chưa có câu trả lời quiz nào ở chủ đề hệ thống. Khi có, nơi này hiện trạng thái thẻ, độ chính xác theo nhóm chủ đề, chủ đề khó và từ hay sai.
+            Chưa có dữ liệu ôn thẻ hoặc quiz ở chủ đề hệ thống.
           </PanelEmpty>
           {outsideNote}
         </Panel>
@@ -252,7 +252,7 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-text-muted">Chữ đỏ: từ {t.minRateSample} câu và chắc chắn đúng dưới {pct(t.hardTopicRate)} (cận trên khoảng tin cậy 95%). Bấm một nhóm để mở trong Chủ đề.</p>
+          <p className="text-xs text-text-muted">Chữ đỏ: từ {t.minRateSample} câu trở lên và tỉ lệ đúng dưới {pct(t.hardTopicRate)} (cận trên độ tin cậy 95%).</p>
           </> : <PanelEmpty>Chưa có câu trả lời quiz nào ở chủ đề hệ thống trong {period(a.days, daily)}.</PanelEmpty>}
           {outsideNote}
         </Panel>
@@ -312,7 +312,7 @@ export const LearningTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-text-muted">Từ ít câu trả lời xếp sau từ cùng tỉ lệ sai nhưng nhiều câu hơn. Bấm vào từ để kiểm tra nghĩa và ví dụ trong Từ điển.</p>
+          <p className="text-xs text-text-muted">Từ có ít câu trả lời xếp sau từ cùng tỉ lệ sai nhưng nhiều câu hơn.</p>
           </> : <PanelEmpty>Chưa có từ nào bị trả lời sai trong {a.days} ngày.</PanelEmpty>}
         </Panel>
       </div>
@@ -405,8 +405,7 @@ export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
 
       {filled.length ? (
         <div className="grid items-start gap-4 xl:grid-cols-12">
-          <Panel className="xl:col-span-8" title="Cohort theo tuần đăng ký" meta={`số người còn học ở tuần N sau đăng ký; % khi cohort từ ${n(t.retentionMinLearners)} người`}
-            action={<span className="hidden text-xs text-text-muted sm:inline">Ô đậm hơn: còn học nhiều hơn</span>}>
+          <Panel className="xl:col-span-8" title="Cohort theo tuần đăng ký" meta={`số người còn học ở tuần N sau đăng ký; % khi cohort từ ${n(t.retentionMinLearners)} người`}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-center text-xs">
                 <thead className="border-b border-border text-text-muted">
@@ -469,7 +468,7 @@ export const RetentionTab: React.FC<{ a: AdminAnalytics }> = ({ a }) => {
         <Panel className="xl:col-span-7" title="Chuỗi học đi được bao xa" meta={`số người từng giữ chuỗi ít nhất N ngày liền, trên ${activated} người`}>
           {/* P3: hidden on a small sample; a streak is a daily habit, not the W1/W4 return, and a few people make its curve noise. */}
           {smallStreak ? (
-            <p className="text-xs text-text-muted">Biểu đồ chuỗi ngày ẩn khi dưới {n(t.retentionMinLearners)} người học đã kích hoạt; dưới đây là số người đạt từng mốc.</p>
+            <p className="text-xs text-text-muted">Biểu đồ chuỗi ngày ẩn khi dưới {n(t.retentionMinLearners)} người học đã kích hoạt; chỉ hiển thị số người đạt từng mốc.</p>
           ) : <>
             {/* Axis up to every activated learner: 1 of 400 sits near the floor instead of filling the frame. */}
             <LineChart height={170} showLegend={false} labels={longestReached.map((_, i) => `Ngày ${i + 1}`)} yMax={activated}
@@ -778,9 +777,9 @@ export const ScanTab: React.FC<{ a: AdminAnalytics; now: Date }> = ({ a, now }) 
             ))}
           </tbody>
         </table>
-        {lossy && lossText[w.key] && <p className="text-xs text-text-muted">Ở bước “{w.label}”: <span className="font-semibold text-text">{n(w.lost)}</span> {lossText[w.key]}</p>}
+        {lossy && lossText[w.key] && <p className="text-xs text-text-muted">Ở bước "{w.label}": <span className="font-semibold text-text">{n(w.lost)}</span> {lossText[w.key]}</p>}
         </> : <PanelEmpty>Không có lượt scan nào trong {period(a.days, s.daily)}.</PanelEmpty>}
-        {s.funnel.saved === null && <p className="text-xs text-text-muted">Bước “Lưu thành từ học”: {NOT_MEASURED_LABEL.toLowerCase()}, máy chủ chưa ghi từ nào được lưu từ lượt scan nào.</p>}
+        {s.funnel.saved === null && <p className="text-xs text-text-muted">Bước "Lưu thành từ học": {NOT_MEASURED_LABEL.toLowerCase()}, máy chủ chưa ghi từ nào được lưu từ lượt scan nào.</p>}
       </Panel>
 
       <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -802,7 +801,7 @@ export const ScanTab: React.FC<{ a: AdminAnalytics; now: Date }> = ({ a, now }) 
           </table> : <PanelEmpty>Không có nhãn nào được sinh ra trong {a.days} ngày.</PanelEmpty>}
           <p className="text-xs text-text-muted">
             Người học đang thấy nhãn từ mức <span className="font-semibold text-text">{RELIABILITY_LABEL[s.config.minReliability].toLowerCase()}</span>
-            {s.config.minReliability === 'LOW' ? ', tức là thấy cả nhãn độ tin cậy thấp.' : '; nhãn thấp hơn bị ẩn.'} Không có % độ tin cậy: AI chỉ xếp mức theo nguồn.
+            {s.config.minReliability === 'LOW' ? ', tức là thấy cả nhãn độ tin cậy thấp.' : '; nhãn thấp hơn bị ẩn.'} AI xếp mức độ tin cậy theo nguồn nhận diện.
           </p>
         </Panel>
 
