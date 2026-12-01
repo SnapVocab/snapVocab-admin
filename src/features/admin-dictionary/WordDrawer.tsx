@@ -60,7 +60,7 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
       update.reset();
     };
     return (
-      <Drawer title={`Sửa "${r.word}"`} subtitle="Lưu ghi thẳng vào từ điển: tra cứu, gợi ý và scan dùng bản mới ngay." onClose={() => setDraft(null)} width="lg" busy={update.isPending}
+      <Drawer title={`Sửa "${r.word}"`} subtitle="Thay đổi áp dụng ngay cho tra cứu và gợi ý từ." onClose={() => setDraft(null)} width="lg" busy={update.isPending}
         footer={<><Button onClick={() => setDraft(null)} disabled={update.isPending} data-autofocus>Hủy</Button><Button variant="primary" loading={update.isPending} loadingText="Đang lưu…" onClick={save}>Lưu</Button></>}>
         <ListEditor title="Phát âm (IPA)" values={draft.ipa.map((p) => p.ipa)} placeholder="/ˈæpəl/" mono
           errors={showErrors ? draft.ipa.map((_, i) => errors[`ipa.${i}`]) : []}
@@ -90,7 +90,7 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
             </div>
           ))}
           <Button size="sm" icon={<Plus />} onClick={() => set('meanings', [...draft.meanings, { id: null, pos: '', lang: 'vi', definition: '', example: '' }])}>Thêm định nghĩa</Button>
-          <p className="text-xs text-text-muted">Một định nghĩa có thể dùng chung cho nhiều từ; sửa ở đây chỉ đổi cho từ này (máy chủ tách bản riêng).</p>
+          <p className="text-xs text-text-muted">Sửa ở đây chỉ áp dụng cho từ này, không ảnh hưởng các từ dùng chung định nghĩa.</p>
         </section>
         {update.isError && (
           <div role="alert" className="flex items-center justify-between gap-2 rounded-lg bg-danger-light p-3 text-xs text-danger-dark">
@@ -106,7 +106,7 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
   const vi = viGloss(r);
   const viFromDefinitions = !r.translations.some((t) => t.langCode === 'vi') && vi.length > 0;
   const others = r.translations.filter((t) => t.langCode !== 'vi');
-  const reasonError = reason.trim() && (reason.trim().length < 10 || reason.trim().length > REASON_MAX) ? `Lý do 10–${REASON_MAX} ký tự, hoặc để trống.` : null;
+  const reasonError = reason.trim() && (reason.trim().length < 10 || reason.trim().length > REASON_MAX) ? `Lý do từ 10 đến ${REASON_MAX} ký tự, hoặc để trống.` : null;
   return (
     <Drawer title={r.word} subtitle={`${r.meanings.length} định nghĩa · ${r.pronunciations.length} phát âm · ${r.translations.length} bản dịch`} onClose={onClose} width="lg"
       footer={deleted ? (
@@ -117,7 +117,7 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
       </>)}>
       {deleted && (
         <p role="note" className="rounded-lg border border-warning/40 bg-warning-light px-3 py-2 text-xs text-warning-dark">
-          <strong>Đã xóa mềm</strong> lúc {formatDate(r.deletedAt!)}. Từ không còn hiện trong tra cứu, gợi ý và kết quả scan; người học đã lưu vẫn mở được. Khôi phục để dùng lại.
+          <strong>Đã xóa mềm</strong> lúc {formatDate(r.deletedAt!)}. Từ bị ẩn khỏi tra cứu và kết quả quét; người học đã lưu vẫn xem được.
         </p>
       )}
       {gaps.length > 0 && <div className="flex flex-wrap gap-1.5">{gaps.map((g) => <Badge key={g} tone="warning">{WORD_GAP_LABEL[g]}</Badge>)}</div>}
@@ -148,7 +148,7 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
                   <span>{m.definition}</span>
                   {m.example?.trim() && (
                     <span className="mt-1 block rounded border-l-2 border-primary/50 bg-surface-subtle/70 px-2.5 py-1 text-xs italic text-text">
-                      “{m.example.trim()}”
+                      "{m.example.trim()}"
                     </span>
                   )}
                 </li>
@@ -174,7 +174,7 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
 
       <section className="space-y-1.5 rounded-lg border border-border p-3 text-xs text-text-muted">
         <SectionLabel>Ảnh hưởng khi sửa hoặc xóa</SectionLabel>
-        <p>Mục từ trong các chủ đề là bản sao lấy lúc thêm, nên không đổi theo từ điển. Sửa hoặc xóa ở đây đổi kết quả tra cứu, gợi ý khi thêm mục từ và ánh xạ nhãn scan từ lần gọi sau.</p>
+        <p>Mục từ đã thêm vào chủ đề là bản sao độc lập nên không đổi theo từ điển. Sửa hoặc xóa ở đây chỉ ảnh hưởng tra cứu và kết quả quét mới.</p>
       </section>
 
       {confirm === 'delete' && (
@@ -182,9 +182,9 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
           onClose={() => { setConfirm(null); del.reset(); }}
           onConfirm={() => del.mutate(reason.trim() || null, { onSuccess: () => { setConfirm(null); setReason(''); onChanged?.(`Đã xóa mềm "${r.word}".`); } })}>
           <ul className="list-disc space-y-1 pl-4 text-text-muted">
-            <li>Tra cứu, gợi ý và scan không còn thấy từ này.</li>
-            <li>Người học đã lưu vẫn giữ và mở được; mục từ trong chủ đề không đổi.</li>
-            <li>Khôi phục được bất cứ lúc nào (mục "Đã xóa mềm" của Từ điển).</li>
+            <li>Từ sẽ bị ẩn khỏi tra cứu và kết quả quét mới.</li>
+            <li>Người học đã lưu vẫn xem được; mục từ trong chủ đề không đổi.</li>
+            <li>Có thể khôi phục lại từ mục "Đã xóa mềm".</li>
           </ul>
           <Field label="Lý do (không bắt buộc)" error={reasonError ?? undefined} hint="Ghi vào nhật ký hoạt động.">
             <textarea rows={2} maxLength={REASON_MAX} className={fieldControl} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -196,7 +196,7 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
         <ConfirmModal title={`Khôi phục "${r.word}"?`} tone="info" confirmLabel="Khôi phục" busy={restore.isPending}
           onClose={() => { setConfirm(null); restore.reset(); }}
           onConfirm={() => restore.mutate(undefined, { onSuccess: () => { setConfirm(null); onChanged?.(`Đã khôi phục "${r.word}".`); } })}>
-          <p className="text-text-muted">Từ hiện lại trong tra cứu, gợi ý và scan ngay.</p>
+          <p className="text-text-muted">Từ sẽ xuất hiện lại trong tra cứu và kết quả quét.</p>
           {restore.isError && <p role="alert" className="text-danger-dark">{contentErrorText(restore.error, 'Từ này')}</p>}
         </ConfirmModal>
       )}

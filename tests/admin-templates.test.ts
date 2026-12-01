@@ -93,7 +93,7 @@ test('TP6 coverage counts what each card shows, the off-schema definition and fi
   assert.deepEqual([of('Câu ví dụ').shown, of('Câu ví dụ').dash], [3, 1]);
   const notes = coverageNotes(cov);
   assert.ok(notes.some((t) => t.startsWith('Hình ảnh: không mục nào')));
-  assert.ok(notes.some((t) => t.startsWith('Câu ví dụ: 1/4 thẻ hiện “—”')));
+  assert.ok(notes.some((t) => t.startsWith('Câu ví dụ: 1/4 thẻ hiện "—"')));
   assert.ok(notes.some((t) => t.startsWith('Định nghĩa tiếng Anh: 3 mục có dữ liệu nằm ngoài meaning.meaning')));
 });
 
@@ -137,7 +137,7 @@ test('TP8 draft: round trip, moves, adds and the save rules', () => {
   assert.deepEqual(validateDraft(d).errors, []);
   const word = d.front.find((e) => e.field?.semanticRole === 'TARGET_WORD')!;
   const broken = validateDraft(removeElement(d, 'FRONT', word.key));
-  assert.ok(broken.errors.some((e) => e.startsWith('Trắc nghiệm phản xạ: Chưa trường nào mang vai trò “Từ vựng chính”')));
+  assert.ok(broken.errors.some((e) => e.startsWith('Trắc nghiệm phản xạ: Chưa trường nào mang vai trò "Từ vựng chính"')));
   const sec = d.back[0];
   const long = validateDraft({ ...updateElement(d, 'BACK', sec.key, { sectionLabel: 'x'.repeat(101) }), name: ' ' });
   assert.equal(long.fields.name, 'Bắt buộc.');

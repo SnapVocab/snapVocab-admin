@@ -69,7 +69,7 @@ export function AddItemDrawer({ topic, groups, existing, item, onClose, onDone }
   return (
     <Drawer
       title={item ? `Sửa mục từ "${word || '—'}"` : `Thêm mục từ vào ${topic.name}`}
-      subtitle={item ? 'Lưu thay toàn bộ giá trị của mục; người học thấy bản mới ngay, tiến độ ôn giữ nguyên.' : 'Người học thấy mục này ngay sau khi lưu (chưa có Nháp/Phát hành).'}
+      subtitle={item ? 'Lưu thay toàn bộ giá trị của mục; người học thấy bản mới ngay, tiến độ ôn giữ nguyên.' : 'Mục từ hiển thị cho người học ngay sau khi lưu.'}
       busy={save.isPending}
       onClose={close}
       footer={<>

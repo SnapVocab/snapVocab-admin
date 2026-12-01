@@ -61,8 +61,7 @@ export function TemplateLibrary({ schemas, topics, topicsReady, preview, updated
         </>} />
       {templatesUseFixtures && (
         <SampleDataNotice>
-          Sửa mẫu và đổi mẫu mặc định chạy trên bản nháp trong trình duyệt và mất khi tải lại, vì chưa có API ghi mẫu thẻ
-          (đề xuất <code className="font-mono">PUT /api/admin/templates/{'{id}'}</code>). Danh sách mẫu, cấu trúc, chủ đề đang dùng và nội dung xem trước là dữ liệu thật.
+          Danh sách mẫu, cấu trúc và nội dung xem trước là dữ liệu thật. Thao tác sửa mẫu hoặc đổi mặc định chỉ lưu tạm trong trình duyệt và mất khi tải lại trang.
         </SampleDataNotice>
       )}
 
@@ -176,7 +175,7 @@ function FieldMatrix({ schema, items, topic }: { schema: SchemaDTO; items: Item[
   const cols = 3 + templates.length;
   return (
     <Panel title="Trường dữ liệu trên thẻ" bodyClassName="p-0"
-      meta={`${schema.name}, ${attrCount} thuộc tính${topic && items.length ? `; dữ liệu đếm trên “${topic.name}”, ${n(items.length)} mục` : ''}`}>
+      meta={`${schema.name}, ${attrCount} thuộc tính${topic && items.length ? `; dữ liệu đếm trên "${topic.name}", ${n(items.length)} mục` : ''}`}>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="whitespace-nowrap border-y border-border bg-surface-subtle/60 text-text-muted">
@@ -238,7 +237,7 @@ function FieldMatrix({ schema, items, topic }: { schema: SchemaDTO; items: Item[
                     <td className="px-3 py-2 text-text-muted">Chữ</td>
                     <td className="px-3 py-2 text-right tabular-nums">{n(c)}/{n(items.length)}</td>
                     <td colSpan={templates.length} className="px-3 py-2 text-text-muted">
-                      Không mẫu nào gắn thuộc tính này; ứng dụng chỉ hiện nó khi một trường cùng tên dò sang nhóm này. Cần migrate vào schema.
+                      Chưa mẫu nào gắn thuộc tính này; ứng dụng chỉ hiển thị khi có trường cùng tên trỏ sang nhóm này.
                     </td>
                   </tr>
                 ))}
