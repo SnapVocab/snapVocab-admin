@@ -31,7 +31,7 @@ export function CollectionDialog({ collection, onClose, onDone }: { collection?:
     <ConfirmModal title={collection ? `Đổi tên ${collection.name}` : 'Tạo collection hệ thống'} tone="primary"
       confirmLabel={collection ? 'Lưu' : 'Tạo collection'} busy={m.isPending} onClose={onClose} onConfirm={submit}
       description={collection ? undefined : 'Collection hệ thống hiện cho mọi người học trong mục Chủ đề.'}>
-      <Field label="Tên (tiếng Anh)" required error={touched ? error ?? undefined : undefined} hint="2–100 ký tự. VD: Animals">
+      <Field label="Tên (tiếng Anh)" required error={touched ? error ?? undefined : undefined} hint="2 đến 100 ký tự. VD: Animals">
         <input className={fieldControl} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} onBlur={() => setTouched(true)} />
       </Field>
       <Field label="Tên tiếng Việt" hint="Người học thấy dòng này bên dưới tên.">
@@ -54,7 +54,7 @@ export function DeleteCollectionDialog({ collection, rootCount, onClose, onDone 
       onClose={onClose} onConfirm={() => del.mutate(undefined, { onSuccess: onDone })}>
       {blocked ? (
         <p className="rounded-lg bg-warning-light p-3 text-warning-dark">
-          Collection còn {rootCount} chủ đề gốc. Backend hiện <strong>xóa cứng</strong> kèm toàn bộ chủ đề và mục từ (không phải xóa mềm như spec), nên chỉ cho xóa collection rỗng. Cần API xóa mềm.
+          Collection còn {rootCount} chủ đề gốc. Hệ thống hiện <strong>xóa cứng</strong> kèm toàn bộ chủ đề và mục từ, nên chỉ cho phép xóa collection rỗng.
         </p>
       ) : (
         <p className="text-text-muted">Collection không có chủ đề nào. Xóa không hoàn tác được.</p>
@@ -119,7 +119,7 @@ export function HideTopicDialog({ collection, topic, onClose, onDone }: { collec
         <li>Thẻ người học đã học vẫn được ôn theo lịch; tiến độ, streak và XP giữ nguyên.</li>
         <li>Khôi phục bất cứ lúc nào ở mục "Đã ẩn". Không có gì bị xóa.</li>
       </ul>
-      <Field label="Lý do" required error={touched ? reasonError ?? undefined : undefined} hint="10–500 ký tự, hiện trong mục Đã ẩn và nhật ký hoạt động.">
+      <Field label="Lý do" required error={touched ? reasonError ?? undefined : undefined} hint="10 đến 500 ký tự, hiện trong mục Đã ẩn và nhật ký hoạt động.">
         <textarea rows={2} maxLength={500} className={fieldControl} value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setTouched(true)} />
       </Field>
       {hide.isError && <p role="alert" className="text-danger-dark">{contentErrorText(hide.error)}</p>}
@@ -151,7 +151,7 @@ export function DeleteTopicDialog({ collection, topic, itemCount, onClose, onDon
           <li>Từ người học đã lưu vào chủ đề riêng của họ là bản sao, không bị ảnh hưởng.</li>
         </ul>
       )}
-      <Field label="Lý do" required error={touched ? reasonError ?? undefined : undefined} hint="10–500 ký tự, ghi vào nhật ký hoạt động.">
+      <Field label="Lý do" required error={touched ? reasonError ?? undefined : undefined} hint="10 đến 500 ký tự, ghi vào nhật ký hoạt động.">
         <textarea rows={2} maxLength={500} className={fieldControl} value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setTouched(true)} disabled={hasChildren} />
       </Field>
       {del.isError && <p role="alert" className="text-danger-dark">{contentErrorText(del.error)}</p>}

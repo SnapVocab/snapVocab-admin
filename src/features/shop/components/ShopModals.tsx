@@ -226,10 +226,7 @@ export const TypeChangeConfirmationModal: React.FC<TypeChangeConfirmationModalPr
       Bạn đang chuyển sang loại <strong className="text-text font-bold">{formatShopItemTypeLabel(newType)}</strong>.
     </p>
     <div className="p-3 bg-warning-light border border-warning/40 rounded-lg text-xs text-warning-dark">
-      <p className="font-semibold">Cấu hình riêng của loại hiện tại sẽ bị xóa.</p>
-      <p className="mt-0.5 text-warning-dark">
-        Các thông tin đặc thù của loại cũ sẽ bị đặt lại về giá trị mặc định của loại mới.
-      </p>
+      Cấu hình riêng của loại vật phẩm cũ sẽ bị đặt lại về mặc định.
     </div>
   </ConfirmModal>
 );

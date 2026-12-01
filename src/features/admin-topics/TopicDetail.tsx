@@ -8,7 +8,7 @@ import { formatDate } from '../../domains/admin-learners/mappers';
 import { cn, foldVi } from '../../lib/utils';
 
 /** Still not on the backend (OQ-ADS-08): every topic shows to learners as soon as it exists. */
-const NO_DRAFT = 'Chưa có trạng thái Nháp/Phát hành: chủ đề hiện cho người học ngay khi tạo';
+const NO_DRAFT = 'Chủ đề hiển thị cho người học ngay sau khi tạo.';
 const GAP_DOT: Record<Gap, string> = { meaning: 'bg-danger', translation: 'bg-warning', phonetic: 'bg-neutral-400', example: 'bg-info' };
 type Filter = Gap | 'COMPLETE' | 'DUP' | 'OFF' | 'ALL';
 /** Short strip labels so all eight numbers fit beside the tree; full wording stays in GAP_LABEL (tooltips, rows). */
@@ -135,8 +135,7 @@ export function TopicDetail({ collection, topic, parent, onOpenChild, onAddItem,
             <p role="note" className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-light px-3 py-2 text-xs text-warning-dark">
               <AlertTriangle size={14} className="mt-px shrink-0" />
               <span>
-                {offCount} mục lưu giá trị ở thuộc tính không có trong schema {schema.data?.schemaName} ({offFields.join(', ')}). App vẫn nhận qua API, nhưng form và kiểm tra theo schema không thấy.
-                [Sửa mục] lưu từng mục về đúng thuộc tính (VD <code className="font-mono">main.meaning</code> → <code className="font-mono">meaning.meaning</code>); chuyển cả loạt cần migration dữ liệu.
+                {offCount} mục đang lưu ở thuộc tính ngoài schema {schema.data?.schemaName} ({offFields.join(', ')}). Mở "Sửa mục" để lưu từng mục về đúng thuộc tính (VD: <code className="font-mono">main.meaning</code> → <code className="font-mono">meaning.meaning</code>).
               </span>
             </p>
           )}
@@ -251,7 +250,7 @@ function ItemInspector({ item, groups, topicId, system, onClose, onEdit, onDelet
           onClose={() => setConfirm(false)} onConfirm={() => del.mutate(s.id, { onSuccess: () => { setConfirm(false); onDeleted(s.word); } })}>
           <p className="text-text-muted">
             {system
-              ? 'Mục bị xóa khỏi chủ đề hệ thống. Nếu đã có người học học mục này, máy chủ từ chối để giữ lịch sử học của họ; khi đó hãy sửa nội dung thay vì xóa.'
+              ? 'Mục từ sẽ bị xóa khỏi chủ đề hệ thống. Nếu đã có người học học mục này, hệ thống sẽ từ chối để giữ lịch sử học; hãy sửa nội dung khi đó.'
               : 'Mục bị xóa khỏi chủ đề, kèm thẻ ôn của chủ đề này.'}
           </p>
           {del.isError && <p role="alert" className="text-danger-dark">{contentErrorText(del.error)}</p>}

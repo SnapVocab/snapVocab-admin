@@ -86,7 +86,7 @@ export const ScanRequestsExplorerTab: React.FC<ScanRequestsExplorerTabProps> = (
               type="text"
               value={filter.search}
               onChange={(e) => setFilter({ ...filter, search: e.target.value })}
-              placeholder="Tìm theo Request ID, Tên người học, Nhãn, hoặc Lỗi..."
+              placeholder="Tìm theo mã lượt quét, người học, nhãn hoặc lỗi..."
               className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-surface-subtle border border-border text-xs focus:ring-1 focus:ring-primary"
             />
             <Search
@@ -150,14 +150,14 @@ export const ScanRequestsExplorerTab: React.FC<ScanRequestsExplorerTabProps> = (
             <thead>
               <tr className="border-b border-border bg-surface-subtle/80 text-[11px] font-bold text-text-muted uppercase tracking-wider">
                 <th className="p-3">Request ID</th>
-                <th className="p-3">Người Học</th>
-                <th className="p-3">Vật Thể &amp; Ảnh</th>
+                <th className="p-3">Người học</th>
+                <th className="p-3">Ảnh &amp; vật thể</th>
                 <th className="p-3">Nguồn</th>
-                <th className="p-3">Độ Tin Cậy</th>
-                <th className="p-3">Độ Trễ</th>
-                <th className="p-3">Trạng Thái</th>
-                <th className="p-3">Thời Gian</th>
-                <th className="p-3 text-right">Chi Tiết</th>
+                <th className="p-3">Độ tin cậy</th>
+                <th className="p-3">Độ trễ</th>
+                <th className="p-3">Trạng thái</th>
+                <th className="p-3">Thời gian</th>
+                <th className="p-3 text-right">Chi tiết</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
@@ -207,7 +207,7 @@ export const ScanRequestsExplorerTab: React.FC<ScanRequestsExplorerTabProps> = (
                             </div>
                             {req.correctedLabel && (
                               <div className="text-[10px] text-emerald-600 font-semibold font-mono">
-                                ↳ {req.correctedLabel}
+                                Sửa: {req.correctedLabel}
                               </div>
                             )}
                           </div>
@@ -297,7 +297,7 @@ export const ScanRequestsExplorerTab: React.FC<ScanRequestsExplorerTabProps> = (
             Hiển thị <strong>{filteredRequests.length}</strong> / <strong>{requests.length}</strong> scan requests
           </span>
           <div className="text-[11px] font-mono">
-            Retention chính sách lưu trữ: 30 ngày (ARC-13)
+            Lưu lịch sử quét trong 30 ngày.
           </div>
         </div>
       </div>

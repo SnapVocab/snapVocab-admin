@@ -183,11 +183,11 @@ export const AIScanMonitorPage: React.FC<AIScanMonitorPageProps> = ({
     if (newConfig.fastModeEnabled !== config.fastModeEnabled) {
       showToast(
         newConfig.fastModeEnabled
-          ? 'Đã kích hoạt Fast Mode (Bỏ qua SAM/Tiled OD, độ trễ < 10s)'
-          : 'Đã chuyển về Full Pipeline (Florence-2 + SAM Mask + Tiled OD)'
+          ? 'Đã bật Fast Mode (bỏ qua SAM và Tiled OD, độ trễ < 10s).'
+          : 'Đã chuyển về pipeline đầy đủ (Florence-2, SAM Mask, Tiled OD).'
       );
     } else {
-      showToast('Đã cập nhật cấu hình tham số vận hành AI service');
+      showToast('Đã cập nhật cấu hình AI service.');
     }
   };
 
@@ -228,7 +228,7 @@ export const AIScanMonitorPage: React.FC<AIScanMonitorPageProps> = ({
     setSamples((prev) =>
       prev.map((s) => (s.status === 'ready' ? { ...s, status: 'exported' } : s))
     );
-    showToast(`Đã xuất thành công file COCO dataset gồm ${samples.length} mẫu`);
+    showToast(`Đã xuất bộ dữ liệu COCO (${samples.length} mẫu).`);
   };
 
   const handleNavigateToContentStudio = (wordName: string) => {
@@ -250,19 +250,19 @@ export const AIScanMonitorPage: React.FC<AIScanMonitorPageProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-base font-extrabold text-text tracking-tight flex items-center gap-1.5">
-              <span>AI Scan Monitor &amp; Review Queue</span>
+              <span>Giám sát AI Scan</span>
             </h1>
             <span className="px-2 py-0.5 rounded-full bg-snapy-light text-snapy text-[10px] font-bold border border-snapy/20 font-mono">
               Florence-2 · SAM · CLIP
             </span>
             {config.fastModeEnabled && (
               <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold border border-amber-300 font-mono animate-pulse">
-                ⚡ Fast Mode: ON
+                Fast Mode: đang bật
               </span>
             )}
           </div>
           <p className="text-xs text-text-muted mt-0.5">
-            Giám sát cụm GPU worker, luồng hàng đợi thời gian thực và trạm kiểm duyệt lỗi nhận diện camera
+            Theo dõi GPU worker, hàng đợi xử lý và duyệt lỗi nhận diện ảnh.
           </p>
         </div>
 

@@ -24,7 +24,7 @@ interface EditorProps {
 }
 export function MissionEditor(props: EditorProps) {
   const detail = useMissionTemplate(props.id);
-  if (props.id && !detail.data) return <div className="space-y-4"><Button size="sm" onClick={() => props.onBack()}><ArrowLeft size={14} />Danh sách</Button>{detail.isPending ? <div role="status" className="animate-pulse rounded-lg bg-surface-subtle p-12">Đang tải template…</div> : <ErrorBanner message={errorMessage(detail.error)}><Button size="sm" onClick={() => void detail.refetch()}>Thử lại</Button></ErrorBanner>}</div>;
+  if (props.id && !detail.data) return <div className="space-y-4"><Button size="sm" onClick={() => props.onBack()}><ArrowLeft size={14} />Danh sách</Button>{detail.isPending ? <div role="status" className="animate-pulse rounded-lg bg-surface-subtle p-12">Đang tải nhiệm vụ…</div> : <ErrorBanner message={errorMessage(detail.error)}><Button size="sm" onClick={() => void detail.refetch()}>Thử lại</Button></ErrorBanner>}</div>;
   return <MissionEditorForm {...props} initial={detail.data} fresh={detail.data} refreshFailed={detail.isError} onRefresh={() => void detail.refetch()} />;
 }
 interface FormProps extends EditorProps { initial?: MissionTemplate; fresh?: MissionTemplate; refreshFailed: boolean; onRefresh: () => void }
@@ -92,7 +92,7 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
       } else {
         const items = await getMissionTemplates(); const existing = items.find(i => i.code === form.code.trim());
         if (existing) { setError('Đã tìm thấy mã này trên server. Tải bản trên server để kiểm tra kết quả; bản đang nhập được giữ cho đến khi xác nhận.'); setOriginal(existing); setConflict(true); setUncertain(false); }
-        else { setUncertain(false); setError('Chưa tìm thấy mã trên server. Có thể tạo lại; máy chủ vẫn kiểm tra mã trùng.'); }
+        else { setUncertain(false); setError('Chưa thấy mã này trên máy chủ. Bạn có thể tạo lại.'); }
       }
     } catch (e) { if (!missing(e)) setError(errorMessage(e)); } finally { flight.current = false; setBusy(false); }
   }
@@ -144,11 +144,11 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
       </div>
       <div className="flex gap-2">{original && <Button disabled={busy || dirty || conflict || uncertain || (!original.isActive && !supported)} onClick={() => onActivate(original)}>{original.isActive ? 'Tắt nhiệm vụ' : 'Bật nhiệm vụ'}</Button>}<Button variant="primary" icon={<Save />} disabled={busy || conflict || uncertain || (!!original && !dirty)} onClick={() => void save()}>{busy ? 'Đang lưu…' : original ? 'Lưu thay đổi' : 'Tạo nhiệm vụ'}</Button></div>
     </div>
-    <p className="text-xs text-text-muted">Thay đổi áp dụng cho các bộ nhiệm vụ được cấp sau khi lưu, kể cả người học chưa nhận bộ hôm nay. Bộ đã cấp giữ nguyên.{dirty && ' Lưu thành công trước khi bật/tắt.'}</p>
+    <p className="text-xs text-text-muted">Thay đổi áp dụng cho bộ nhiệm vụ cấp mới sau khi lưu; bộ đã cấp giữ nguyên.{dirty && ' Lưu trước khi bật hoặc tắt.'}</p>
     {stale && dirty && !conflict && <ErrorBanner message={`Server đã có phiên bản ${fresh!.version}; bản đang sửa là ${original!.version}. Lưu sẽ bị từ chối do xung đột. Nội dung đang nhập vẫn được giữ.`}><Button size="sm" disabled={busy} onClick={() => void compareServer()}>So sánh với bản mới</Button></ErrorBanner>}
-    {refreshFailed && <ErrorBanner message="Không làm mới được dữ liệu template; đang hiển thị bản đã tải trước đó."><Button size="sm" disabled={busy} onClick={onRefresh}>Thử lại</Button></ErrorBanner>}
+    {refreshFailed && <ErrorBanner message="Không làm mới được dữ liệu nhiệm vụ; đang hiển thị bản đã tải trước đó."><Button size="sm" disabled={busy} onClick={onRefresh}>Thử lại</Button></ErrorBanner>}
     {error && <ErrorBanner message={error}>{uncertain && <Button size="sm" disabled={busy} onClick={() => void reconcile()}>Kiểm tra kết quả trên server</Button>}{conflict && <Button size="sm" disabled={busy} onClick={() => void compareServer()}>So sánh với bản mới</Button>}</ErrorBanner>}
-    {!supported && <ErrorBanner message="Màn quản trị chưa hỗ trợ cấu hình của mẫu này (nhóm, sự kiện đếm hoặc điều kiện cấp). Các giá trị được giữ nguyên; nhờ đội kỹ thuật kiểm tra trước khi bật." />}
+    {!supported && <ErrorBanner message="Cấu hình của mẫu này chưa được hỗ trợ chỉnh sửa trên web. Các giá trị cũ được giữ nguyên." />}
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
       {/* BUILDER — top to bottom in the order a mission is made */}
       <fieldset disabled={busy || conflict || uncertain} className="min-w-0 rounded-lg border border-border bg-surface">
@@ -170,27 +170,27 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
           <p className="flex items-center gap-2 text-xs text-text-muted"><MissionTile category={form.category} size="sm" />Nhóm {categoryLabels[form.category]}{slotIndex >= 0 && ` · vào slot ${slotIndex + 1} (${SLOTS[slotIndex].label})`}</p>
           {form.triggerEvent === 'QUIZ_COMPLETED' && <div className="grid gap-3 sm:grid-cols-2"><Field label="Số câu của quiz" error={errors.quizRequestedCount}><select className={inputClass} value={form.quizRequestedCount} onChange={e => change('quizRequestedCount', e.target.value)}><option value="">Không lọc số câu</option>{[5, 10, 20].map(n => <option key={n} value={n}>{n} câu</option>)}</select></Field>{numericInput('minQuizAccuracyPercent', 'Độ chính xác tối thiểu (%)', 'Để trống nếu không lọc độ chính xác.', 1, 100)}</div>}
           {form.triggerEvent === 'PRONUNCIATION_PRACTICED' && numericInput('minQuizAccuracyPercent', 'Độ chính xác tối thiểu (%)', 'Để trống nếu tính mọi lượt luyện phát âm.', 1, 100)}
-          {form.triggerEvent === 'PRONUNCIATION_PRACTICED' && <p className="rounded-md bg-info-light p-3 text-xs text-text-muted">Đếm số lượt luyện phát âm trong ngày; nếu đặt độ chính xác tối thiểu thì chỉ các lượt đạt ngưỡng trở lên mới được tính.</p>}
-          {form.triggerEvent === 'QUIZ_COMPLETED' && <p className="rounded-md bg-info-light p-3 text-xs text-text-muted">Mẫu không có điều kiện cấp có thể được giao cho người học chưa đủ từ để làm quiz 5/10/20 câu.</p>}
-          {form.triggerEvent === 'TOPIC_ITEM_CREATED' && <p className="rounded-md bg-info-light p-3 text-xs text-text-muted">Chỉ tính từ người học tự thêm vào chủ đề của mình (không tính sao chép hay nhập hàng loạt), có đủ từ và bản dịch để dùng cho quiz, và chưa từng được tính trước đây. Mỗi từ chỉ tăng một nhiệm vụ thêm từ, kể cả khi bộ hôm nay có nhiều nhiệm vụ loại này.</p>}
-          {form.triggerEvent === 'BOOSTER_USED' && <p className="text-xs text-text-muted">Đếm lần kích hoạt booster thành công, không đếm lượt mua.</p>}
-          {form.triggerEvent === 'LEARNING_ACTIVITY_RECORDED' && <p className="text-xs text-text-muted">Đếm hoạt động học trong ngày, không phải số ngày streak. Hoạt động học gồm làm quiz, học hoặc ôn thẻ, và lưu từ đã quét.</p>}
-          {form.triggerEvent === 'SRS_REVIEW_COMPLETED' && <p className="text-xs text-text-muted">Đếm số thẻ khác nhau được chấm trong ngày, cả thẻ mới lẫn thẻ đến hạn. Chấm lại cùng một thẻ trong ngày không tính thêm. Chỉ giao cho người dùng bản app có nút cho loại nhiệm vụ này; người dùng app cũ không nhận mẫu này.</p>}
-          {form.triggerEvent === 'SCAN_WORD_SAVED' && <p className="text-xs text-text-muted">Đếm từ người học lưu từ màn kết quả quét vào chủ đề của mình: từ phải có trong kết quả lượt quét đó và đủ bản dịch để dùng cho quiz. Mỗi từ chỉ tính một lần cho mỗi lượt quét. Chỉ giao cho người dùng bản app có nút cho loại nhiệm vụ này; người dùng app cũ không nhận mẫu này.</p>}
+          {form.triggerEvent === 'PRONUNCIATION_PRACTICED' && <p className="rounded-md bg-info-light p-3 text-xs text-text-muted">Đếm số lượt luyện phát âm trong ngày đạt ngưỡng độ chính xác (nếu có đặt).</p>}
+          {form.triggerEvent === 'QUIZ_COMPLETED' && <p className="rounded-md bg-info-light p-3 text-xs text-text-muted">Nếu không có điều kiện cấp, mẫu này vẫn giao cho người học chưa đủ từ làm quiz 5, 10 hoặc 20 câu.</p>}
+          {form.triggerEvent === 'TOPIC_ITEM_CREATED' && <p className="rounded-md bg-info-light p-3 text-xs text-text-muted">Chỉ tính từ người học tự thêm vào chủ đề cá nhân và có đủ bản dịch để làm quiz. Mỗi từ chỉ tăng một nhiệm vụ thêm từ.</p>}
+          {form.triggerEvent === 'BOOSTER_USED' && <p className="text-xs text-text-muted">Đếm lượt kích hoạt booster, không đếm lượt mua.</p>}
+          {form.triggerEvent === 'LEARNING_ACTIVITY_RECORDED' && <p className="text-xs text-text-muted">Đếm hoạt động học trong ngày (làm quiz, học hoặc ôn thẻ, lưu từ đã quét).</p>}
+          {form.triggerEvent === 'SRS_REVIEW_COMPLETED' && <p className="text-xs text-text-muted">Đếm số thẻ khác nhau được chấm trong ngày (cả thẻ mới và thẻ đến hạn); chấm lại cùng một thẻ không tính thêm.</p>}
+          {form.triggerEvent === 'SCAN_WORD_SAVED' && <p className="text-xs text-text-muted">Đếm từ người học lưu từ kết quả quét vào chủ đề cá nhân và có đủ bản dịch. Mỗi từ chỉ tính một lần cho mỗi lượt quét.</p>}
         </section>
         <section className="space-y-4 px-5 py-3">
           <SectionLabel>Phần thưởng</SectionLabel>
           <div className="grid gap-3 sm:grid-cols-2">{numericInput('rewardCoin', 'Coin', undefined, 0, 2147483647, <CoinIcon size={16} />)}{numericInput('rewardXp', 'XP', 'XP thưởng nhiệm vụ không được booster nhân.', 0, 2147483647, <XpIcon size={18} />)}</div>
           <RewardItemPicker value={form.rewardItemCode} savedCode={original?.rewardItemCode} disabled={busy || conflict || uncertain} onChange={code => setForm(f => ({ ...f, rewardItemCode: code, rewardItemFallbackCoin: code ? f.rewardItemFallbackCoin : '' }))} />
           {errors.rewardItemCode && <p role="alert" className="text-xs text-danger-dark">{errors.rewardItemCode}</p>}
-          {form.rewardItemCode && numericInput('rewardItemFallbackCoin', 'Coin dự phòng', 'Người học nhận số Coin này thay vật phẩm khi đã sở hữu vật phẩm trang trí, booster đã đạt số lượng tối đa, hoặc vật phẩm còn là bản nháp lúc nhận thưởng. Nhập 0 nếu không bù Coin.', 0, 2147483647, <CoinIcon size={16} />)}
+          {form.rewardItemCode && numericInput('rewardItemFallbackCoin', 'Coin dự phòng', 'Số Coin bù khi người học đã sở hữu vật phẩm, booster đầy hoặc vật phẩm chưa phát hành. Nhập 0 nếu không bù.', 0, 2147483647, <CoinIcon size={16} />)}
         </section>
         <section className="space-y-2 px-5 py-3">
           <SectionLabel>Điều kiện cấp</SectionLabel>
           <p className="text-sm font-semibold">{eligibilityLabels[form.eligibilityRule]}</p>
-          <p className="text-xs text-text-muted">{eligibilityHints[form.eligibilityRule]} Điều kiện cấp ảnh hưởng việc nhiệm vụ được chọn, không bảo đảm điều kiện hoàn thành. Giá trị theo mẫu hành động.</p>
+          <p className="text-xs text-text-muted">{eligibilityHints[form.eligibilityRule]} Điều kiện cấp ảnh hưởng việc nhiệm vụ được chọn.</p>
         </section>
-        <details className="px-5 pb-5 pt-3"><summary className="cursor-pointer text-xs font-semibold text-text-muted">Cấu hình nâng cao</summary><div className="mt-3 space-y-3">{numericInput('weight', 'Trọng số', 'Trọng số tương đối trong pool từng slot; không phải phần trăm được cấp.', 1)}<p className="break-all text-xs text-text-muted">Mã kỹ thuật: <span className="font-mono">{form.category} / {form.triggerEvent} / {form.eligibilityRule}</span></p></div></details>
+        <details className="px-5 pb-5 pt-3"><summary className="cursor-pointer text-xs font-semibold text-text-muted">Cấu hình nâng cao</summary><div className="mt-3 space-y-3">{numericInput('weight', 'Trọng số', 'Trọng số ưu tiên chọn trong cùng slot.', 1)}<p className="break-all text-xs text-text-muted">Mã kỹ thuật: <span className="font-mono">{form.category} / {form.triggerEvent} / {form.eligibilityRule}</span></p></div></details>
       </fieldset>
 
       {/* RIGHT RAIL — learner preview, catalog impact, lifecycle */}
@@ -204,15 +204,15 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
           <SectionLabel>Tác động lên bộ 5 nhiệm vụ</SectionLabel>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
             <dt className="text-text-muted">Vị trí</dt>
-            <dd>{slotIndex >= 0 ? `Slot ${slotIndex + 1} · ${SLOTS[slotIndex].label}` : '—'}{isCore(form.category) && fallbackSlots.length > 0 && <span className="text-text-muted">; nhóm cốt lõi còn lấp slot {fallbackSlots.join(', ')} (chưa có mẫu riêng)</span>}</dd>
+            <dd>{slotIndex >= 0 ? `Slot ${slotIndex + 1} · ${SLOTS[slotIndex].label}` : '—'}{isCore(form.category) && fallbackSlots.length > 0 && <span className="text-text-muted">; nhóm học chính còn lấp slot {fallbackSlots.join(', ')} (chưa có mẫu riêng)</span>}</dd>
             <dt className="text-text-muted">Cấp cho</dt>
-            <dd>{form.eligibilityRule === 'NONE' ? 'Mọi người học' : `Chỉ người học ${eligibilityLabels[form.eligibilityRule].toLowerCase()}`}</dd>
+            <dd>{form.eligibilityRule === 'NONE' ? 'Tất cả người học' : `Chỉ người học ${eligibilityLabels[form.eligibilityRule].toLowerCase()}`}</dd>
             <dt className="text-text-muted">Thưởng/ngày</dt>
             <dd>{!list.data ? <span className="text-text-muted">{list.isError ? 'Không tải được catalog để tính.' : 'Đang tính…'}</span>
               : <><span className="tabular-nums">{band(before)}</span>{afterView && band(afterView) !== band(before) && <> → <strong className="tabular-nums">{band(afterView)}</strong></>}<span className="block text-text-muted">{original?.isActive ? 'Sau khi lưu' : 'Nếu bật nhiệm vụ này'}{afterView && band(afterView) === band(before) ? ': không đổi' : ''}</span></>}</dd>
           </dl>
-          {afterCurrentTop > MAX_COIN_PER_DAY && <p role="status" className="flex gap-1.5 rounded-md border border-warning/40 bg-warning-light px-2 py-1.5 text-warning-dark"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>Vượt {MAX_COIN_PER_DAY} Coin/ngày, mức kinh tế đã duyệt; Cửa hàng đang quy giá ra ngày theo mức này. Gợi ý để rà lại, không chặn lưu.</span></p>}
-          {newlyInsufficient && <p role="status" className="flex gap-1.5 rounded-md border border-danger/30 bg-danger-light px-2 py-1.5 text-danger-dark"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>Sau thay đổi, một số người học không đủ 5 nhiệm vụ. Backend sẽ từ chối khi bật hoặc lưu.</span></p>}
+          {afterCurrentTop > MAX_COIN_PER_DAY && <p role="status" className="flex gap-1.5 rounded-md border border-warning/40 bg-warning-light px-2 py-1.5 text-warning-dark"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>Vượt mức {MAX_COIN_PER_DAY} Coin/ngày (Cửa hàng đang quy đổi giá theo mức này).</span></p>}
+          {newlyInsufficient && <p role="status" className="flex gap-1.5 rounded-md border border-danger/30 bg-danger-light px-2 py-1.5 text-danger-dark"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>Sau thay đổi, một số người học sẽ không đủ 5 nhiệm vụ để cấp.</span></p>}
         </div>
         {original && <div className="space-y-2.5 rounded-lg border border-border bg-surface p-4 text-xs">
           <SectionLabel>Vòng đời</SectionLabel>
@@ -230,7 +230,7 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
       <p className="text-xs text-text-muted">Bản đang sửa: phiên bản {original?.version} · Server: phiên bản {server.version}{server.isActive !== original?.isActive && ` · trạng thái server: ${server.isActive ? 'Đang bật' : 'Đang tắt'}`}</p>
       {diff.length ? <div className="max-h-72 overflow-auto rounded-lg border border-border"><table className="w-full text-left text-xs"><thead className="bg-surface-subtle text-text-muted"><tr><th className="px-3 py-2">Trường</th><th className="px-3 py-2">Đang nhập</th><th className="px-3 py-2">Server</th></tr></thead><tbody className="divide-y divide-border">{diff.map(d => <tr key={d.key}><td className="px-3 py-2 font-semibold">{d.label}</td><td className="break-words px-3 py-2">{d.draft}</td><td className="break-words px-3 py-2">{d.server}</td></tr>)}</tbody></table></div>
         : <p>Nội dung đang nhập trùng bản trên server; chỉ cập nhật phiên bản.</p>}
-      <p className="text-xs text-text-muted">Muốn giữ phần của mình: đóng hộp thoại, chép lại các giá trị cần giữ, rồi dùng bản server và nhập lại.</p>
+      <p className="text-xs text-text-muted">Nếu cần giữ lại nội dung đang nhập, hãy đóng hộp thoại để sao chép trước khi tải bản mới.</p>
     </ConfirmModal>}
     {reasonPrompt.dialog}
   </div>;

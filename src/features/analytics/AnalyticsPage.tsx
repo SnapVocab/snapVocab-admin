@@ -64,7 +64,7 @@ export function AnalyticsPage({ sub }: { sub?: string }) {
     <div className="h-full min-w-0 space-y-4 overflow-y-auto bg-background p-4 text-text sm:p-6">
       <PageHeader
         title="Phân tích"
-        description={`Đọc theo tuần hoặc tháng. Chỉ tính người học, ${excludedText(a?.internalExcluded)}; tỉ lệ chỉ kết luận khi đủ mẫu.`}
+        description={`Chỉ tính người học, ${excludedText(a?.internalExcluded)}; tỉ lệ chỉ kết luận khi đủ mẫu.`}
         actions={<>
           {q.dataUpdatedAt > 0 && <span className="text-xs tabular-nums text-text-muted">Cập nhật {new Date(q.dataUpdatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>}
           <Button icon={<RotateCw />} label="Làm mới" loading={q.isFetching || shop.isFetching || missions.isFetching} onClick={refresh} />
@@ -95,7 +95,7 @@ export function AnalyticsPage({ sub }: { sub?: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-2 pb-2">
           {tab === 'retention'
-            ? <span className="text-xs text-text-muted">Không theo kỳ: 8 tuần đăng ký gần nhất</span>
+            ? <span className="text-xs text-text-muted">8 tuần đăng ký gần nhất</span>
             : (
               <div role="radiogroup" aria-label="Khoảng thời gian" className="inline-flex rounded-md border border-border bg-surface p-0.5">
                 {PERIODS.map((p) => (

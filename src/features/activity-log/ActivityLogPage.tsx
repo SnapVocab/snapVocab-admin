@@ -89,7 +89,7 @@ export function ActivityLogPage({ rest }: { rest: string[] }) {
       />
       {auditUsesFixtures && (
         <SampleDataNotice>
-          Màn này chờ <code className="font-mono">GET /api/admin/audit-log</code> (bảng <code className="font-mono">admin_audit_logs</code>). Mọi dòng là mẫu nhưng trỏ tới đối tượng có thật.
+          Đang dùng dữ liệu mẫu cho Nhật ký hoạt động; các mục đều liên kết tới đối tượng thật.
           Với Cửa hàng và Nhiệm vụ, thời điểm, phiên bản và giá trị cuối khớp dữ liệu hiện tại; người làm, giá trị cũ và lý do là mẫu.
         </SampleDataNotice>
       )}

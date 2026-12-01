@@ -75,13 +75,13 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
             </div>
             <div>
               <div className="text-xs font-bold flex items-center gap-1.5">
-                <span>CHẾ ĐỘ FAST MODE ĐANG KÍCH HOẠT</span>
+                <span>Fast Mode đang bật</span>
                 <span className="px-1.5 py-0.2 rounded-full bg-amber-200 text-amber-900 text-[10px] font-mono">
                   Demo & High-Load SLA
                 </span>
               </div>
               <div className="text-[11px] text-amber-800/90 mt-0.5">
-                Hệ thống tự động bỏ qua Tiled OD và SAM segmentation mask để ép độ trễ xử lý xuống dưới <strong>10s/ảnh</strong>.
+                Hệ thống bỏ qua Tiled OD và SAM mask để giữ thời gian xử lý dưới 10 giây mỗi ảnh.
               </div>
             </div>
           </div>
@@ -104,7 +104,7 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
             <div className="flex items-center gap-2">
               <Server size={16} className="text-primary" />
               <h3 className="text-xs font-bold text-text uppercase tracking-wider">
-                Cụm Máy Chủ GPU Worker (FastAPI Service)
+                Máy chủ GPU worker (FastAPI)
               </h3>
               <span className="px-2 py-0.2 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200 font-mono">
                 1 Worker / 1 GPU SLA
@@ -167,7 +167,7 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
                       <div className="flex items-center justify-between text-xs font-mono">
                         <span className="text-text-muted flex items-center gap-1 text-[11px]">
                           <Cpu size={12} />
-                          <span>VRAM Sử Dụng:</span>
+                          <span>VRAM đang dùng:</span>
                         </span>
                         <span className="font-bold text-text">
                           {(worker.vramUsedMb / 1024).toFixed(1)}GB / {(worker.vramTotalMb / 1024).toFixed(0)}GB ({vramPercent}%)
@@ -253,7 +253,7 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
               <div className="flex items-center gap-2">
                 <Layers size={15} className="text-snapy" />
                 <h4 className="text-xs font-bold text-text">
-                  In-Process Queue Slots & Mô Hình Pipeline Florence-2 (F2-v13)
+                  Hàng đợi xử lý &amp; pipeline Florence-2 (F2-v13)
                 </h4>
               </div>
 
@@ -298,7 +298,7 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
               <div className="p-2.5 rounded-lg bg-surface-subtle/80 border border-border flex items-center justify-between text-xs font-mono">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-snapy animate-ping" />
-                  <span className="text-text font-bold">Request Đang Xử Lý: {activeRequests[0].id}</span>
+                  <span className="text-text font-bold">Đang xử lý: {activeRequests[0].id}</span>
                   <span className="text-text-muted">({activeRequests[0].learnerName})</span>
                 </div>
                 <div className="flex items-center gap-3">
@@ -315,7 +315,7 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
           <div className="flex items-center gap-2">
             <Sliders size={16} className="text-snapy" />
             <h3 className="text-xs font-bold text-text uppercase tracking-wider">
-              Bảng Điều Khiển Tham Số Nóng (Hot Ops)
+              Tham số vận hành
             </h3>
           </div>
 
@@ -330,7 +330,7 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
                   )}
                 </div>
                 <div className="text-[10px] text-text-muted mt-0.5">
-                  Bỏ qua SAM & Tiled OD, ép độ trễ &lt; 10s
+                  Bỏ qua SAM &amp; Tiled OD để xử lý dưới 10s
                 </div>
               </div>
 
@@ -352,7 +352,7 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
             {/* Control 2: Daily Quota per Learner */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-text">Hạn ngạch Scan/Ngày (Learner):</span>
+                <span className="font-semibold text-text">Hạn mức quét mỗi ngày:</span>
                 <span className="font-mono font-bold text-primary">
                   {config.dailyQuotaPerLearner} lượt/ngày
                 </span>
@@ -376,7 +376,7 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
             {/* Control 3: CLIP Score Floor Threshold */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-text">Ngưỡng Sàn CLIP Verify:</span>
+                <span className="font-semibold text-text">Ngưỡng CLIP tối thiểu:</span>
                 <span className="font-mono font-bold text-snapy">
                   {config.clipScoreFloor} (Biên độ ±0.02)
                 </span>
@@ -400,7 +400,7 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
             {/* Control 4: Max Queue Depth per Worker */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-text">Giới Hạn Queue Slot/Worker:</span>
+                <span className="font-semibold text-text">Giới hạn hàng đợi mỗi worker:</span>
                 <span className="font-mono font-bold text-text">
                   {config.maxQueueDepthPerWorker} slots
                 </span>
@@ -422,9 +422,9 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
             {/* Control 5: Auto-Archive Trash Scans */}
             <div className="pt-2 border-t border-border flex items-center justify-between">
               <div>
-                <div className="text-xs font-bold text-text">Tự Động Dọn Dẹp Ảnh Tạm</div>
+                <div className="text-xs font-bold text-text">Tự xóa ảnh tạm</div>
                 <div className="text-[10px] text-text-muted mt-0.5">
-                  Xóa crop ảnh sau 24h nếu Learner không lưu vào Deck
+                  Xóa crop ảnh sau 24h nếu người học không lưu
                 </div>
               </div>
               <input
@@ -444,10 +444,10 @@ export const LiveEngineMonitorTab: React.FC<LiveEngineMonitorTabProps> = ({
             <div className="p-2.5 rounded-lg bg-primary-light/40 border border-primary/20 text-xs text-text-muted">
               <div className="flex items-center gap-1.5 text-primary font-bold text-[11px] mb-1">
                 <Sparkles size={12} />
-                <span>Quy Ước Bảo Vệ Hệ Thống</span>
+                <span>Cảnh báo quá tải</span>
               </div>
               <p className="text-[10px] leading-relaxed">
-                Khi GPU T4 xử lý chậm hoặc hàng đợi chạm mức 80%, hệ thống tự động kích hoạt cảnh báo gửi tới Slack Operator và đề xuất bật Fast Mode.
+                Khi GPU chậm hoặc hàng đợi đạt 80%, hệ thống gửi cảnh báo Slack và gợi ý bật Fast Mode.
               </p>
             </div>
           </div>

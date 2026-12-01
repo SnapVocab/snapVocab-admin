@@ -31,7 +31,7 @@ export function ToggleBadgeDialog({ badge, onClose, onDone }: { badge: AdminBadg
       await client.invalidateQueries({ queryKey: badgeKeys.list });
       onDone(next);
     } catch (e) {
-      setError(`${badgeErrorMessage(e)} Danh sách đang được tải lại; đóng hộp thoại để xem trạng thái hiện tại.`);
+      setError(`${badgeErrorMessage(e)} Đang tải lại danh sách.`);
       void client.invalidateQueries({ queryKey: ['adminBadges'] });
     } finally {
       flight.current = false;
@@ -47,15 +47,15 @@ export function ToggleBadgeDialog({ badge, onClose, onDone }: { badge: AdminBadg
         <>
           <p className="rounded-md bg-surface-subtle p-3">
             {estimate.isPending ? 'Đang đếm số tài khoản sẽ được cấp bù…'
-              : estimate.data ? <>Tại thời điểm kiểm tra ({formatVnDateTime(estimate.data.calculatedAt)}), có <strong className="font-semibold tabular-nums">{formatCount(estimate.data.eligibleCount)} tài khoản</strong> đủ điều kiện và chưa nhận.</>
+              : estimate.data ? <>Hiện có <strong className="font-semibold tabular-nums">{formatCount(estimate.data.eligibleCount)} tài khoản</strong> đủ điều kiện chưa nhận (tính lúc {formatVnDateTime(estimate.data.calculatedAt)}).</>
               : 'Chưa có ước tính.'}
           </p>
-          <p className="text-text-muted">Huy hiệu được cấp khi từng tài khoản đồng bộ, nên số thực tế có thể thay đổi. Người học chưa đạt thấy huy hiệu này trên kệ từ lần tải kế tiếp.</p>
+          <p className="text-text-muted">Huy hiệu sẽ tự cấp khi người học đồng bộ; người chưa đạt thấy trên màn Thành tựu từ lần tải tiếp theo.</p>
         </>
       ) : (
         <p>
-          Ngừng cấp trong các lần đồng bộ tiếp theo. Người đã đạt vẫn giữ huy hiệu
-          {badge.earnerCount ? <> (<span className="tabular-nums">{formatCount(badge.earnerCount)}</span> người)</> : ''}; người chưa đạt không còn thấy nó trên màn Thành tựu.
+          Ngừng cấp cho người mới.
+          {badge.earnerCount ? <> <span className="tabular-nums">{formatCount(badge.earnerCount)}</span> người đã đạt vẫn giữ huy hiệu.</> : ' Người đã đạt vẫn giữ huy hiệu.'}
         </p>
       )}
       {error && <p role="alert" className="rounded-md bg-danger-light p-2 text-danger-dark">{error}</p>}

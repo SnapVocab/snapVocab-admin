@@ -99,7 +99,7 @@ export function TopicsPage({ rest }: { rest: string[] }) {
               onItemDeleted={(w) => flash(`Đã xóa "${w}".`)} />
           ) : (
             <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-border-strong text-sm text-text-muted">
-              {rootId && (roots.isPending || kids.isPending) ? 'Đang mở chủ đề…' : 'Chọn một chủ đề ở cây bên trái.'}
+              {rootId && (roots.isPending || kids.isPending) ? 'Đang mở chủ đề…' : 'Chọn một chủ đề để xem chi tiết.'}
             </div>
           )}
         </div>

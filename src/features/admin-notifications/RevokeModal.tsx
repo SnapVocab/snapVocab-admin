@@ -54,10 +54,10 @@ export const RevokeModal: React.FC<RevokeModalProps> = ({
       description={
         <span className="space-y-2 block text-xs leading-relaxed text-text-muted">
           <span>
-            Thông báo <strong className="text-text font-semibold">{item.title}</strong> sẽ bị gỡ bỏ ngay lập tức khỏi hộp thư in-app của tất cả người học.
+            Thông báo <strong className="text-text font-semibold">{item.title}</strong> sẽ bị gỡ khỏi hộp thư của tất cả người học.
           </span>
           <span className="block p-2.5 rounded bg-warning-light text-warning-dark border border-warning/30 text-[11px]">
-            <strong>Cảnh báo:</strong> Thao tác này <strong>không thể hoàn tác</strong>. Mọi người học chưa đọc hoặc đã đọc sẽ không còn nhìn thấy thông báo này trong danh sách.
+            Thao tác này không thể hoàn tác. Thông báo sẽ biến mất khỏi danh sách của cả người đã đọc và chưa đọc.
           </span>
         </span>
       }
@@ -74,12 +74,12 @@ export const RevokeModal: React.FC<RevokeModalProps> = ({
             setReason(e.target.value);
             if (!touched) setTouched(true);
           }}
-          placeholder="VD: Gửi nhầm ngày bảo trì, nội dung cần điều chỉnh lại theo yêu cầu PO…"
+          placeholder="VD: Gửi nhầm ngày bảo trì, cần chỉnh lại nội dung..."
           className="w-full p-2.5 rounded-md border border-border bg-surface text-xs text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger"
           maxLength={500}
         />
         {showError && (
-          <p className="text-danger text-[11px]">Vui lòng nhập lý do tối thiểu 3 ký tự để lưu vết kiểm toán.</p>
+          <p className="text-danger text-[11px]">Nhập lý do ít nhất 3 ký tự.</p>
         )}
       </div>
     </ConfirmModal>

@@ -100,7 +100,7 @@ export const ComposeNotificationDrawer: React.FC<ComposeNotificationDrawerProps>
           <div>
             <h2 className="text-base font-semibold text-text">Soạn thông báo hệ thống mới</h2>
             <p className="text-xs text-text-muted mt-0.5">
-              Phát hành tin thông báo in-app tới toàn bộ người học đang hoạt động trên hệ sinh thái SnapVocab.
+              Gửi thông báo trong ứng dụng tới toàn bộ người học đã kích hoạt.
             </p>
           </div>
           <button
@@ -153,7 +153,7 @@ export const ComposeNotificationDrawer: React.FC<ComposeNotificationDrawerProps>
                 maxLength={1000}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Nhập nội dung đầy đủ (plain text). Ứng dụng người học sẽ hiển thị nguyên văn…"
+                placeholder="Nhập nội dung văn bản thuần, hiển thị nguyên văn trên ứng dụng..."
                 className="w-full p-2.5 rounded-md border border-border bg-surface text-xs text-text focus:outline-none focus:border-border-strong focus:ring-1 focus:ring-info leading-relaxed"
                 disabled={busy}
                 required
@@ -172,15 +172,15 @@ export const ComposeNotificationDrawer: React.FC<ComposeNotificationDrawerProps>
                 className="w-full h-9 px-2.5 rounded-md border border-border bg-surface text-xs text-text focus:outline-none focus:border-border-strong focus:ring-1 focus:ring-info"
                 disabled={busy}
               >
-                <option value="">Không điều hướng (Mở rộng đọc tại chỗ trong hộp thư)</option>
+                <option value="">Không điều hướng (đọc ngay trong hộp thư)</option>
                 {routes.map((r) => (
                   <option key={r.route} value={r.route}>
-                    {r.route} — {r.label}
+                    {r.route} ({r.label})
                   </option>
                 ))}
               </select>
               <p className="text-[11px] text-text-light mt-1">
-                Chỉ những route trong whitelist được backend chấp thuận để đảm bảo an toàn trải nghiệm.
+                Chỉ hỗ trợ các màn hình hợp lệ trong ứng dụng.
               </p>
             </div>
 
@@ -209,7 +209,7 @@ export const ComposeNotificationDrawer: React.FC<ComposeNotificationDrawerProps>
                 required
               />
               <p className="text-[11px] text-text-light mt-1">
-                Định danh duy nhất một lần gửi (3–100 ký tự a-z, 0-9, gạch ngang). Ngăn chặn gửi lặp khi bấm đúp.
+                Mã duy nhất cho mỗi lần gửi (3-100 ký tự a-z, 0-9, dấu gạch ngang) để tránh gửi trùng.
               </p>
             </div>
 
@@ -217,8 +217,8 @@ export const ComposeNotificationDrawer: React.FC<ComposeNotificationDrawerProps>
             <div className="p-3 rounded-lg bg-surface-subtle border border-border text-xs text-text-muted flex items-start gap-2.5">
               <Info size={16} className="text-info shrink-0 mt-0.5" />
               <div className="leading-relaxed">
-                Thông báo sẽ được gửi tức thì vào hộp thư in-app của{' '}
-                <strong className="text-text font-semibold">{activatedCount} người học kích hoạt</strong>. Bản ghi kiểm toán sẽ lưu vào Nhật ký hoạt động.
+                Thông báo sẽ gửi ngay tới hộp thư của{' '}
+                <strong className="text-text font-semibold">{activatedCount} người học đã kích hoạt</strong> và lưu vào Nhật ký hoạt động.
               </div>
             </div>
 
@@ -269,7 +269,7 @@ export const ComposeNotificationDrawer: React.FC<ComposeNotificationDrawerProps>
                       </h4>
                     </div>
                     <p className="text-[11px] text-neutral-600 line-clamp-2 mt-1 leading-normal">
-                      {content.trim() || 'Nội dung thông báo sẽ xuất hiện tại đây khi bạn nhập vào biểu mẫu bên trái…'}
+                      {content.trim() || 'Nội dung thông báo sẽ hiển thị tại đây...'}
                     </p>
                     <div className="flex items-center justify-between mt-2 pt-1 border-t border-neutral-50 text-[10px] text-neutral-400">
                       {route ? (

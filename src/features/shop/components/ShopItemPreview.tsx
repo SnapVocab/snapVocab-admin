@@ -120,8 +120,6 @@ export const ShopMobileSimulator: React.FC<ShopItemPreviewProps> = ({
           </div>
         </div>
 
-        <p className="text-xs leading-relaxed text-text-muted">Thử vật phẩm trong giao diện người học.</p>
-
         {/* View Switcher: Shop / Inventory / Profile */}
         <div className="flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-1 bg-surface-subtle p-0.5 rounded-lg border border-border text-xs max-w-full flex-wrap">
@@ -223,7 +221,6 @@ export const ShopMobileSimulator: React.FC<ShopItemPreviewProps> = ({
               }}
             >
               <div className="flex items-center gap-1.5">
-                <span className="text-sm">🦊</span>
                 <span className="font-black text-xs tracking-tight" style={{ color: INK.text }}>
                   {screenTitle}
                 </span>
@@ -478,7 +475,7 @@ export const ShopMobileSimulator: React.FC<ShopItemPreviewProps> = ({
       <div className="flex items-center justify-between text-[10px] text-text-muted"><span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Xem trước trực tiếp</span><button type="button" onClick={() => { setSelectedTab(null); setFlipped(false); }} className="flex items-center gap-1 rounded px-1.5 py-1 hover:bg-surface-subtle"><RotateCcw size={11} />Đặt lại</button></div>
       {/* design.md §6: the sample context around the item says it is sample. */}
       <p className="w-full border-t border-border/70 pt-2 text-center text-xs text-text-muted">
-        Cập nhật theo nội dung đang nhập. Người học, ví Coin và streak trong khung là số mẫu.
+        Thông tin người học, ví Coin và streak trong khung là dữ liệu mẫu.
       </p>
     </div>
   );

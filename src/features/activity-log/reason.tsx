@@ -83,7 +83,7 @@ function ReasonDialog({ ask, onDone }: { ask: Ask; onDone: () => void }) {
       busy={busy} busyLabel="Đang lưu…" confirmDisabled={touched && Boolean(invalid)} disableBackdropDismiss
       onClose={cancel} onConfirm={() => void confirm()}
       description={ask.guardrail ?? 'Thay đổi này vượt mức gợi ý nên cần lý do.'}>
-      <p className="text-text-muted">Mức gợi ý không chặn lưu. Ghi lại vì sao bạn vẫn chọn giá trị này để người sau hiểu.</p>
+      <p className="text-text-muted">Mức gợi ý không chặn lưu. Nhập lý do để lưu cùng thay đổi.</p>
       <ReasonField value={reason} onChange={setReason} touched={touched} onBlur={() => setTouched(true)}
         placeholder="VD: Vật phẩm giới hạn mùa xuân, định giá cao hơn các khung đang bán." />
       {error && <p role="alert" className="text-danger-dark">{error}</p>}

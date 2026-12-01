@@ -44,7 +44,7 @@ export const UiKitPage: React.FC = () => {
       <div>
         <h1 className="text-xl font-extrabold text-text">UI Kit</h1>
         <p className="text-[13px] text-text-muted">
-          src/components/ui · Trang nội bộ, chỉ có ở bản dev. Mỗi khu vực chỉ một nút primary.
+          Thư viện component dùng trong bản dev. Mỗi khu vực chỉ có một nút chính.
         </p>
       </div>
 
@@ -108,7 +108,7 @@ export const UiKitPage: React.FC = () => {
         </div>
       </Section>
 
-      <Section title="ConfirmModal · hộp thoại xác nhận" note="Thay thế hoàn toàn window.confirm/alert. Focus mặc định vào nút Hủy, hỗ trợ Esc và khóa cuộn nền.">
+      <Section title="ConfirmModal · hộp thoại xác nhận" note="Focus mặc định vào nút Hủy, hỗ trợ phím Esc và khóa cuộn nền.">
         <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="secondary" onClick={() => setModalTone('warning')}>
             Mở modal Cảnh báo (Warning)
@@ -140,12 +140,12 @@ export const UiKitPage: React.FC = () => {
           }
           description={
             modalTone === 'warning'
-              ? 'Trang hiện tại có thay đổi chưa lưu hoặc thao tác đang xử lý. Rời trang sẽ mất nội dung đang nhập.'
+              ? 'Bạn có thay đổi chưa lưu. Rời đi sẽ mất nội dung đang nhập.'
               : modalTone === 'danger'
-              ? 'Hành động này không thể hoàn tác. Dữ liệu liên quan sẽ bị xóa hoàn toàn khỏi cơ sở dữ liệu.'
+              ? 'Thao tác này không thể hoàn tác. Dữ liệu liên quan sẽ bị xóa vĩnh viễn.'
               : modalTone === 'info'
-              ? 'Hệ thống sẽ đồng bộ dữ liệu người học theo chu kỳ định kỳ tiếp theo vào lúc 00:00 (UTC+7).'
-              : 'Mọi thiết lập sẽ được ghi vào sổ kiểm toán hệ thống (Audit Log) ngay lập tức.'
+              ? 'Hệ thống sẽ đồng bộ dữ liệu người học lúc 00:00 (UTC+7).'
+              : 'Thay đổi sẽ được ghi vào Nhật ký hoạt động.'
           }
           confirmLabel={
             modalTone === 'warning'
@@ -160,7 +160,7 @@ export const UiKitPage: React.FC = () => {
         >
           {modalTone === 'warning' && (
             <div className="rounded-xl border border-warning/30 bg-warning-light/70 p-3 text-xs text-warning-dark leading-relaxed">
-              <span className="font-semibold">Mẹo:</span> Bạn có thể bấm "Lưu bản nháp" trước khi rời đi để giữ lại dữ liệu.
+              Bấm "Lưu bản nháp" nếu muốn giữ lại nội dung đang nhập.
             </div>
           )}
         </ConfirmModal>

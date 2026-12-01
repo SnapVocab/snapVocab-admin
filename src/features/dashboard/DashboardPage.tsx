@@ -48,7 +48,7 @@ export function DashboardPage() {
       {overviewUsesFixtures && (
         <SampleDataNotice>
           Số liệu scan, nhịp học, Coin, tỉ lệ hoàn thành nhiệm vụ và lượt mua đang chờ <code className="font-mono">GET /api/admin/overview</code>.
-          Quy tắc và trạng thái của Cửa hàng, Nhiệm vụ, collection và “Thay đổi gần đây” là dữ liệu thật.
+          Quy tắc và trạng thái của Cửa hàng, Nhiệm vụ, collection và "Thay đổi gần đây" là dữ liệu thật.
         </SampleDataNotice>
       )}
 

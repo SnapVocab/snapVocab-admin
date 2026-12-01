@@ -102,13 +102,13 @@ test('DT2 deep link opens the editor with checks and data counts on the preview 
   act(() => navigate('/templates/2'));
   await render(React.createElement(Routed));
   const heading = () => [...document.querySelectorAll('h1')].find((h) => !h.closest('[hidden]'))?.textContent ?? '';
-  await waitFor(() => heading().includes('Luyện Nghe') && text().includes('Trên “People Things and Ideas”, 3 mục'), 'editor');
+  await waitFor(() => heading().includes('Luyện Nghe') && text().includes('Trên "People Things and Ideas", 3 mục'), 'editor');
   assert.match(text(), /Quiz Trắc nghiệm phản xạ.*Quiz Ghép đôi từ vựng.*Quiz Điền từ vào chỗ trống/);
   assert.match(text(), /Nghe phát âm.*lộ luôn đáp án/);
   assert.match(text(), /Định nghĩa tiếng Anh: 3 mục có dữ liệu nằm ngoài meaning\.meaning/);
   assert.equal(button('Lưu thay đổi').disabled, true, 'writes are real now; nothing to save before an edit');
   assert.ok(calls.every((c) => c.method === 'GET'), 'opening the editor writes nothing');
-  assert.match(text(), /Ứng dụng đang vẽ thẻ học bằng “Thẻ Chuẩn \(Chữ -> Nghĩa\)”/);
+  assert.match(text(), /Ứng dụng đang vẽ thẻ học bằng "Thẻ Chuẩn \(Chữ -> Nghĩa\)"/);
 });
 
 function editor(id: number, onSaved: (m: string) => void) {
@@ -145,7 +145,7 @@ test('DT3 editing sends the proposed PUT with the whole renumbered element list;
   calls = [];
   await click(button('Xóa Từ vựng'));
   await click(button('Lưu thay đổi'));
-  assert.match(text(), /Trắc nghiệm phản xạ: Chưa trường nào mang vai trò “Từ vựng chính”/);
+  assert.match(text(), /Trắc nghiệm phản xạ: Chưa trường nào mang vai trò "Từ vựng chính"/);
   assert.ok(!calls.some((c) => c.method === 'PUT'), 'blocked before the request');
 });
 
@@ -155,7 +155,7 @@ test('DT4 Đặt làm mặc định states who it reaches, warns about the leak,
   await render(editor(2, (m) => { saved = m; }));
   await click(button('Đặt làm mặc định'));
   const dialog = document.querySelector('[role="dialog"]')!;
-  assert.match(dialog.textContent!, /mọi thẻ học của schema Tiếng Anh Tiêu Chuẩn bằng mẫu này: 3 chủ đề hệ thống.*“Thẻ Chuẩn \(Chữ -> Nghĩa\)” thôi là mặc định.*Quiz không đổi.*lộ luôn đáp án/);
+  assert.match(dialog.textContent!, /mọi thẻ học của schema Tiếng Anh Tiêu Chuẩn bằng mẫu này: 3 chủ đề hệ thống.*"Thẻ Chuẩn \(Chữ -> Nghĩa\)" thôi là mặc định.*Quiz không đổi.*lộ luôn đáp án/);
   await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Đặt làm mặc định')!);
   await waitFor(() => saved, 'default set');
   assert.deepEqual(calls.find((c) => c.method === 'POST')!.body, { version: null });

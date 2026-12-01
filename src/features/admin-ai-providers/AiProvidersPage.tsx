@@ -365,7 +365,7 @@ export function AiProvidersPage() {
 
       <PageHeader
         title="AI Providers"
-        description="Cấu hình chuỗi fallback LLM cho AI Context Story (tối đa 20 từ/truyện). Khi provider ưu tiên #1 lỗi hoặc hết quota, hệ thống tự động chuyển sang #2."
+        description="Cấu hình thứ tự dự phòng LLM cho AI Context Story. Nếu provider ưu tiên lỗi hoặc hết hạn mức, hệ thống chuyển sang provider tiếp theo."
         actions={
           <>
             {updatedAt && (
@@ -460,12 +460,12 @@ export function AiProvidersPage() {
       ) : visibleProviders.length === 0 ? (
         <div className="rounded-lg border border-border bg-surface px-6 py-12 text-center">
           <p className="text-sm font-semibold text-text">
-            {providers.length === 0 ? 'Chưa có AI Provider nào trong hệ thống' : 'Không tìm thấy provider phù hợp'}
+            {providers.length === 0 ? 'Chưa có AI provider nào' : 'Không tìm thấy provider phù hợp'}
           </p>
           <p className="mt-1 text-body text-text-muted">
             {providers.length === 0
-              ? 'Thêm Groq, DeepSeek, Google Gemini hoặc OpenAI-compatible để kích hoạt tính năng AI Context Story.'
-              : 'Thử xóa bộ lọc hoặc từ khóa tìm kiếm.'}
+              ? 'Thêm một provider (Groq, DeepSeek, Gemini hoặc OpenAI-compatible) để dùng AI Context Story.'
+              : 'Không có provider khớp bộ lọc hiện tại.'}
           </p>
           {providers.length === 0 && (
             <div className="mt-4">
@@ -594,7 +594,7 @@ export function AiProvidersPage() {
           subtitle={
             editing
               ? `ID #${editing.id} · ${editing.providerType}`
-              : 'Chọn preset nhanh hoặc cấu hình endpoint OpenAI-compatible / Gemini.'
+              : 'Chọn cấu hình mẫu hoặc nhập endpoint thủ công.'
           }
           onClose={() => setEditorOpen(false)}
           busy={saving}
@@ -627,7 +627,7 @@ export function AiProvidersPage() {
 
             {/* Presets */}
             <div className="space-y-2">
-              <SectionLabel>Chọn nhanh cấu hình mẫu</SectionLabel>
+              <SectionLabel>Cấu hình mẫu</SectionLabel>
               <div className="flex flex-wrap gap-1.5">
                 {PRESETS.map((preset) => {
                   const selected =
@@ -691,8 +691,8 @@ export function AiProvidersPage() {
                 label="API Key"
                 hint={
                   editing
-                    ? 'Để trống nếu muốn giữ nguyên API key đã mã hóa hiện tại.'
-                    : 'Key được mã hóa AES-GCM trước khi lưu vào cơ sở dữ liệu.'
+                    ? 'Để trống để giữ nguyên API key hiện tại.'
+                    : 'API key được mã hóa khi lưu.'
                 }
               >
                 <input
@@ -792,7 +792,7 @@ export function AiProvidersPage() {
                     className={cn(fieldControl, 'tabular-nums')}
                   />
                 </Field>
-                <Field label="Temperature" hint="0.0 – 2.0">
+                <Field label="Temperature" hint="0.0 - 2.0">
                   <input
                     type="number"
                     step="0.1"
@@ -803,7 +803,7 @@ export function AiProvidersPage() {
                     className={cn(fieldControl, 'tabular-nums')}
                   />
                 </Field>
-                <Field label="Max Tokens" hint="256 – 16384">
+                <Field label="Max Tokens" hint="256 - 16384">
                   <input
                     type="number"
                     min={256}

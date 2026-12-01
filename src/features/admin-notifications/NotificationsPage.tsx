@@ -73,7 +73,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
     try {
       const res = await createMutation.mutateAsync(payload);
       setIsComposeOpen(false);
-      showToast(`Đã phát hành thông báo tới ${res.recipientCount} người học thành công!`, false);
+      showToast(`Đã gửi thông báo tới ${res.recipientCount} người học.`, false);
       query.refetch();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Lỗi khi gửi thông báo';
@@ -124,7 +124,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
         }
       />
       <p className="text-xs text-text-muted -mt-2">
-        Soạn thông báo in-app gửi tới người học, theo dõi tỷ lệ tiếp nhận và thực hiện thu hồi an toàn khi cần thiết.
+        Gửi thông báo trong ứng dụng, theo dõi lượt đọc và thu hồi khi cần.
       </p>
 
       {/* Summary Strip */}
@@ -289,7 +289,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
                         </div>
                         {item.route && (
                           <span className="inline-block mt-1 font-mono text-[10px] text-info-dark bg-info-light px-1.5 py-0.2 rounded border border-info/30">
-                            → {item.route}
+                            {item.route}
                           </span>
                         )}
                       </td>

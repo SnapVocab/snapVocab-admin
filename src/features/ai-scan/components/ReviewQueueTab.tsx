@@ -63,7 +63,7 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
         <div className="p-3 border-b border-border bg-surface-subtle/50 space-y-2.5">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
-              <span>Danh Sách Hàng Đợi</span>
+              <span>Hàng đợi duyệt</span>
               <span className="px-1.5 py-0.2 rounded-full bg-snapy-light text-snapy font-mono text-[10px] font-bold">
                 {filteredItems.length}
               </span>
@@ -248,7 +248,7 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
           />
         ) : (
           <div className="h-full rounded-xl bg-surface border border-border flex items-center justify-center p-8 text-center text-text-muted">
-            Chọn một ảnh từ hàng đợi bên trái để bắt đầu đối soát
+            Chọn một ảnh trong danh sách để kiểm tra.
           </div>
         )}
       </div>

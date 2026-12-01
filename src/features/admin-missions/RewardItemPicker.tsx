@@ -39,11 +39,11 @@ export function RewardItemPicker({ value, savedCode, onChange, disabled, types, 
     <p className="text-xs font-semibold">Vật phẩm thưởng <span className="font-normal text-text-muted">· 1 đơn vị</span></p>
     {value && <div className="flex items-center justify-between gap-2 rounded-md bg-reward-light p-2 text-xs"><div><strong className="font-semibold">{chosen?.name ?? value}</strong><p className="font-mono text-2xs text-text-muted">{value}</p></div><Button size="sm" disabled={disabled} onClick={() => onChange(null)}>Bỏ chọn</Button></div>}
     {value && selected.isError && <ErrorBanner message="Chưa xác minh được vật phẩm đang chọn. Mã được giữ nguyên."><Button size="sm" onClick={() => void selected.refetch()}>Thử lại</Button></ErrorBanner>}
-    {value && selected.isSuccess && !chosen && <p role="alert" className="text-xs text-danger-dark">Không tìm thấy mã này trong Cửa hàng. Kiểm tra lại trước khi lưu; máy chủ sẽ xác nhận khi lưu.</p>}
+    {value && selected.isSuccess && !chosen && <p role="alert" className="text-xs text-danger-dark">Không tìm thấy mã vật phẩm này trong Cửa hàng.</p>}
     {chosen && chosen.status !== 'PUBLISHED' && <p role="alert" className="text-xs text-danger-dark">{value === savedCode
-      ? `Vật phẩm đã lưu đang ở trạng thái ${formatShopItemStatusLabel(chosen.status)}. Vẫn giữ được khi lưu các trường khác; ${savedHint ?? 'đổi Coin dự phòng, chọn lại vật phẩm hoặc bật nhiệm vụ thì cần vật phẩm đã phát hành.'}`
+      ? `Vật phẩm đã lưu đang ở trạng thái ${formatShopItemStatusLabel(chosen.status)}. Bạn vẫn lưu được các trường khác; ${savedHint ?? 'để đổi vật phẩm hoặc bật nhiệm vụ, cần chọn vật phẩm đã phát hành.'}`
       : 'Vật phẩm này chưa phát hành. Chọn một vật phẩm đã phát hành.'}</p>}
-    {unsold && chosen?.purchasable && <p role="alert" className="text-xs text-danger-dark">Vật phẩm này đang bán ở Cửa hàng. Chỉ chọn khung không bán; máy chủ sẽ từ chối khi lưu.</p>}
+    {unsold && chosen?.purchasable && <p role="alert" className="text-xs text-danger-dark">Vật phẩm này đang bán ở Cửa hàng. Chỉ chọn khung không bán.</p>}
     {types && types.length > 1 && <select aria-label="Loại vật phẩm" className={inputClass} value={type} disabled={disabled} onChange={e => { setType(e.target.value as ShopItemType); setPage(0); }}>{types.map(t => <option key={t} value={t}>{formatShopItemTypeLabel(t)}</option>)}</select>}
     <input aria-label="Tìm vật phẩm thưởng" className={inputClass} value={search} disabled={disabled} placeholder="Tìm tên hoặc mã vật phẩm…" onChange={e => setSearch(e.target.value)} />
     {result.isPending && <p role="status" className="text-xs text-text-muted">Đang tải vật phẩm…</p>}
@@ -52,6 +52,6 @@ export function RewardItemPicker({ value, savedCode, onChange, disabled, types, 
       {i.iconUrl && <img alt="" src={i.iconUrl} className="h-8 w-8 rounded-lg object-cover" />}<span className="min-w-0"><span className="block font-bold">{i.name}</span><span className="block text-text-muted">{i.code} · {formatShopItemTypeLabel(i.type)}</span></span>
     </button>)}{!shown.length && <p className="py-2 text-xs text-text-muted">Không có vật phẩm phù hợp.</p>}</div>
     <div className="flex items-center justify-between text-xs text-text-muted"><Button size="sm" disabled={disabled || page === 0 || result.isFetching} onClick={() => setPage(p => p - 1)}>Trước</Button><span>Trang {page + 1} / {Math.max(1, result.data.meta.pages)}</span><Button size="sm" disabled={disabled || page + 1 >= result.data.meta.pages || result.isFetching} onClick={() => setPage(p => p + 1)}>Sau</Button></div></>}
-    <p className="text-xs text-text-muted">{unsold ? 'Chỉ chọn khung đã phát hành và không bán ở Cửa hàng.' : 'Chỉ chọn được vật phẩm đã phát hành; vật phẩm không cần đang bán.'}</p>
+    <p className="text-xs text-text-muted">{unsold ? 'Chỉ chọn khung đã phát hành và không bán ở Cửa hàng.' : 'Chỉ chọn vật phẩm đã phát hành.'}</p>
   </div>;
 }

@@ -59,7 +59,7 @@ export const FlashcardPreview: React.FC<FlashcardPreviewProps> = ({ card }) => {
       {/* View Mode Switcher */}
       <div className="w-full flex items-center justify-between mb-3 px-1 text-xs text-text-muted">
         <span className="font-semibold tracking-wide uppercase text-[10px]">
-          {isFlipped ? 'Mặt sau (Định nghĩa & Ví dụ)' : 'Mặt trước (Từ vựng gợi nhớ)'}
+          {isFlipped ? 'Mặt sau' : 'Mặt trước'}
         </span>
         <button
           type="button"
@@ -166,7 +166,7 @@ export const FlashcardPreview: React.FC<FlashcardPreviewProps> = ({ card }) => {
                 onClick={(e) => e.stopPropagation()}
               >
                 <span className="text-text-muted font-medium">
-                  Tầng nghĩa <strong className="text-primary">{activeMeaningIdx + 1}</strong>/{card.meanings.length}
+                  Nghĩa <strong className="text-primary">{activeMeaningIdx + 1}</strong>/{card.meanings.length}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
@@ -225,7 +225,7 @@ export const FlashcardPreview: React.FC<FlashcardPreviewProps> = ({ card }) => {
                         "{ex.en}"
                       </p>
                       <p className="text-text-muted text-[11px]">
-                        👉 {ex.vi}
+                        {ex.vi}
                       </p>
                     </div>
                   ))}

@@ -92,8 +92,8 @@ export function modeProblem(c: ModeCheck): string {
   if (!c.problem) return '';
   const role = ROLE_LABEL[c.problem.role];
   return c.problem.kind === 'missing'
-    ? `Chưa trường nào mang vai trò “${role}”.`
-    : `“${role}” gán cho ${c.problem.count} thuộc tính, Quiz không biết lấy cái nào.`;
+    ? `Chưa trường nào mang vai trò "${role}".`
+    : `"${role}" đang gán cho ${c.problem.count} thuộc tính nên Quiz không xác định được trường cần lấy.`;
 }
 
 // ---- What the app draws (render checks) -------------------------------------------------------------------------------
@@ -119,16 +119,16 @@ export function renderIssues(elements: TemplateElementDTO[], schema: Pick<Schema
   const leaked = answer && frontFields.find((f) => f.attributeId === answer.attributeId && !drawsAudioButton(f) && f.dataType !== 'IMAGE');
   for (const f of [...frontFields, ...backFields]) {
     if (f.role === 'AUDIO' && !drawsAudioButton(f)) {
-      out.push(`“${f.label}” mang vai trò Âm thanh nhưng gắn vào ${attrPath(schema, f.attributeId)}, nên ứng dụng in chữ thay cho nút nghe${f === leaked ? ': mặt trước lộ luôn đáp án' : ''}.`);
+      out.push(`"${f.label}" mang vai trò Âm thanh nhưng gắn vào ${attrPath(schema, f.attributeId)}, nên ứng dụng in chữ thay cho nút nghe${f === leaked ? ': mặt trước lộ luôn đáp án' : ''}.`);
     }
   }
-  if (leaked && leaked.role !== 'AUDIO') out.push(`Mặt trước hiện “${leaked.label}”, cũng là đáp án ở mặt sau.`);
+  if (leaked && leaked.role !== 'AUDIO') out.push(`Mặt trước hiện "${leaked.label}", cũng là đáp án ở mặt sau.`);
 
   for (const s of [...front, ...back]) {
     const multi = s.fields.find((f) => f.groupMultiple);
     if (!multi) continue;
     for (const f of s.fields.filter((x) => !x.groupMultiple)) {
-      out.push(`“${f.label}” nằm trong phần lặp “${s.name || 'không tên'}”, nên lặp lại theo từng dòng ${findAttribute(schema, multi.attributeId).groupLabel ?? multi.groupName}.`);
+      out.push(`"${f.label}" nằm trong phần lặp "${s.name || 'không tên'}", nên lặp lại theo từng dòng ${findAttribute(schema, multi.attributeId).groupLabel ?? multi.groupName}.`);
     }
   }
   return out;
@@ -189,7 +189,7 @@ export function coverageNotes(cov: FieldCoverage[]): string[] {
   const notes: string[] = [];
   for (const c of cov) {
     if (!c.total) continue;
-    if (c.dash) notes.push(`${c.label}: ${fmt(c.dash)}/${fmt(c.total)} thẻ hiện “—” vì mục từ không có dữ liệu.`);
+    if (c.dash) notes.push(`${c.label}: ${fmt(c.dash)}/${fmt(c.total)} thẻ hiện "—" vì mục từ không có dữ liệu.`);
     if (c.hidden === c.total) notes.push(`${c.label}: không mục nào có dữ liệu, trường không hiện trên thẻ nào.`);
     else if (c.hidden) notes.push(`${c.label}: ẩn trên ${fmt(c.hidden)}/${fmt(c.total)} thẻ vì trống.`);
     if (c.misplaced) notes.push(`${c.label}: ${fmt(c.misplaced)} mục có dữ liệu nằm ngoài ${c.path}; ứng dụng vẫn hiện nhờ dò nhóm khác.`);

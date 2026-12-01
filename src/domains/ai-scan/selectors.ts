@@ -31,7 +31,7 @@ export function computeAIScanRibbonMetrics(
   return [
     {
       id: 'scans-today',
-      label: 'Lượt Scan Hôm Nay',
+      label: 'Lượt scan hôm nay',
       value: health.todayScansCount.toLocaleString('vi-VN'),
       subValue: `Hôm qua: ${health.yesterdayScansCount.toLocaleString('vi-VN')}`,
       changeText: `+${growth}% so với hôm qua`,
@@ -41,7 +41,7 @@ export function computeAIScanRibbonMetrics(
     },
     {
       id: 'latency-p95',
-      label: 'Độ Trễ TB & P95',
+      label: 'Độ trễ TB & P95',
       value: `${health.avgLatencyMs}ms`,
       subValue: `P95: ${(health.p95ProcessingTimeMs / 1000).toFixed(1)}s (Model GPU)`,
       changeText: health.avgLatencyMs < 500 ? 'Ổn định trong SLA' : 'Cần chú ý',
@@ -51,7 +51,7 @@ export function computeAIScanRibbonMetrics(
     },
     {
       id: 'accuracy-rate',
-      label: 'Tỷ Lệ Tin Cậy AI',
+      label: 'Tỉ lệ tin cậy AI',
       value: `${health.confidenceRate}%`,
       subValue: `${health.highConfidenceCount.toLocaleString('vi-VN')} lượt >= 90%`,
       changeText: 'Florence-2 zero-shot',
@@ -61,7 +61,7 @@ export function computeAIScanRibbonMetrics(
     },
     {
       id: 'gpu-cluster',
-      label: 'Cụm GPU Worker',
+      label: 'Cụm GPU worker',
       value: `${health.activeWorkers} / ${health.totalWorkers} Nodes`,
       subValue: 'NVIDIA T4 16GB VRAM',
       changeText: '1 Worker / 1 GPU SLA',
@@ -81,7 +81,7 @@ export function computeAIScanRibbonMetrics(
     },
     {
       id: 'pending-review',
-      label: 'Hàng Đợi Cần Duyệt',
+      label: 'Hàng đợi cần duyệt',
       value: `${pendingP1 + pendingP2} Ảnh`,
       subValue: `${pendingP1} P1 Báo lỗi · ${pendingP2} P2 Low-Conf`,
       changeText: pendingP1 > 0 ? `${pendingP1} sự cố khẩn cấp` : 'Không có sự cố P1',

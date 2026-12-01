@@ -166,10 +166,10 @@ export function TemplateEditor({ template, schema, quizTopics, topicsReady, syst
               {!editable && <Row label="Tên">{original.name}</Row>}
               <Row label="Mã">
                 <span className="font-mono text-xs">{original.code ?? '—'}</span>
-                <span className="ml-2 inline-flex items-center gap-1 text-xs text-text-muted"><Lock size={12} />Khóa: máy chủ khởi tạo và migrate mẫu hệ thống theo mã</span>
+                <span className="ml-2 inline-flex items-center gap-1 text-xs text-text-muted"><Lock size={12} />Cố định theo mã hệ thống</span>
               </Row>
               <Row label="Schema">{schema.name}<span className="ml-2 font-mono text-2xs text-text-light">{schema.code}</span></Row>
-              <Row label="Mặc định">{original.isDefault ? 'Có: ứng dụng vẽ mọi thẻ học của schema bằng mẫu này' : <span className="text-text-muted">Không{defaultTemplate ? `; mẫu mặc định là “${defaultTemplate.name}”` : ''}</span>}</Row>
+              <Row label="Mặc định">{original.isDefault ? 'Có: ứng dụng vẽ mọi thẻ học của schema bằng mẫu này' : <span className="text-text-muted">Không{defaultTemplate ? `; mẫu mặc định là "${defaultTemplate.name}"` : ''}</span>}</Row>
             </dl>
           </section>
 
@@ -198,7 +198,7 @@ export function TemplateEditor({ template, schema, quizTopics, topicsReady, syst
             <PreviewSource compact branches={preview.branches} topicId={preview.topic?.id ?? null} onTopic={preview.setTopic}
               items={preview.items} index={preview.index} onIndex={preview.setIndex} loading={preview.loading} />
             {!item && <p className="text-xs text-text-muted">{sameSchema ? 'Chủ đề chưa có mục từ' : 'Chủ đề dùng schema khác'}: thẻ in giá trị mẫu của ứng dụng.</p>}
-            {!original.isDefault && <p className="text-xs text-text-muted">Ứng dụng đang vẽ thẻ học bằng “{defaultTemplate?.name ?? 'mẫu mặc định'}”; mẫu này chỉ hiện khi được đặt làm mặc định.</p>}
+            {!original.isDefault && <p className="text-xs text-text-muted">Ứng dụng đang vẽ thẻ học bằng "{defaultTemplate?.name ?? 'mẫu mặc định'}"; mẫu này chỉ hiện khi được đặt làm mặc định.</p>}
           </div>
 
           <div className="space-y-2.5 rounded-lg border border-border bg-surface p-4 text-xs">
@@ -213,7 +213,7 @@ export function TemplateEditor({ template, schema, quizTopics, topicsReady, syst
             </ul>
             {issues.map((i) => <p key={i} className="flex gap-1.5 text-warning-dark"><AlertTriangle size={13} className="mt-0.5 shrink-0" />{i}</p>)}
             {items.length > 0 && <>
-              <p className="border-t border-border pt-2 font-medium text-text">Trên “{preview.topic?.name}”, {n(items.length)} mục</p>
+              <p className="border-t border-border pt-2 font-medium text-text">Trên "{preview.topic?.name}", {n(items.length)} mục</p>
               {notes.length ? notes.map((t) => <p key={t} className="text-text-muted">{t}</p>) : <p className="text-text-muted">Mọi trường hiện đủ dữ liệu.</p>}
             </>}
           </div>
@@ -251,7 +251,7 @@ export function TemplateEditor({ template, schema, quizTopics, topicsReady, syst
               <dt className="text-text-muted">Sửa gần nhất</dt><dd className="tabular-nums">{formatVnDateTime(original.updatedAt)}</dd>
               <dt className="text-text-muted">ID</dt><dd className="tabular-nums">{original.id}</dd>
             </dl>
-            <p className="border-t border-border pt-2 text-text-muted">Chưa có nhật ký ai sửa gì: cần audit log phía máy chủ.</p>
+            <p className="border-t border-border pt-2 text-text-muted">Chưa có nhật ký chỉnh sửa cho mẫu thẻ.</p>
           </div>
         </aside>
       </div>
@@ -262,9 +262,9 @@ export function TemplateEditor({ template, schema, quizTopics, topicsReady, syst
         </ConfirmModal>
       )}
       {confirm === 'default' && (
-        <ConfirmModal title={`Đặt “${original.name}” làm mẫu mặc định?`} tone="primary" confirmLabel="Đặt làm mặc định" busy={busy}
+        <ConfirmModal title={`Đặt "${original.name}" làm mẫu mặc định?`} tone="primary" confirmLabel="Đặt làm mặc định" busy={busy}
           onClose={() => setConfirm(null)} onConfirm={() => { setConfirm(null); void run(() => makeDefault(original), 'Đã đặt làm mẫu mặc định'); }}>
-          <p>Khi tải lại, ứng dụng vẽ mọi thẻ học của schema {schema.name} bằng mẫu này{topicsReady ? `: ${n(systemTopics)} chủ đề hệ thống và chủ đề người học dùng schema này` : ''}. {defaultTemplate ? `“${defaultTemplate.name}” thôi là mặc định.` : ''}</p>
+          <p>Khi tải lại, ứng dụng vẽ mọi thẻ học của schema {schema.name} bằng mẫu này{topicsReady ? `: ${n(systemTopics)} chủ đề hệ thống và chủ đề người học dùng schema này` : ''}. {defaultTemplate ? `"${defaultTemplate.name}" thôi là mặc định.` : ''}</p>
           <p className="text-text-muted">Quiz không đổi: mỗi chủ đề vẫn dùng mẫu nó đã chọn.</p>
           {(issues.length > 0 || quiz.some((q) => !q.ok)) && (
             <div className="rounded-md border border-warning/40 bg-warning-light p-2 text-xs text-warning-dark">
@@ -305,7 +305,7 @@ function Structure({ side, list, schema, coverage, total, sectionNames, topicNam
               <th scope="col" className="px-3 py-1.5 font-medium">Thuộc tính</th>
               <th scope="col" className="px-3 py-1.5 font-medium">Vai trò</th>
               <th scope="col" className="px-3 py-1.5 font-medium">Hiển thị</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-medium" title={topicName ? `Số thẻ hiện giá trị trên “${topicName}”` : undefined}>Có trên thẻ</th>
+              <th scope="col" className="px-3 py-1.5 text-right font-medium" title={topicName ? `Số thẻ hiện giá trị trên "${topicName}"` : undefined}>Có trên thẻ</th>
               {editable && <th scope="col" className="px-2 py-1.5"><span className="sr-only">Thao tác</span></th>}
             </tr>
           </thead>
@@ -364,7 +364,7 @@ function Structure({ side, list, schema, coverage, total, sectionNames, topicNam
 function SectionNote({ stored, shown }: { stored: string; shown?: string }) {
   if (shown === undefined) return <span className="block text-warning-dark">Phần không có trường nên ứng dụng bỏ qua.</span>;
   if (shown === stored) return null;
-  return <span className="block text-text-muted">Ứng dụng in tiêu đề “{shown || 'không tên'}”{stored ? ': tên này trùng tên mặc định nên ứng dụng lấy tên nhóm dữ liệu' : ''}.</span>;
+  return <span className="block text-text-muted">Ứng dụng in tiêu đề "{shown || 'không tên'}"{stored ? ': tên này trùng tên mặc định nên ứng dụng lấy tên nhóm dữ liệu' : ''}.</span>;
 }
 
 function label(e: DraftElement, schema: SchemaDTO): string {
@@ -400,7 +400,7 @@ function FieldCells({ f, schema, cov, total, indent, pick, error }: {
       <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
         {cov && total ? <>
           <span className={cov.shown === 0 ? 'text-text-light' : 'text-text'}>{n(cov.shown)}/{n(total)}</span>
-          {cov.dash > 0 && <span className="block text-warning-dark">“—” trên {n(cov.dash)}</span>}
+          {cov.dash > 0 && <span className="block text-warning-dark">"—" trên {n(cov.dash)}</span>}
           {cov.misplaced > 0 && <span className="block text-warning-dark" title={`Giá trị nằm ngoài ${cov.path}`}>lệch nhóm {n(cov.misplaced)}</span>}
         </> : <span className="text-text-light">—</span>}
       </td>
@@ -458,10 +458,10 @@ function Settings({ e, schema, error, onPatch }: { e: DraftElement; schema: Sche
         </fieldset>
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-text">
-        <label className="flex items-center gap-2"><input type="checkbox" className="accent-primary-solid" checked={f.hideIfEmpty} onChange={(ev) => set({ hideIfEmpty: ev.target.checked })} />Ẩn khi trống (không thì thẻ in “—”)</label>
+        <label className="flex items-center gap-2"><input type="checkbox" className="accent-primary-solid" checked={f.hideIfEmpty} onChange={(ev) => set({ hideIfEmpty: ev.target.checked })} />Ẩn khi trống (không thì thẻ in "—")</label>
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-primary-solid" checked={f.audioAction} onChange={(ev) => set({ audioAction: ev.target.checked })} />Nút phát âm cạnh giá trị</label>
       </div>
-      <p className="flex items-center gap-1.5 text-xs text-text-muted"><Lock size={12} />Thuộc tính {groupName}.{attribute?.name} ({attribute?.label}) khóa trên trường này; muốn đổi thì xóa trường rồi thêm trường mới.</p>
+      <p className="flex items-center gap-1.5 text-xs text-text-muted"><Lock size={12} />Thuộc tính {groupName}.{attribute?.name} ({attribute?.label}) cố định trên trường này; để đổi, hãy xóa và thêm trường mới.</p>
     </div>
   );
 }

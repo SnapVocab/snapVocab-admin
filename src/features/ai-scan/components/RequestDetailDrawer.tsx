@@ -87,7 +87,7 @@ export const RequestDetailDrawer: React.FC<RequestDetailDrawerProps> = ({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-xs font-bold text-text">Chi Tiết Scan Request</h3>
+                    <h3 className="text-xs font-bold text-text">Chi tiết lượt quét</h3>
                     <span className="font-mono text-[10px] font-bold text-text-muted">
                       {request.id}
                     </span>
@@ -118,7 +118,7 @@ export const RequestDetailDrawer: React.FC<RequestDetailDrawerProps> = ({
                     : 'border-transparent text-text-muted hover:text-text'
                 }`}
               >
-                Tổng Quan
+                Tổng quan
               </button>
               <button
                 type="button"
@@ -165,7 +165,7 @@ export const RequestDetailDrawer: React.FC<RequestDetailDrawerProps> = ({
 
                   <div className="flex-1 space-y-2">
                     <div>
-                      <div className="text-[10px] text-text-muted">Nhãn Dự Đoán</div>
+                      <div className="text-[10px] text-text-muted">Nhãn dự đoán</div>
                       <div className="text-base font-bold font-mono text-text">
                         {request.predictedLabel}
                       </div>
@@ -198,7 +198,7 @@ export const RequestDetailDrawer: React.FC<RequestDetailDrawerProps> = ({
                   <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs leading-relaxed space-y-1">
                     <div className="font-bold flex items-center gap-1.5 text-rose-900">
                       <AlertOctagon size={13} />
-                      <span>Thông Báo Lỗi ({request.status})</span>
+                      <span>Lỗi ({request.status})</span>
                     </div>
                     <p className="font-mono text-[11px] break-all">{request.errorReason}</p>
                   </div>
@@ -208,7 +208,7 @@ export const RequestDetailDrawer: React.FC<RequestDetailDrawerProps> = ({
                 <div className="p-3 rounded-xl bg-surface-subtle border border-border space-y-2 text-xs">
                   <div className="font-bold text-text flex items-center gap-1.5">
                     <User size={13} className="text-primary" />
-                    <span>Thông Tin Người Học (Learner)</span>
+                    <span>Thông tin người học</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
                     <div>
@@ -227,7 +227,7 @@ export const RequestDetailDrawer: React.FC<RequestDetailDrawerProps> = ({
                   <div className="p-3 rounded-lg bg-surface border border-border">
                     <div className="text-[10px] text-text-muted flex items-center gap-1">
                       <Clock size={11} />
-                      <span>Thời Gian Chờ &amp; Xử Lý</span>
+                      <span>Thời gian chờ và xử lý</span>
                     </div>
                     <div className="text-sm font-bold font-mono text-text mt-1">
                       {(request.processingTimeMs / 1000).toFixed(2)}s
@@ -290,7 +290,7 @@ export const RequestDetailDrawer: React.FC<RequestDetailDrawerProps> = ({
             {activeSubTab === 'error' && request.errorReason && (
               <div className="space-y-3">
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs space-y-2">
-                  <div className="font-bold text-rose-900">Chi Tiết Ngoại Lệ:</div>
+                  <div className="font-bold text-rose-900">Chi tiết lỗi:</div>
                   <div className="font-mono text-rose-800 break-all bg-white p-2 rounded border border-rose-200">
                     {request.errorReason}
                   </div>
@@ -299,9 +299,9 @@ export const RequestDetailDrawer: React.FC<RequestDetailDrawerProps> = ({
                 <div className="text-xs text-text-muted space-y-1">
                   <div className="font-semibold text-text">Khuyến nghị xử lý:</div>
                   <ul className="list-disc pl-4 space-y-1 text-[11px]">
-                    <li>Nếu là lỗi <strong>AI_TIMEOUT</strong>: Kiểm tra GPU load, cân nhắc bật Fast Mode.</li>
-                    <li>Nếu là lỗi <strong>QUOTA_EXCEEDED</strong>: Learner đã dùng hết 20 lượt scan/ngày; quota reset vào 00:00 UTC.</li>
-                    <li>Nếu là lỗi <strong>NO_OBJECT_DETECTED</strong>: Ảnh mờ hoặc không có vật thể rõ nét.</li>
+                    <li><code>AI_TIMEOUT</code>: kiểm tra tải GPU, cân nhắc bật Fast Mode.</li>
+                    <li><code>QUOTA_EXCEEDED</code>: đã hết 20 lượt quét trong ngày, hạn mức đặt lại lúc 00:00 UTC.</li>
+                    <li><code>NO_OBJECT_DETECTED</code>: ảnh mờ hoặc không có vật thể rõ nét.</li>
                   </ul>
                 </div>
               </div>
@@ -315,7 +315,7 @@ export const RequestDetailDrawer: React.FC<RequestDetailDrawerProps> = ({
               onClick={onClose}
               className="px-4 py-2 rounded-lg bg-surface border border-border text-xs font-semibold text-text hover:bg-surface-subtle transition-all"
             >
-              Đóng Drawer
+              Đóng
             </button>
           </div>
         </div>

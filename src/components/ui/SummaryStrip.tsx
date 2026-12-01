@@ -51,7 +51,7 @@ export const StatCell: React.FC<{ value: React.ReactNode; label: string; hint?: 
 export const Spark: React.FC<{ values: number[]; label: string; className?: string }> = ({ values, label, className }) => {
   const max = Math.max(...values, 1);
   return (
-    <div role="img" aria-label={`${label}: ${values.join(' → ')}`} className={cn('flex h-6 w-16 shrink-0 items-end gap-[2px]', className)}>
+    <div role="img" aria-label={`${label}: ${values.join(', ')}`} className={cn('flex h-6 w-16 shrink-0 items-end gap-[2px]', className)}>
       {values.map((v, i) => <span key={i} className={cn('flex-1 rounded-[1px]', i === values.length - 1 ? 'bg-text-muted' : 'bg-border-strong')} style={{ height: `${Math.max(8, (v / max) * 100)}%` }} />)}
     </div>
   );

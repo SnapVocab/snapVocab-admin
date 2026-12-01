@@ -234,7 +234,7 @@ export const ShopItemListPage: React.FC<ShopItemListPageProps> = ({ onCreateItem
 
       {data && data.meta.total > items.length && (
         <div className="rounded-lg border border-warning/40 bg-warning-light p-3 text-body text-warning-dark">
-          Đang hiển thị {items.length}/{data.meta.total} vật phẩm: danh mục đã vượt một trang, cần chuyển sang phân trang máy chủ.
+          Đang hiển thị {items.length}/{data.meta.total} vật phẩm (vượt giới hạn một trang).
         </div>
       )}
 
@@ -252,7 +252,7 @@ export const ShopItemListPage: React.FC<ShopItemListPageProps> = ({ onCreateItem
           <PackageX size={36} className="text-text-muted/60" />
           <p className="font-semibold text-sm text-text">Không tìm thấy vật phẩm nào</p>
           <p className="text-xs text-text-muted max-w-sm">
-            {isFiltered ? 'Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.' : 'Chưa có vật phẩm nào trong catalog. Hãy tạo vật phẩm đầu tiên.'}
+            {isFiltered ? 'Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.' : 'Chưa có vật phẩm nào.'}
           </p>
           {isFiltered ? (
             <Button size="sm" className="mt-2" onClick={clearFilters}>Xóa bộ lọc</Button>

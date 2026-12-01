@@ -69,11 +69,10 @@ export const MobileSimulator: React.FC<MobileSimulatorProps> = ({ card }) => {
             {/* App Header inside Simulator */}
             <div className="px-4 py-2 flex items-center justify-between border-b border-border/40 bg-surface/90 backdrop-blur-xs z-10">
               <div className="flex items-center gap-1.5">
-                <span className="text-base">🦊</span>
                 <span className="font-black text-xs text-text tracking-tight">SnapVocab</span>
               </div>
               <div className="flex items-center gap-1 bg-reward-light text-reward-hover px-2 py-0.5 rounded-full text-[10px] font-bold border border-reward/30">
-                <span>🔥 7 ngày streak</span>
+                <span>7 ngày streak</span>
               </div>
             </div>
 
@@ -97,7 +96,7 @@ export const MobileSimulator: React.FC<MobileSimulatorProps> = ({ card }) => {
       {/* Bottom Simulator Footnote */}
       <div className="w-full text-center text-xs text-text-muted pt-2 border-t border-border/80 flex items-center justify-center gap-1.5">
         <span className="w-2 h-2 rounded-full bg-primary inline-block animate-pulse" />
-        <span>Đồng bộ thời gian thực theo <strong className="font-mono text-primary font-bold">CardViewModel</strong></span>
+        <span>Xem trước trực tiếp theo dữ liệu đang sửa</span>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import type { CreateMission, MissionCategory, MissionContent, MissionForm, Missi
 
 export const categoryLabels: Record<MissionCategory, string> = { SCAN: 'Quét ảnh', VOCABULARY: 'Từ vựng', FLASHCARD: 'Flashcard', SRS: 'Ôn tập SRS', QUIZ: 'Quiz', PRONUNCIATION: 'Phát âm', RETENTION: 'Duy trì học', SHOP: 'Cửa hàng' };
 export const eligibilityLabels = { NONE: 'Không có điều kiện cấp', HAS_IDLE_XP_BOOSTER: 'Có booster XP chưa dùng', HAS_PURCHASABLE_ITEM: 'Có vật phẩm mua được', HAS_STUDY_CARDS_FOR_TARGET: 'Có đủ thẻ học hôm nay cho mục tiêu' };
-export const invariantHint = 'Chỉ kiểm tra điều kiện tối thiểu: catalog đủ cấp 5 nhiệm vụ mỗi ngày cho người học không có điều kiện cấp nào. Không bảo đảm mọi nhiệm vụ hợp với mọi người học.';
+export const invariantHint = 'Kiểm tra điều kiện tối thiểu: đủ 5 nhiệm vụ mỗi ngày cho người học không có điều kiện cấp.';
 export const presets = [
   { key: 'ADD_5_WORDS', label: 'Thêm từ mới', category: 'VOCABULARY', triggerEvent: 'TOPIC_ITEM_CREATED', eligibilityRule: 'NONE', targetValue: '5', minQuizAccuracyPercent: '', quizRequestedCount: '', unit: 'từ' },
   { key: 'QUIZ_SCORE_80', label: 'Quiz đạt độ chính xác', category: 'QUIZ', triggerEvent: 'QUIZ_COMPLETED', eligibilityRule: 'NONE', targetValue: '1', minQuizAccuracyPercent: '80', quizRequestedCount: '', unit: 'quiz' },
@@ -121,18 +121,18 @@ export function catalogSummary(items: MissionTemplate[]) {
   return { active: active.length, core, slotFive, inactive: !active.length, valid: core >= 4 && (slotFive >= 1 || core >= 5) };
 }
 export const eligibilityHints = {
-  NONE: 'Mọi người học đều có thể được giao nhiệm vụ này; điều đó không có nghĩa ai cũng hoàn thành được.',
+  NONE: 'Áp dụng cho tất cả người học.',
   HAS_IDLE_XP_BOOSTER: 'Chỉ được chọn cho người học đang có booster XP chưa dùng.',
   HAS_PURCHASABLE_ITEM: 'Chỉ được chọn cho người học có vật phẩm có thể mua.',
-  HAS_STUDY_CARDS_FOR_TARGET: 'Chỉ được chọn cho người học có số thẻ trong phiên học hôm nay (thẻ đến hạn và thẻ mới trong hạn mức, như tab Học hiển thị) không ít hơn mục tiêu của mẫu.',
+  HAS_STUDY_CARDS_FOR_TARGET: 'Chỉ giao khi người học có đủ số thẻ cần học hôm nay (thẻ mới và thẻ đến hạn) đạt mức mục tiêu.',
 };
 // Explains how far a (projected) catalog is from the invariant; backend remains the authority.
 export function poolShortage(items: MissionTemplate[]) {
   const s = catalogSummary(items);
   if (s.valid || s.inactive) return '';
   const core = 4 - s.core;
-  if (core <= 0) return 'Dự kiến thiếu 1 mẫu slot 5 không có điều kiện cấp đang bật (hoặc thêm 1 mẫu cốt lõi không có điều kiện cấp).';
-  return `Dự kiến thiếu ${core} mẫu cốt lõi không có điều kiện cấp đang bật${s.slotFive < 1 ? ', cộng 1 mẫu slot 5 hoặc 1 mẫu cốt lõi nữa' : ''}.`;
+  if (core <= 0) return 'Dự kiến thiếu 1 mẫu slot 5 không có điều kiện cấp đang bật (hoặc thêm 1 mẫu học chính không có điều kiện cấp).';
+  return `Dự kiến thiếu ${core} mẫu học chính không có điều kiện cấp đang bật${s.slotFive < 1 ? ', cộng 1 mẫu slot 5 hoặc 1 mẫu học chính nữa' : ''}.`;
 }
 export function emptyForm(): MissionForm {
   const p = presets[0];

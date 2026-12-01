@@ -47,7 +47,7 @@ export function DictionaryPage({ rest }: { rest: string[] }) {
     <div className="h-full min-w-0 space-y-4 overflow-y-auto bg-background p-4 text-text sm:p-6">
       {toastNode}
       <PageHeader title="Từ điển"
-        description="Từ điển gốc Anh–Việt. Cột “Nghĩa tiếng Việt” lấy bản dịch tiếng Việt, nếu không có thì lấy định nghĩa tiếng Việt." />
+        description="Từ điển gốc Anh - Việt." />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[240px] max-w-sm flex-1">
@@ -78,7 +78,7 @@ export function DictionaryPage({ rest }: { rest: string[] }) {
             <StripCell key={g} value={count(g)} label={WORD_GAP_LABEL[g]} dot={GAP_DOT[g]} active={gap === g} onClick={() => setGap(gap === g ? 'ALL' : g)} />
           ))}
           <StripNote push title="Tổng số từ trong từ điển bắt đầu bằng tiền tố này">
-            <span>Khớp “{prefix}”</span>
+            <span>Khớp "{prefix}"</span>
             <strong className="text-sm text-text tabular-nums">{words.data.meta.total.toLocaleString('vi-VN')} từ</strong>
           </StripNote>
         </SummaryStrip>
@@ -119,7 +119,7 @@ export function DictionaryPage({ rest }: { rest: string[] }) {
                       <td className="hidden px-3 py-2 text-text-muted lg:table-cell">
                         {firstExample ? (
                           <div className="flex max-w-96 items-center gap-1.5" title={examples.join('\n')}>
-                            <span className="truncate italic text-text">“{firstExample}”</span>
+                            <span className="truncate italic text-text">"{firstExample}"</span>
                             {examples.length > 1 && <span className="shrink-0 rounded bg-surface-subtle px-1 font-mono text-2xs text-text-muted">+{examples.length - 1}</span>}
                           </div>
                         ) : '—'}
@@ -137,10 +137,10 @@ export function DictionaryPage({ rest }: { rest: string[] }) {
                 })}
           </tbody>
         </table>
-        {words.data && visible.length === 0 && <p className="p-10 text-center text-sm text-text-muted">{rows.length ? 'Không có từ phù hợp bộ lọc trong trang này.' : `Không có từ nào bắt đầu bằng “${prefix}”.`}</p>}
+        {words.data && visible.length === 0 && <p className="p-10 text-center text-sm text-text-muted">{rows.length ? 'Không có từ phù hợp bộ lọc trong trang này.' : `Không có từ nào bắt đầu bằng "${prefix}".`}</p>}
         {words.data && rows.length > 0 && (
           <div className="flex flex-col items-center justify-between gap-3 border-t border-border bg-surface-subtle px-4 py-3 text-xs text-text-muted sm:flex-row">
-            <span>Trang <strong className="text-text">{page + 1}</strong> / {words.data.meta.pages.toLocaleString('vi-VN')} · {PAGE_SIZE} từ/trang, xếp theo chữ cái</span>
+            <span>Trang <strong className="text-text">{page + 1}</strong> / {words.data.meta.pages.toLocaleString('vi-VN')} · {PAGE_SIZE} từ mỗi trang</span>
             <div className="flex items-center gap-1.5">
               <Button size="sm" icon={<ChevronLeft />} disabled={page === 0} onClick={() => { setPage((p) => p - 1); setGap('ALL'); }}>Trước</Button>
               <Button size="sm" disabled={page + 1 >= words.data.meta.pages} onClick={() => { setPage((p) => p + 1); setGap('ALL'); }}>Sau <ChevronRight size={14} /></Button>
@@ -192,7 +192,7 @@ function DeletedWords({ query, q, page, onPage, onOpen }: {
             ))}
         </tbody>
       </table>
-      {data && data.data.length === 0 && <p className="p-10 text-center text-sm text-text-muted">{q ? `Không có từ đã xóa nào bắt đầu bằng “${q}”.` : 'Chưa có từ nào bị xóa mềm.'}</p>}
+      {data && data.data.length === 0 && <p className="p-10 text-center text-sm text-text-muted">{q ? `Không có từ đã xóa nào bắt đầu bằng "${q}".` : 'Chưa có từ nào bị xóa mềm.'}</p>}
       {data && data.meta.pages > 1 && (
         <div className="flex items-center justify-between gap-3 border-t border-border bg-surface-subtle px-4 py-3 text-xs text-text-muted">
           <span>Trang <strong className="text-text">{page + 1}</strong> / {data.meta.pages} · {data.meta.total} từ</span>

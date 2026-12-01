@@ -104,7 +104,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
           <p className="max-w-[400px] text-[32px] font-semibold leading-[1.15] tracking-tight text-[#1E2A44]">{HEADLINE}</p>
           <ScanVignette />
         </div>
-        <p className="text-xs text-text-muted">Một lượt quét trong ứng dụng SnapVocab.</p>
       </aside>
 
       <main className="flex min-h-screen flex-col px-6 py-8 sm:px-12">
@@ -168,7 +167,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             </Button>
           </form>
         </div>
-        {showMockScreens && <p className="text-xs text-text-light">Bản dev: các màn chạy dữ liệu mẫu có chữ “mẫu” trên thanh bên.</p>}
+        {showMockScreens && <p className="text-xs text-text-light">Bản dev: các mục dữ liệu mẫu có gắn nhãn "mẫu" trên thanh bên.</p>}
       </main>
     </div>
   );
