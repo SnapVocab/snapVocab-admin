@@ -119,13 +119,14 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
 
   // LiveOps impact: the daily set the catalog hands out, before and after this draft (same algorithm as the backend).
   const content = createPayload(form);
-  const before = list.data ? dailyOutlook(list.data) : null;
+  // Reward band and ceiling are the current app's (PD-DM-02, §3.5); the pool check still covers every client, as the backend does.
+  const before = list.data ? dailyOutlook(list.data, [CLIENTS.current]) : null;
   const projected = list.data && !formErrors.rewardCoin && !formErrors.rewardXp
     ? (original ? list.data.map(i => i.id === original.id ? { ...i, ...content, isActive: true } : i) : [...list.data, { ...content, id: Number.MAX_SAFE_INTEGER, isActive: true }])
     : null;
-  const afterView = projected ? dailyOutlook(projected) : null;
-  // The ceiling is the current app's (PD-DM-02); older apps keep the legacy set until they are gone.
-  const afterCurrentTop = projected ? dailyOutlook(projected, [CLIENTS.current]).coin?.[1] ?? 0 : 0;
+  const afterView = projected ? dailyOutlook(projected, [CLIENTS.current]) : null;
+  const afterCurrentTop = afterView?.coin?.[1] ?? 0;
+  const newlyInsufficient = !!projected && dailyOutlook(projected).insufficient && !dailyOutlook(list.data!).insufficient;
   const slotIndex = SLOTS.findIndex(s => s.categories.includes(form.category));
   const fallbackSlots = (afterView ?? before)?.slots.flatMap((s, i) => s.fallback ? [i + 1] : []) ?? [];
   const band = (o: { coin: [number, number] | null; xp: [number, number] | null } | null) => o?.coin && o.xp
@@ -168,6 +169,8 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
           </div>
           <p className="flex items-center gap-2 text-xs text-text-muted"><MissionTile category={form.category} size="sm" />Nhóm {categoryLabels[form.category]}{slotIndex >= 0 && ` · vào slot ${slotIndex + 1} (${SLOTS[slotIndex].label})`}</p>
           {form.triggerEvent === 'QUIZ_COMPLETED' && <div className="grid gap-3 sm:grid-cols-2"><Field label="Số câu của quiz" error={errors.quizRequestedCount}><select className={inputClass} value={form.quizRequestedCount} onChange={e => change('quizRequestedCount', e.target.value)}><option value="">Không lọc số câu</option>{[5, 10, 20].map(n => <option key={n} value={n}>{n} câu</option>)}</select></Field>{numericInput('minQuizAccuracyPercent', 'Độ chính xác tối thiểu (%)', 'Để trống nếu không lọc độ chính xác.', 1, 100)}</div>}
+          {form.triggerEvent === 'PRONUNCIATION_PRACTICED' && numericInput('minQuizAccuracyPercent', 'Độ chính xác tối thiểu (%)', 'Để trống nếu tính mọi lượt luyện phát âm.', 1, 100)}
+          {form.triggerEvent === 'PRONUNCIATION_PRACTICED' && <p className="rounded-md bg-info-light p-3 text-xs text-text-muted">Đếm số lượt luyện phát âm trong ngày; nếu đặt độ chính xác tối thiểu thì chỉ các lượt đạt ngưỡng trở lên mới được tính.</p>}
           {form.triggerEvent === 'QUIZ_COMPLETED' && <p className="rounded-md bg-info-light p-3 text-xs text-text-muted">Mẫu không có điều kiện cấp có thể được giao cho người học chưa đủ từ để làm quiz 5/10/20 câu.</p>}
           {form.triggerEvent === 'TOPIC_ITEM_CREATED' && <p className="rounded-md bg-info-light p-3 text-xs text-text-muted">Chỉ tính từ người học tự thêm vào chủ đề của mình (không tính sao chép hay nhập hàng loạt), có đủ từ và bản dịch để dùng cho quiz, và chưa từng được tính trước đây. Mỗi từ chỉ tăng một nhiệm vụ thêm từ, kể cả khi bộ hôm nay có nhiều nhiệm vụ loại này.</p>}
           {form.triggerEvent === 'BOOSTER_USED' && <p className="text-xs text-text-muted">Đếm lần kích hoạt booster thành công, không đếm lượt mua.</p>}
@@ -209,7 +212,7 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
               : <><span className="tabular-nums">{band(before)}</span>{afterView && band(afterView) !== band(before) && <> → <strong className="tabular-nums">{band(afterView)}</strong></>}<span className="block text-text-muted">{original?.isActive ? 'Sau khi lưu' : 'Nếu bật nhiệm vụ này'}{afterView && band(afterView) === band(before) ? ': không đổi' : ''}</span></>}</dd>
           </dl>
           {afterCurrentTop > MAX_COIN_PER_DAY && <p role="status" className="flex gap-1.5 rounded-md border border-warning/40 bg-warning-light px-2 py-1.5 text-warning-dark"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>Vượt {MAX_COIN_PER_DAY} Coin/ngày, mức kinh tế đã duyệt; Cửa hàng đang quy giá ra ngày theo mức này. Gợi ý để rà lại, không chặn lưu.</span></p>}
-          {afterView?.insufficient && !before?.insufficient && <p role="status" className="flex gap-1.5 rounded-md border border-danger/30 bg-danger-light px-2 py-1.5 text-danger-dark"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>Sau thay đổi, một số người học không đủ 5 nhiệm vụ. Backend sẽ từ chối khi bật hoặc lưu.</span></p>}
+          {newlyInsufficient && <p role="status" className="flex gap-1.5 rounded-md border border-danger/30 bg-danger-light px-2 py-1.5 text-danger-dark"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>Sau thay đổi, một số người học không đủ 5 nhiệm vụ. Backend sẽ từ chối khi bật hoặc lưu.</span></p>}
         </div>
         {original && <div className="space-y-2.5 rounded-lg border border-border bg-surface p-4 text-xs">
           <SectionLabel>Vòng đời</SectionLabel>

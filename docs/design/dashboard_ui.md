@@ -8,6 +8,8 @@
 > - Mã lỗi scan hiện bằng nhãn (`domains/scan/labels.ts`), mã gốc nằm trong tooltip. Nút cảnh báo "nhãn chưa có từ" là "Mở AI Scan", vì ánh xạ nhãn chưa xây.
 > Yêu cầu sản phẩm: F-ADM-10 (S), FR-13.06. Đánh giá: [admin_product_review_2026-10-19.md](../../../docs/reviews/admin_product_review_2026-10-19.md) §3.1, §6.
 
+> **Rev 3 · 2026-11-29 (PO chốt):** thứ tự trở về hướng C: **"Cần xử lý" → dải KPI → các khối chi tiết**; ngày không có việc thì "Cần xử lý" là một dòng, nói rõ số quy tắc chưa đủ dữ liệu. Ngưỡng đọc lấy từ API (§2, OQ-DASH-01 đóng). P1: mỗi số có một vị trí chính (học hôm nay/7 ngày và Coin phát/tiêu 7 ngày ở dải KPI; tiêu/phát ở Kinh tế Coin). P2: "Thay đổi gần đây" hiện 3 sự kiện mới nhất, phần còn lại mở rộng. Số liệu không tính tài khoản `is_internal` (PD-ANL-02); khi API chưa có cờ hoặc chưa ai được đánh dấu, đầu trang ghi "Số liệu đang bao gồm tài khoản nội bộ".
+
 ## 1. Mục tiêu
 
 Mỗi sáng người vận hành mở Dashboard để biết **cần làm gì**, không phải để ngắm KPI. Thứ tự trang theo đúng thứ tự trả lời:
@@ -15,7 +17,7 @@ Mỗi sáng người vận hành mở Dashboard để biết **cần làm gì**,
 | Tầng | Câu hỏi | Khối | Scope |
 | :--- | :--- | :--- | :--- |
 | 0 | Có quy tắc vận hành nào đang vỡ không? | **Cần xử lý** + danh sách "Quy tắc đã kiểm" | NOW (Cửa hàng, Nhiệm vụ) · MOCK (Scan, hiệu quả nhiệm vụ) |
-| 1 | Toàn cảnh hôm nay? | Dải KPI chữ + sparkline: học hôm nay, học 7 ngày, scan hôm nay, Coin phát/tiêu 7 ngày, số collection hệ thống | MOCK · NOW (collection) |
+| 1 | Toàn cảnh hôm nay? | Dải KPI chữ + sparkline: học hôm nay, học 7 ngày, scan hôm nay, Coin phát/tiêu 7 ngày. Xu hướng so với 7 ngày trước theo quy tắc §2 | NOW |
 | 2 | Scan có chạy đúng không? | **Vận hành scan** (lượt, thành công, p50/p95, hàng đợi đầy, hết quota, 14 ngày, mã lỗi 7 ngày, cấu hình) · **Nhãn chưa có từ** | MOCK |
 | 3 | Người học có học không? Nhiệm vụ nào bị bỏ qua? | **Nhịp học** (có mẫu số) · **Nhiệm vụ hằng ngày** (catalog thật + tỉ lệ hoàn thành mẫu) | MOCK · NOW |
 | 4 | Kinh tế có cân không? | **Kinh tế Coin** (vào/ra 14 ngày, tiêu/phát, số dư TB) · **Cửa hàng** (trạng thái bán thật + bán chạy / chưa ai mua mẫu) | MOCK · NOW |
@@ -34,16 +36,18 @@ Hàm thuần `runChecks` (`src/domains/admin-overview/mappers.ts`). Mỗi quy t�
 | `mission-budget` | Thưởng tối đa/người/ngày ≤ 85 Coin | Missions (NOW) | Cảnh báo | `/missions` |
 | `shop-ending` | Không có vật phẩm đang bán hết hạn trong 7 ngày | Shop (NOW) | < 2 ngày = Cảnh báo, còn lại Lưu ý | `/shop/:id` |
 | `shop-price` | Giá đang bán nằm trong dải cùng loại (×1,5; ≥ 3 mẫu) | Shop (NOW) | Cảnh báo | `/shop/:id` |
-| `shop-stale-draft` | Không có bản nháp bỏ dở > 14 ngày | Shop (NOW) | Lưu ý | `/shop/:id` |
+| `shop-stale-draft` | Không có bản nháp quá 14 ngày kể từ lần sửa cuối | Shop (NOW) | Lưu ý | `/shop/:id` |
 | `scan-errors` | Tỉ lệ scan lỗi hôm nay ≤ 5% | Overview (MOCK) | > 15% = Nghiêm trọng | `/ai-scan` |
 | `scan-p95` | p95 xử lý scan ≤ 10 giây | Overview (MOCK) | Cảnh báo | `/ai-scan` |
 | `scan-queue` | Không có AI_QUEUE_FULL hôm nay | Overview (MOCK) | Cảnh báo | `/ai-scan` |
 | `scan-unmapped` | Nhãn gặp ≥ 10 lượt/7 ngày đều có từ | Overview (MOCK) | Lưu ý | `/ai-scan` |
-| `mission-completion` | Nhiệm vụ giao ≥ 20 lần có tỉ lệ hoàn thành ≥ 25% (7 ngày) | Overview (MOCK) + Missions | Lưu ý | `/missions/:id` |
+| `mission-completion` | Không mẫu nhiệm vụ nào có tỉ lệ hoàn thành chắc chắn dưới 25% (7 ngày). 0 lượt giao = Chưa có dữ liệu; 1–19 = Chưa kết luận; từ 20, Wilson 95%: cận trên < 25% = Vi phạm, cận dưới ≥ 25% = Đạt, còn lại Chưa kết luận | Overview + Missions | Lưu ý | `/missions/:id` |
 
 - Sắp xếp: Nghiêm trọng → Cảnh báo → Lưu ý; cùng mức thì NOW trước MOCK.
 - Có một đối tượng thì mở thẳng đối tượng đó, nhiều đối tượng thì mở danh sách.
-- Ngưỡng là **gợi ý UI** (P7), hằng số `THRESHOLDS`. PO chốt ngưỡng thật rồi chuyển vào API (OQ-DASH-01).
+- Ngưỡng Cửa hàng và Nhiệm vụ do PO duyệt 2026-11-29, đọc từ `overview.thresholds` (`thresholdsOf`; bản sao `DEFAULT_THRESHOLDS` khi chưa tải). Ngưỡng scan **chưa duyệt** (hoãn tới đợt scan/AI), vẫn là hằng `THRESHOLDS` và mọi kết luận scan ghi "ngưỡng gợi ý".
+- Xu hướng của chỉ số đếm: so với kỳ trước cùng độ dài, đánh dấu từ ±15%; kỳ trước dưới 20 đơn vị thì hiện hai số đếm; kỳ trước 0 mà kỳ này có thì "Mới phát sinh" (`trendOf`).
+- Tiêu / phát: dải tham chiếu 50–90%, gồm cả hai đầu; ngoài dải ghi "Tiêu dưới dải"/"Tiêu trên dải", không kết luận dư hay thiếu Coin; phát 0 Coin thì không có tỉ lệ.
 
 ## 3. Contract đề xuất
 
@@ -57,7 +61,7 @@ Chạy dữ liệu mẫu sau cờ `VITE_ADMIN_OVERVIEW_FIXTURES` (mặc định 
 
 | ID | Câu hỏi |
 | :--- | :--- |
-| OQ-DASH-01 | Chốt ngưỡng §2 (5% lỗi, p95 10 giây, 10 lượt nhãn, 25% hoàn thành, 7/14 ngày) |
+| OQ-DASH-01 | **Đóng 2026-11-29** (§2); ngưỡng scan hoãn tới đợt scan/AI |
 | OQ-DASH-02 | "Thay đổi gần đây" chỉ có mốc thời gian; ai sửa gì cần `admin_audit_logs` (PD-ADS-10) |
 
 ## 5. Truy vết

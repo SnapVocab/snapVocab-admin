@@ -9,22 +9,53 @@
  * except `retention`, which is fixed (8 sign-up weeks, all-time streaks) and ignores `days`.
  */
 import type { ScanErrorCode } from '../admin-learners/types';
+import type { StatsThresholds } from '../admin-overview/types';
 
 export type AnalyticsDays = 7 | 30 | 90;
 
 export interface AdminAnalytics {
   generatedAt: string;
   days: AnalyticsDays;
+  /** Non-admin accounts left out for users.is_internal (PD-ANL-02). Absent on an older backend: they are still counted. */
+  internalExcluded?: number;
+  /** Absent on an older backend: the client falls back to DEFAULT_THRESHOLDS, the same values. */
+  thresholds?: StatsThresholds;
   learning: {
     /**
      * fsrs_records.state of every reviewed card (any collection), now; `new` also counts own saved words never reviewed.
      * mastered = REVIEW with stability ≥ 21 (ProgressService.MASTERED_STABILITY). dueToday = due ≤ now, as the app's dueCount.
      */
     cards: { new: number; learning: number; relearning: number; review: number; mastered: number; suspended: number; dueToday: number };
-    daily: { date: string; reviews: number; newWords: number; quizAnswers: number; quizCorrect: number }[];
+    /**
+     * learners = learners with a learning event that day (the Dashboard's active learner); rated / recalled = that day's
+     * later reviews with a rating / rated other than AGAIN (see `ratings`).
+     */
+    daily: { date: string; reviews: number; newWords: number; quizAnswers: number; quizCorrect: number; learners: number; rated: number; recalled: number }[];
+    /** Learners with ≥ 1 learning event in the window. */
+    learners: number;
+    /**
+     * SRS ratings in the window, from learning_events.metadata (written since 2026-10-31). The four ratings count a card's
+     * second and later reviews; its first rating is learning, not recall (firstReviews). unrated = reviews without a rating.
+     */
+    ratings: { again: number; hard: number; good: number; easy: number; firstReviews: number; unrated: number };
+    /**
+     * PD-ANL-03: recall per learner, then averaged. learners = learners behind the four counts above; mean/low/high = mean of
+     * each learner's rate and its 95% bootstrap interval over learners, null with no learner. Absent on an older backend.
+     */
+    recallByLearner?: { learners: number; mean: number | null; low: number | null; high: number | null };
+    /** Learners behind the window's quiz answers. Absent on an older backend. */
+    quizLearners?: number;
+    /**
+     * Quizzes started in the window (created_at), by outcome. expired = EXPIRED + IN_PROGRESS older than the 24 h session TTL
+     * (a quiz only turns EXPIRED when its owner comes back); inProgress = still within it.
+     */
+    quizSessions: { completed: number; cancelled: number; expired: number; inProgress: number };
     /** quiz_questions.outcome (CORRECT / INCORRECT) per system child topic. */
     topics: { collectionId: number; rootId: number; rootName: string; topicId: number; name: string; answers: number; correct: number; learners: number }[];
-    /** Words with the most INCORRECT answers in the window; lapses = sum of fsrs_records.lapses now (all-time, not windowed). */
+    /**
+     * Words with ≥ 1 INCORRECT answer, ranked by the Wilson 95% lower bound of wrong / answers (wrongRateLow), so a high rate on
+     * few answers does not outrank it on many. lapses = sum of fsrs_records.lapses now (all-time, not windowed).
+     */
     hardWords: { word: string; collectionId: number; rootId: number; topicId: number; topicName: string; answers: number; wrong: number; lapses: number; learners: number }[];
   };
   retention: {
@@ -34,13 +65,23 @@ export interface AdminAnalytics {
     cohorts: { weekStart: string; size: number; active: number[] }[];
     /** longestReached[d - 1] = learners whose longest_streak_days ≥ d, d = 1…30. */
     longestReached: number[];
+    /**
+     * Same shape over the chains alive today, as the app shows them: covered (studied or frozen) through yesterday, or a
+     * chain of 2+ days with a Streak Freeze unit for every missed day. Absent on a backend older than B3.
+     */
+    currentReached?: number[];
+    /** streak_freeze_days of the last 30 days (fixed, like the rest of retention). A unit is written when its learner comes back. */
+    freeze30d?: { days: number; learners: number };
     /** Segments by rule (analytics_ui.md §2.2), counted now. */
     segments: { id: SegmentId; count: number }[];
   };
   economy: {
+    /** coinIn = MISSION_REWARD + BADGE_REWARD, coinOut = SHOP_PURCHASE. */
     daily: { date: string; coinIn: number; coinOut: number }[];
     /** MISSION_REWARD per mission template code, item fallback Coin included. */
     inByMission: { code: string; coin: number }[];
+    /** BADGE_REWARD total (PD-BDG-14). Absent on a backend older than F1. */
+    inBadges?: number;
     /** ADMIN_ADJUSTMENT total. No API writes it yet (OQ-ADS-07, FUTURE), so it stays 0. */
     adjustments: number;
     /** SHOP_PURCHASE per item code in this window and the previous one of the same length. Items not listed sold nothing. */
@@ -67,6 +108,11 @@ export interface AdminAnalytics {
     quotaHitLearners: number;
     unmappedLabels: { label: string; scans: number; learners: number; lastSeen: string }[];
   };
+  /**
+   * The same KPI totals over the previous window of `days` days, for ▲/▼: learners = Q-ACT7, reviews/newWords/quizAnswers as
+   * `learning.daily`, coinIn/coinOut as `economy.daily`, scans = funnel.submitted. Absent on a backend older than B4.
+   */
+  previous?: { learners: number; reviews: number; newWords: number; quizAnswers: number; coinIn: number; coinOut: number; scans: number };
 }
 
 export type SegmentId = 'STREAK_AT_RISK' | 'IDLE_8_30' | 'NEVER_STUDIED' | 'PENDING_EMAIL';

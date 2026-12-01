@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, RefreshCw, Search } from 'lucide-react';
 import { getMissionTemplate, setTemplateActive } from '../../domains/admin-missions/api';
-import { catalogSummary, categoryLabels, dailyOutlook, eligibilityLabels, invariantHint, missionGroup, objective, poolShortage, supportedPreset, type MissionGroup } from '../../domains/admin-missions/mappers';
+import { CLIENTS, catalogSummary, categoryLabels, dailyOutlook, eligibilityLabels, invariantHint, missionGroup, objective, poolShortage, supportedPreset, type MissionGroup } from '../../domains/admin-missions/mappers';
 import { missionKeys, useMissionTemplates } from '../../domains/admin-missions/queries';
 import type { MissionTemplate } from '../../domains/admin-missions/types';
 import { Badge, Button, PageHeader, StripCell, StripNote, SummaryStrip, toolbarControl } from '../../components/ui';
@@ -15,6 +15,7 @@ import { MissionEditor } from './MissionEditor';
 import { RewardItemLabel } from './RewardItemPicker';
 import { MissionCard, MissionTile, RewardLine } from './MissionCard';
 import { navigate } from '../../lib/router';
+import { MAX_COIN_PER_DAY } from '../../domains/shop/mappers';
 import { useToast } from '../../components/ui/Toast';
 import { ReasonCancelled, useReasonPrompt } from '../activity-log/reason';
 
@@ -63,9 +64,11 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
   useEffect(() => { if (busy) onDirtyChange(true); return () => { if (busy) onDirtyChange(false); }; }, [busy, onDirtyChange]);
   const items = catalog.data ?? [];
   const summary = catalogSummary(items);
-  const outlook = dailyOutlook(items);
+  // Current app only (§3.5): the 75 Coin ceiling the backend checks; no legacy-app users exist before the store release.
+  const outlook = dailyOutlook(items, [CLIENTS.current]);
   const toggled = (target: MissionTemplate) => items.map(i => i.id === target.id ? { ...i, isActive: !target.isActive } : i);
   const after = activation && catalog.data ? catalogSummary(toggled(activation)) : undefined;
+  const afterOutlook = activation && catalog.data ? dailyOutlook(toggled(activation), [CLIENTS.current]) : undefined;
   function closeEditor(notice?: string) { navigate('/missions'); onDirtyChange(false); if (notice) showToast(notice, true); }
   function openEditor(id?: number) { listScroll.current = scroller.current?.scrollTop ?? 0; navigate(id ? `/missions/${id}` : '/missions/new'); }
   function openActivation(item: MissionTemplate) { setActivation(item); setActivationError(''); setBlocked(false); }
@@ -122,10 +125,10 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
         <StripNote title={invariantHint}>
           <span>Đủ 5 nhiệm vụ mỗi ngày</span>{invariant}
         </StripNote>
-        <StripNote push title="Tổng thưởng của bộ 5 nhiệm vụ, thấp nhất–cao nhất theo catalog đang bật (mọi tổ hợp điều kiện cấp).">
+        <StripNote push title={`Tổng thưởng của bộ 5 nhiệm vụ trên app hiện tại, thấp nhất–cao nhất theo catalog đang bật (mọi tổ hợp điều kiện cấp). Trần đã duyệt ${MAX_COIN_PER_DAY} Coin/ngày.`}>
           <span>Thưởng mỗi người/ngày</span>
           {outlook.coin && outlook.xp
-            ? <span className="flex items-baseline gap-3 text-sm font-semibold text-text tabular-nums"><span>{range(outlook.coin)} Coin</span><span>{range(outlook.xp)} XP</span></span>
+            ? <span className="flex items-baseline gap-3 text-sm font-semibold text-text tabular-nums"><span className={cn(outlook.coin[1] > MAX_COIN_PER_DAY && 'text-danger-dark')}>{range(outlook.coin)} Coin</span><span>{range(outlook.xp)} XP</span></span>
             : <span className="font-semibold text-text">—</span>}
         </StripNote>
       </SummaryStrip>}
@@ -186,6 +189,8 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
     </>}
     {activation && <ConfirmModal title={activation.isActive ? 'Tắt nhiệm vụ?' : 'Bật nhiệm vụ?'} tone={activation.isActive ? 'warning' : 'primary'} maxWidth="lg" busy={busy} confirmDisabled={blocked} onClose={() => { if (!busy) { setActivation(null); setActivationError(''); } }} onConfirm={() => void activate()} confirmLabel={activation.isActive ? 'Xác nhận tắt' : 'Xác nhận bật'}>
       <p className="font-bold">{activation.name}</p><p className="text-xs text-text-muted">{activation.code} · Phiên bản {activation.version}</p><p className="flex items-center gap-2 text-xs">Trạng thái: <ActiveBadge active={activation.isActive} />→<ActiveBadge active={!activation.isActive} /></p><p><RewardLine coin={activation.rewardCoin} xp={activation.rewardXp} />{activation.rewardItemCode && <span className="block text-xs"><RewardItemLabel code={activation.rewardItemCode} /></span>}</p><p className="text-xs text-text-muted">Áp dụng cho các bộ nhiệm vụ được cấp sau thao tác, kể cả người học chưa nhận bộ hôm nay. Bộ đã cấp giữ nguyên.</p>{after && <p className={`rounded-md p-3 text-xs ${after.valid || after.inactive ? 'bg-surface-subtle text-text' : 'bg-danger-light text-danger-dark'}`}>Sau thao tác còn {after.core} mẫu cốt lõi và {after.slotFive} mẫu slot 5 không có điều kiện cấp: {after.inactive ? 'không còn mẫu nào đang bật' : after.valid ? 'vẫn đủ cấp 5 nhiệm vụ mỗi ngày' : 'không đủ cấp 5 nhiệm vụ mỗi ngày'}. Máy chủ kiểm tra lại khi thực hiện.</p>}
+      {outlook.coin && afterOutlook?.coin && <p className="text-xs">Thưởng mỗi ngày: <span className="tabular-nums">{range(outlook.coin)}</span>{range(afterOutlook.coin) === range(outlook.coin) ? ' Coin, không đổi' : <> → <strong className="tabular-nums">{range(afterOutlook.coin)}</strong> Coin</>}</p>}
+      {afterOutlook?.coin && afterOutlook.coin[1] > MAX_COIN_PER_DAY && <p role="status" className="rounded-md border border-warning/40 bg-warning-light p-3 text-xs text-warning-dark">Vượt {MAX_COIN_PER_DAY} Coin/ngày, mức kinh tế đã duyệt{afterOutlook.coin[1] > (outlook.coin?.[1] ?? 0) ? '; sẽ phải nhập lý do khi xác nhận' : ''}.</p>}
       {activationError && <ErrorBanner message={activationError}>{blocked && <><Button size="sm" disabled={busy} onClick={() => void refreshActivation()}>Kiểm tra trạng thái server</Button><Button size="sm" disabled={busy} onClick={() => setActivation(null)}>Đóng</Button></>}</ErrorBanner>}
     </ConfirmModal>}
     {reasonPrompt.dialog}

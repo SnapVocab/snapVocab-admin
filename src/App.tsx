@@ -20,6 +20,7 @@ const AdminBadgesPage = import.meta.env.VITE_ADMIN_BADGES_ENABLED === 'true'
   ? lazy(() => import('./features/admin-badges/AdminBadgesPage').then((m) => ({ default: m.AdminBadgesPage })))
   : null;
 const LeaderboardPage = lazy(() => import('./features/admin-leaderboard/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })));
+const NotificationsPage = lazy(() => import('./features/admin-notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const LearnersPage = lazy(() => import('./features/admin-learners/LearnersPage').then((m) => ({ default: m.LearnersPage })));
 const ActivityLogPage = lazy(() => import('./features/activity-log/ActivityLogPage').then((m) => ({ default: m.ActivityLogPage })));
 const AiProvidersPage = lazy(() => import('./features/admin-ai-providers/AiProvidersPage').then((m) => ({ default: m.AiProvidersPage })));
@@ -32,7 +33,7 @@ const LEAVE_MESSAGE = 'Trang hiện tại có thay đổi chưa lưu hoặc thao
 const LEGACY_LINKS: Record<string, string> = {
   dashboard: '/', analytics: '/analytics', 'content-studio': '/dictionary', topics: '/topics', templates: '/templates',
   'ai-queue': '/ai-scan', 'ai-monitor': '/ai-scan', shop: '/shop', missions: '/missions', badges: '/badges', leaderboard: '/leaderboard',
-  learners: '/learners', 'activity-log': '/activity-log',
+  notifications: '/notifications', learners: '/learners', 'activity-log': '/activity-log',
 };
 
 function PageLoadingFallback() {
@@ -50,7 +51,7 @@ function LegacyScreen({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col">
       <p role="note" className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-warning/40 bg-warning-light px-3 py-2 text-xs text-warning-dark sm:mx-6">
         <History size={14} className="shrink-0" />
-        Bản mock cũ, chưa thiết kế lại theo đặc tả rev 3: số liệu là dữ liệu mẫu và còn khái niệm ngoài scope (docs/reviews/admin_product_review_2026-10-19.md).
+        Bản mock cũ, chưa thiết kế lại theo đặc tả rev 3: số liệu là dữ liệu mẫu và còn khái niệm ngoài scope.
       </p>
       <div className="min-h-0 flex-1">{children}</div>
     </div>
@@ -86,6 +87,7 @@ export function AdminWorkspace() {
       case 'shop': return <ShopEconomyPage onDirtyChange={setPageDirty} sub={rest[0]} />;
       case 'badges': return AdminBadgesPage ? <AdminBadgesPage sub={rest[0]} onDirtyChange={setPageDirty} /> : null;
       case 'leaderboard': return <LeaderboardPage />;
+      case 'notifications': return <NotificationsPage onDirtyChange={setPageDirty} />;
       case 'learners': return <LearnersPage sub={rest[0]} />;
       case 'ui-kit': return UiKitPage ? <UiKitPage /> : null;
       case 'analytics': return <AnalyticsPage sub={rest[0]} />;

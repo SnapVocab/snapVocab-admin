@@ -111,7 +111,7 @@ Ngưỡng nằm ở client (KT-08), một chỗ: `ANOMALY` trong `domains/admin-
 | Cờ | Điều kiện | Vì sao ngưỡng này |
 | :--- | :--- | :--- |
 | Nhiều XP trong một giờ | `peakHourXp ≥ 1.500` | Quiz trả 10 XP mỗi câu đúng, tối đa 200 XP cho quiz 20 câu, ×2 khi có Booster. 1.500 XP/giờ ≈ 8 quiz 20 câu đúng hết trong một giờ (4 quiz nếu có Booster): nhịp của script gửi kết quả quiz hơn là của người học |
-| Ôn thẻ dồn dập | `reviewXp / activeDays ≥ 1.000` | Ôn thẻ trả 2 XP cho lần ôn đầu của mỗi thẻ trong ngày. 1.000 XP mỗi ngày học ≈ 500 thẻ khác nhau mỗi ngày (250 nếu có Booster): dấu hiệu "nuôi" thẻ để lấy XP |
+| Ôn thẻ dồn dập | `reviewXp / reviewDays ≥ 1.000`, so trước khi làm tròn; `reviewDays = 0` thì không xét. **PO chốt 2026-11-29** (trước đây chia cho `activeDays`) | Trung bình từ 1.000 XP ôn thẻ mỗi ngày có ôn thẻ. Ôn thẻ trả 2 XP cho lần ôn đầu của mỗi thẻ trong ngày, nên 1.000 XP ≈ 500 thẻ khác nhau trong một ngày (250 nếu có Booster): dấu hiệu "nuôi" thẻ để lấy XP. Chỉ đếm ngày có ôn thẻ: 1.000 XP ôn thẻ trong một ngày, bốn ngày còn lại chỉ làm quiz, vẫn gắn cờ |
 
 Không gắn cờ cho Booster: XP Booster mua bằng Coin kiếm từ học và được tính theo FR-09; tỉ lệ Booster hiện ở cột và ở "Nguồn XP" để người vận hành tự đánh giá.
 

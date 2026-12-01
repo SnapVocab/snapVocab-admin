@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Brain, Camera, ChevronRight, Flame, ShoppingBag, Target } from 'lucide-react';
+import { BookOpen, Brain, Camera, ChevronRight, Flame, Mic, ShoppingBag, Target } from 'lucide-react';
 import type { MissionCategory, MissionContent, MissionTrigger } from '../../domains/admin-missions/types';
 import { CoinIcon, XpIcon } from '../../components/brand/BrandIcons';
 import { cn } from '../../lib/utils';
@@ -15,6 +15,7 @@ const TILES: Partial<Record<MissionCategory, { Icon: typeof Target; bg: string; 
   VOCABULARY: { Icon: BookOpen, bg: '#C7ECFC', color: '#0B8FCE' },
   SRS: { Icon: Brain, bg: '#C7ECFC', color: '#0B8FCE' },
   QUIZ: { Icon: Target, bg: '#EAE2FE', color: '#8253EC' },
+  PRONUNCIATION: { Icon: Mic, bg: '#E0F2FE', color: '#0284C7' },
   RETENTION: { Icon: Flame, bg: '#FFF3E0', color: '#E57C00' },
   SHOP: { Icon: ShoppingBag, bg: '#FFEFB8', color: '#B37F00' },
 };
@@ -24,12 +25,13 @@ const FALLBACK = { Icon: Target, bg: '#F3F4F6', color: '#565879' };
 const ACTION: Record<MissionTrigger, string> = {
   TOPIC_ITEM_CREATED: 'Thêm từ', QUIZ_COMPLETED: 'Làm quiz', LEARNING_ACTIVITY_RECORDED: 'Học ngay',
   SHOP_ITEM_PURCHASED: 'Tới cửa hàng', BOOSTER_USED: 'Kích hoạt booster', SRS_REVIEW_COMPLETED: 'Học ngay', SCAN_WORD_SAVED: 'Quét ảnh',
+  PRONUNCIATION_PRACTICED: 'Luyện phát âm',
 };
 
 /** Category tile. `mobile` uses the app's own glyph set; otherwise the admin glyph per category (same colours). */
 export function MissionTile({ category, mobile, size = 'md' }: { category: MissionCategory; mobile?: boolean; size?: 'sm' | 'md' }) {
   const tile = TILES[category] ?? FALLBACK;
-  const Icon = mobile ? tile.Icon : categoryIcons[category];
+  const Icon = (mobile ? tile.Icon : categoryIcons[category]) ?? FALLBACK.Icon;
   return (
     <span className={cn('flex shrink-0 items-center justify-center rounded-xl', size === 'sm' ? 'h-8 w-8' : 'h-11 w-11')} style={{ background: tile.bg }}>
       <Icon size={size === 'sm' ? 16 : 22} color={tile.color} />
@@ -73,7 +75,7 @@ export function MissionCard({ mission, compact }: { mission: CardMission; compac
         <RewardLine coin={mission.rewardCoin} xp={mission.rewardXp} size={compact ? 14 : 18} hideZero />
         <span className="flex-1" />
         {!compact && (
-          <span className="inline-flex items-center text-sm font-extrabold text-primary-dark">{ACTION[mission.triggerEvent]}<ChevronRight size={16} /></span>
+          <span className="inline-flex items-center text-sm font-extrabold text-primary-dark">{ACTION[mission.triggerEvent] ?? 'Học ngay'}<ChevronRight size={16} /></span>
         )}
       </div>
       {mission.rewardItemCode && <p className={cn('break-all text-neutral-500', compact ? 'text-xs' : 'text-sm')}>Vật phẩm: {item?.name ?? mission.rewardItemCode}</p>}

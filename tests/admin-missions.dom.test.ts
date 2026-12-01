@@ -128,6 +128,24 @@ test('A newer cached version is adopted when clean and flagged when dirty', asyn
   assert.equal((field('Tên hiển thị') as HTMLInputElement).value, 'Bản nháp');
 });
 
+test('Strip and toggle dialog count the current app only (§3.5): switching off STUDY_5_CARDS warns 75 → 80 Coin', async () => {
+  const t = (id: number, name: string, category: MissionTemplate['category'], coin: number, xp: number, eligibilityRule: MissionTemplate['eligibilityRule'] = 'NONE') =>
+    ({ ...item, id, code: name, name, category, rewardCoin: coin, rewardXp: xp, eligibilityRule,
+      triggerEvent: category === 'SRS' ? 'SRS_REVIEW_COMPLETED' as const : category === 'SCAN' ? 'SCAN_WORD_SAVED' as const : item.triggerEvent });
+  const items = [t(1, 'ADD_5_WORDS', 'VOCABULARY', 15, 25), t(2, 'QUIZ_SCORE_80', 'QUIZ', 20, 40), t(3, 'FINISH_2', 'QUIZ', 15, 30),
+    t(4, 'PERFECT', 'QUIZ', 25, 45), t(5, 'KEEP_DAILY_STREAK', 'RETENTION', 10, 20), t(8, 'STUDY_5_CARDS', 'SRS', 15, 30), t(9, 'SCAN_SAVE_3_WORDS', 'SCAN', 10, 20)];
+  route({ 'GET /api/admin/mission-templates': () => ok(items) });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(missionKeys.list, items);
+  await render(React.createElement(AdminMissionsPage, { onDirtyChange: () => {} }), client);
+  assert.match(text(), /Thưởng mỗi người\/ngày65–75 Coin/, 'no legacy 85 in the strip');
+  const row = [...document.querySelectorAll('tr')].find(r => r.textContent?.includes('STUDY_5_CARDS'))!;
+  await click([...row.querySelectorAll('button')].find(b => b.textContent === 'Tắt')!);
+  const dialog = document.querySelector('[role="dialog"]')!.textContent!;
+  assert.match(dialog, /Thưởng mỗi ngày: 65–75 → 70–80 Coin/);
+  assert.match(dialog, /sẽ phải nhập lý do khi xác nhận/);
+});
+
 test('Lost activation response is never retried blindly; the server state closes the dialog', async () => {
   route({ 'GET /api/admin/mission-templates': () => ok([item]), 'PATCH /api/admin/mission-templates/1': networkDown });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });

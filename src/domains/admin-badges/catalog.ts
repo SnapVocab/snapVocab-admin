@@ -15,7 +15,7 @@ export interface MetricInfo {
 export const METRICS: Record<BadgeMetric, MetricInfo> = {
   LONGEST_STREAK_DAYS: {
     title: 'Chuỗi ngày học', unit: 'ngày',
-    rule: 'Theo chuỗi dài nhất từng đạt; một ngày học là ngày có ít nhất 1 quiz hoàn thành hoặc 1 thẻ được ôn.',
+    rule: 'Theo chuỗi dài nhất từng đạt; một ngày học là ngày có ít nhất 1 quiz hoàn thành, 1 thẻ được ôn hoặc 1 từ đã quét được lưu.',
     sheetNote: 'Tính theo chuỗi dài nhất; mất chuỗi không làm mất tiến độ',
     sentence: n => `Chuỗi ngày học dài nhất đạt ${n} ngày`,
   },
@@ -35,6 +35,12 @@ export const METRICS: Record<BadgeMetric, MetricInfo> = {
     rule: 'Đếm từ khác nhau người học tự thêm, có đủ từ và nghĩa; từ sao chép hay nhập hàng loạt không tính; chỉ tính từ ngày bật theo dõi.',
     sheetNote: 'Chỉ tính các từ thêm sau ngày ra mắt huy hiệu; mỗi từ tính một lần',
     sentence: n => `Tự thêm ${n} từ khác nhau`,
+  },
+  PRONUNCIATION_PRACTICED: {
+    title: 'Luyện phát âm chuẩn', unit: 'lần',
+    rule: 'Đếm các lượt luyện phát âm đạt độ chính xác từ 75% trở lên.',
+    sheetNote: 'Mỗi lượt luyện phát âm đạt từ 75% trở lên được tính 1 lần',
+    sentence: n => `Đạt chuẩn phát âm ${n} lần`,
   },
 };
 export const metricInfo = (metric: string): MetricInfo | undefined => METRICS[metric as BadgeMetric];
