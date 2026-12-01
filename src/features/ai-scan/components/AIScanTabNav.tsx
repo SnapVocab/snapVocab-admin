@@ -18,14 +18,14 @@ export const AIScanTabNav: React.FC<AIScanTabNavProps> = ({
   const tabs = [
     {
       id: 'live-monitor' as AIScanTab,
-      label: 'Live Engine & Cluster',
+      label: 'Cụm GPU & hàng đợi',
       icon: <Cpu size={14} />,
-      badge: '2 Nodes OK',
+      badge: '2 node',
       badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     },
     {
       id: 'review-queue' as AIScanTab,
-      label: 'Review Queue',
+      label: 'Hàng đợi duyệt',
       icon: <Sparkles size={14} />,
       badge: pendingQueueCount,
       badgeColor:
@@ -36,16 +36,16 @@ export const AIScanTabNav: React.FC<AIScanTabNavProps> = ({
     },
     {
       id: 'requests-history' as AIScanTab,
-      label: 'Scan Requests Explorer',
+      label: 'Lịch sử quét',
       icon: <History size={14} />,
-      badge: 'Lịch sử & Logs',
+      badge: undefined,
       badgeColor: 'bg-surface-subtle text-text-muted border-border',
     },
     {
       id: 'dataset-tuning' as AIScanTab,
-      label: 'Fine-Tuning Dataset',
+      label: 'Dữ liệu huấn luyện',
       icon: <Database size={14} />,
-      badge: 'Active Loop',
+      badge: undefined,
       badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
     },
   ];

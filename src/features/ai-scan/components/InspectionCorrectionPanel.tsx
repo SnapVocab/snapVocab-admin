@@ -134,7 +134,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-xs font-bold text-text">
-                Đối Soát Ảnh Camera &amp; Studio Hiệu Chỉnh
+                Kiểm tra ảnh &amp; sửa nhãn
               </h3>
               <span className="text-[10px] font-mono text-text-muted">
                 [{item.requestId || item.id}]
@@ -188,7 +188,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
             {/* View Mode Switcher */}
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-text uppercase tracking-wider">
-                Khung Hình Thực Nghiệm
+                Ảnh chụp
               </span>
               <div className="flex items-center gap-1 bg-surface border border-border p-0.5 rounded-lg text-[11px] font-medium">
                 <button
@@ -200,7 +200,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                       : 'text-text-muted hover:text-text'
                   }`}
                 >
-                  Ảnh Gốc + BBox
+                  Ảnh gốc &amp; khung bao
                 </button>
                 <button
                   type="button"
@@ -315,7 +315,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
             >
               <div className="flex items-center gap-1.5 font-bold mb-1">
                 <AlertTriangle size={13} className={item.priority === 'P1' ? 'text-danger' : 'text-snapy'} />
-                <span>Phản ánh từ Người Học:</span>
+                <span>Phản ánh từ người học:</span>
               </div>
               <p className="text-[11px] text-text italic">
                 &ldquo;{item.learnerNote}&rdquo;
@@ -331,7 +331,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
             <div className="p-3 rounded-xl bg-surface-subtle/80 border border-border space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">
-                  Chẩn Đoán Mô Hình AI (Florence-2)
+                  Kết quả nhận diện (Florence-2)
                 </span>
                 <span
                   className={`text-[10px] font-mono font-bold px-2 py-0.2 rounded-full border ${confBadge.badgeClass}`}
@@ -342,19 +342,19 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
 
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <div>
-                  <div className="text-[10px] text-text-muted">Nhãn Dự Đoán</div>
+                  <div className="text-[10px] text-text-muted">Nhãn dự đoán</div>
                   <div className="font-bold text-text font-mono text-sm mt-0.5">
                     {item.predictedLabel}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-text-muted">Nguồn Nhận Diện</div>
+                  <div className="text-[10px] text-text-muted">Nguồn nhận diện</div>
                   <div className="font-semibold text-text font-mono mt-0.5">
                     {item.detectionSource || 'OD'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-text-muted">Điểm CLIP Score</div>
+                  <div className="text-[10px] text-text-muted">Điểm CLIP</div>
                   <div className="font-bold text-snapy font-mono mt-0.5">
                     {item.clipScore || 0.25} / 0.23 floor
                   </div>
@@ -365,7 +365,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
             {/* Quick Suggestions Pills */}
             <div>
               <div className="text-[11px] font-semibold text-text-muted mb-1.5 flex items-center justify-between">
-                <span>Gợi ý gán nhãn nhanh (1-Click Suggestions):</span>
+                <span>Gợi ý nhãn:</span>
                 <Sparkles size={12} className="text-snapy" />
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -398,7 +398,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
             {/* Live Dictionary Search */}
             <div className="space-y-1 relative">
               <label className="text-[11px] font-semibold text-text-muted">
-                Tra Cứu Từ Điển SnapVocab &amp; Oxford:
+                Tra từ điển:
               </label>
               <div className="relative">
                 <input
@@ -446,7 +446,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                     ))
                   ) : (
                     <div className="p-3 text-xs text-text-muted text-center">
-                      Không tìm thấy từ trong từ điển mẫu. Bạn có thể nhập từ mới bên dưới.
+                      Không thấy trong từ điển, có thể nhập trực tiếp.
                     </div>
                   )}
                 </div>
@@ -458,7 +458,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2 space-y-1">
                   <label className="text-[11px] font-semibold text-text">
-                    Từ Vựng Chuẩn Hóa:
+                    Từ chuẩn:
                   </label>
                   <input
                     type="text"
@@ -470,7 +470,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-text">Cấp Độ CEFR:</label>
+                  <label className="text-[11px] font-semibold text-text">Cấp độ CEFR:</label>
                   <select
                     value={selectedCefr}
                     onChange={(e) => setSelectedCefr(e.target.value as CEFRLevel)}
@@ -487,7 +487,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-text">
-                  Định Nghĩa Tiếng Việt:
+                  Nghĩa tiếng Việt:
                 </label>
                 <input
                   type="text"
@@ -500,7 +500,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-text">
-                  Lý Do Hiệu Chỉnh (Ghi Audit Log):
+                  Lý do sửa:
                 </label>
                 <input
                   type="text"
@@ -519,7 +519,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                   title="Ảnh hỏng hoặc không đạt yêu cầu"
                 >
                   <XCircle size={14} />
-                  <span>Loại Bỏ / Ảnh Lỗi</span>
+                  <span>Loại bỏ ảnh lỗi</span>
                 </button>
 
                 <div className="flex items-center gap-2">
@@ -529,7 +529,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                     className="px-3 py-2 rounded-lg bg-surface hover:bg-surface-subtle border border-border text-text text-xs font-semibold flex items-center gap-1.5 transition-all"
                   >
                     <CheckCircle2 size={14} className="text-emerald-600" />
-                    <span>Duyệt Nhãn AI</span>
+                    <span>Duyệt nhãn AI</span>
                   </button>
 
                   <button
@@ -537,7 +537,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                     className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all"
                   >
                     <Sparkles size={14} />
-                    <span>Lưu &amp; Thêm Vào Dataset</span>
+                    <span>Lưu vào tập huấn luyện</span>
                   </button>
                 </div>
               </div>
@@ -548,7 +548,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
           <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
             <span className="flex items-center gap-1">
               <BookOpen size={12} className="text-primary" />
-              <span>Active Learning: Tự động gắn nhãn vào Mobile API</span>
+              <span>Nhãn sau khi duyệt sẽ cập nhật cho ứng dụng và tập huấn luyện.</span>
             </span>
             {onNavigateToContentStudio && (
               <button
