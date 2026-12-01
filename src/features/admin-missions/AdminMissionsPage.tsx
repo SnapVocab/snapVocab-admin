@@ -20,7 +20,7 @@ import { useToast } from '../../components/ui/Toast';
 import { ReasonCancelled, useReasonPrompt } from '../activity-log/reason';
 
 const GROUPS: { key: MissionGroup; label: string; dot: string }[] = [
-  { key: 'CORE', label: 'Cốt lõi · slot 1–4', dot: 'bg-primary' },
+  { key: 'CORE', label: 'Học chính · slot 1-4', dot: 'bg-primary' },
   { key: 'SLOT5', label: 'Slot 5', dot: 'bg-snapy' },
   { key: 'GATED', label: 'Có điều kiện cấp', dot: 'bg-info' },
   { key: 'OFF', label: 'Đang tắt', dot: 'bg-neutral-300' },
@@ -30,19 +30,19 @@ const range = ([a, b]: [number, number]) => (a === b ? `${a}` : `${a}–${b}`);
 /** What a group means for learners today, computed from the catalog; `bad` when it breaks the daily set. */
 function outcome(group: MissionGroup, s: ReturnType<typeof catalogSummary>): { text: string; bad?: boolean } {
   if (group === 'CORE') {
-    if (s.core < 4) return { text: `Thiếu ${4 - s.core} mẫu: slot 1–4 không đủ, người học không có điều kiện cấp sẽ không nhận được bộ nhiệm vụ.`, bad: true };
+    if (s.core < 4) return { text: `Thiếu ${4 - s.core} mẫu: không đủ cho slot 1-4 nên người học không có điều kiện cấp sẽ thiếu nhiệm vụ.`, bad: true };
     return { text: s.core === 4
-      ? '4 mẫu cho 4 slot: người học nhận đủ cả 4 mẫu mỗi ngày, không xoay vòng.'
-      : `${s.core} mẫu cho 4 slot: mỗi ngày chọn 4 theo trọng số, ưu tiên mẫu không trùng hôm qua.` };
+      ? '4 mẫu cho 4 slot: người học nhận đủ cả 4 mẫu mỗi ngày.'
+      : `${s.core} mẫu cho 4 slot: mỗi ngày chọn ngẫu nhiên 4 mẫu theo trọng số, ưu tiên không trùng hôm qua.` };
   }
   if (group === 'SLOT5') {
-    if (!s.slotFive) return s.core >= 5 ? { text: 'Chưa có mẫu slot 5: slot 5 lấy thêm 1 mẫu cốt lõi.' } : { text: 'Chưa có mẫu slot 5 và không dư mẫu cốt lõi để bù.', bad: true };
+    if (!s.slotFive) return s.core >= 5 ? { text: 'Chưa có mẫu slot 5: lấy bù 1 mẫu học chính.' } : { text: 'Chưa có mẫu slot 5 và không đủ mẫu học chính để bù.', bad: true };
     return { text: s.slotFive === 1
-      ? 'Người học không có điều kiện cấp nào luôn nhận mẫu này ở slot 5.'
-      : `Slot 5 xoay giữa ${s.slotFive} mẫu này, cộng các mẫu có điều kiện khi người học đủ điều kiện.` };
+      ? 'Người học không có điều kiện cấp luôn nhận mẫu này ở slot 5.'
+      : `Slot 5 chọn ngẫu nhiên trong ${s.slotFive} mẫu này, cùng các mẫu có điều kiện khi đủ điều kiện.` };
   }
-  if (group === 'GATED') return { text: 'Chỉ được chọn khi người học đủ điều kiện cấp; khi đó xoay cùng các mẫu cùng slot.' };
-  return { text: 'Không được cấp cho người học.' };
+  if (group === 'GATED') return { text: 'Chỉ chọn khi người học đạt điều kiện cấp.' };
+  return { text: 'Không cấp cho người học.' };
 }
 
 /** `sub` is the route segment after /missions: undefined = list, "new" = create, numeric id = edit. */
@@ -113,10 +113,10 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
     {toastNode}
     {editor ? <MissionEditor key={`${editor.id ?? 'new'}-${revision}`} id={editor.id} onDirtyChange={onDirtyChange} onBack={closeEditor} onSaved={item => { navigate(`/missions/${item.id}`, { replace: true }); onDirtyChange(false); showToast('Đã lưu nhiệm vụ.'); }} onActivate={openActivation} /> : <>
       <PageHeader title="Nhiệm vụ hằng ngày"
-        description="Mỗi ngày mỗi người học nhận 5 nhiệm vụ: slot 1–4 từ nhóm học cốt lõi, slot 5 từ Duy trì hoặc Cửa hàng."
+        description="Mỗi ngày người học nhận 5 nhiệm vụ: slot 1-4 từ nhóm học chính, slot 5 từ Duy trì hoặc Cửa hàng."
         actions={<Button variant="primary" icon={<Plus />} disabled={catalog.isError && !catalog.data} onClick={() => openEditor()}>Tạo nhiệm vụ</Button>} />
       {catalog.isError && <ErrorBanner message={`${catalog.data ? 'Dữ liệu đang hiển thị là bản đã tải trước đó. ' : ''}${errorMessage(catalog.error)}`}><Button size="sm" onClick={() => void catalog.refetch()}>Thử lại</Button></ErrorBanner>}
-      {catalog.data && summary.inactive && <p title="Không bật được từng mẫu khi catalog trống, vì sau mỗi thao tác catalog phải đủ cấp 5 nhiệm vụ. Máy chủ chèn các mẫu mặc định khi khởi động." className="rounded-lg border border-info/30 bg-info-light p-3 text-xs text-info-dark">Chưa có mẫu nào đang bật nên người học chưa nhận nhiệm vụ. Catalog cần được khởi tạo từ phía máy chủ trước.</p>}
+      {catalog.data && summary.inactive && <p title="Cần có sẵn bộ mẫu mặc định từ máy chủ trước khi bật từng nhiệm vụ." className="rounded-lg border border-info/30 bg-info-light p-3 text-xs text-info-dark">Chưa có mẫu nào đang bật nên người học chưa nhận nhiệm vụ. Cần khởi tạo danh sách mẫu mặc định từ máy chủ trước.</p>}
 
       {/* SUMMARY STRIP — counts per outcome group (each filters the table), the catalog rule and the daily reward band. */}
       {catalog.data && <SummaryStrip label="Tóm tắt catalog">
@@ -125,7 +125,7 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
         <StripNote title={invariantHint}>
           <span>Đủ 5 nhiệm vụ mỗi ngày</span>{invariant}
         </StripNote>
-        <StripNote push title={`Tổng thưởng của bộ 5 nhiệm vụ trên app hiện tại, thấp nhất–cao nhất theo catalog đang bật (mọi tổ hợp điều kiện cấp). Trần đã duyệt ${MAX_COIN_PER_DAY} Coin/ngày.`}>
+        <StripNote push title={`Tổng thưởng bộ 5 nhiệm vụ từ thấp nhất đến cao nhất theo danh sách đang bật. Mức trần: ${MAX_COIN_PER_DAY} Coin/ngày.`}>
           <span>Thưởng mỗi người/ngày</span>
           {outlook.coin && outlook.xp
             ? <span className="flex items-baseline gap-3 text-sm font-semibold text-text tabular-nums"><span className={cn(outlook.coin[1] > MAX_COIN_PER_DAY && 'text-danger-dark')}>{range(outlook.coin)} Coin</span><span>{range(outlook.xp)} XP</span></span>
@@ -137,7 +137,7 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
       {catalog.data && !summary.inactive && <section aria-label="Một ngày của người học" className="space-y-3 rounded-lg border border-border bg-surface p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-sm font-semibold text-text">Một ngày của người học</h2>
-          <span className="text-xs text-text-muted">Ví dụ cho người học không có booster hay vật phẩm mua được; bộ thật chọn theo trọng số.</span>
+          <span className="text-xs text-text-muted">Minh họa cho người học không có booster; bộ thực tế chọn ngẫu nhiên theo trọng số.</span>
         </div>
         {outlook.example ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {outlook.slots.map((slot, i) => <div key={slot.label} className="flex min-w-0 flex-col gap-1.5">
@@ -146,7 +146,7 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
               <span className="shrink-0" title={slot.reachable.map(t => t.name).join(', ')}>{slot.reachable.length} mẫu</span>
             </div>
             <MissionCard mission={outlook.example![i]} compact />
-            {slot.fallback && <p className="text-xs text-text-muted">Không có mẫu nhóm này đang bật: lấy mẫu cốt lõi.</p>}
+            {slot.fallback && <p className="text-xs text-text-muted">Chưa có mẫu nhóm này đang bật: lấy mẫu học chính.</p>}
           </div>)}
         </div> : <ErrorBanner message="Catalog đang bật không đủ để cấp 5 nhiệm vụ cho người học không có điều kiện cấp." />}
       </section>}
@@ -159,7 +159,7 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
 
       {catalog.isPending ? <div role="status" aria-label="Đang tải catalog" className="space-y-3 rounded-lg border border-border bg-surface p-4">{Array.from({ length: 5 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded bg-surface-subtle" />)}</div> : catalog.data && <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-border bg-surface-subtle/60 text-text-muted"><tr>{['Nhiệm vụ', 'Nhóm', 'Mục tiêu', 'Phần thưởng', 'Điều kiện cấp', 'Trọng số', 'Trạng thái', ''].map((h, i) => <th key={i} title={i === 5 ? 'Trọng số tương đối trong pool của từng slot; không phải xác suất nhận cố định.' : undefined} className={`whitespace-nowrap px-4 py-2 font-medium ${i === 5 ? 'text-right' : ''} ${i > 1 && i < 6 ? 'hidden xl:table-cell' : i === 1 ? 'hidden md:table-cell' : ''}`}>{h}</th>)}</tr></thead>
+          <thead className="border-b border-border bg-surface-subtle/60 text-text-muted"><tr>{['Nhiệm vụ', 'Nhóm', 'Mục tiêu', 'Phần thưởng', 'Điều kiện cấp', 'Trọng số', 'Trạng thái', ''].map((h, i) => <th key={i} title={i === 5 ? 'Trọng số ưu tiên chọn trong cùng slot.' : undefined} className={`whitespace-nowrap px-4 py-2 font-medium ${i === 5 ? 'text-right' : ''} ${i > 1 && i < 6 ? 'hidden xl:table-cell' : i === 1 ? 'hidden md:table-cell' : ''}`}>{h}</th>)}</tr></thead>
           {GROUPS.map(g => {
             const rows = visible.filter(i => missionGroup(i) === g.key);
             if (!rows.length) return null;
@@ -172,7 +172,7 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
                 </span>
               </td></tr>
               {rows.map(item => <tr key={item.id} className="hover:bg-surface-subtle/60">
-                <td className="min-w-48 px-4 py-2.5"><div className="flex items-center gap-3"><MissionTile category={item.category} size="sm" /><div className="min-w-0"><button className="text-left text-body font-medium text-text hover:underline" onClick={() => openEditor(item.id)}>{item.name}</button><p className="font-mono text-2xs text-text-light">{item.code}</p>{!supportedPreset(item) && <p className="mt-0.5 text-xs text-danger-dark">Cấu hình này chưa được màn quản trị hỗ trợ</p>}</div></div></td>
+                <td className="min-w-48 px-4 py-2.5"><div className="flex items-center gap-3"><MissionTile category={item.category} size="sm" /><div className="min-w-0"><button className="text-left text-body font-medium text-text hover:underline" onClick={() => openEditor(item.id)}>{item.name}</button><p className="font-mono text-2xs text-text-light">{item.code}</p>{!supportedPreset(item) && <p className="mt-0.5 text-xs text-danger-dark">Cấu hình chưa được hỗ trợ chỉnh sửa</p>}</div></div></td>
                 <td className="hidden px-4 py-2.5 text-text-muted md:table-cell">{categoryLabels[item.category]}</td>
                 <td className="hidden max-w-56 px-4 py-2.5 xl:table-cell">{objective(item)}</td>
                 <td className="hidden whitespace-nowrap px-4 py-2.5 tabular-nums xl:table-cell"><span className="font-medium">{item.rewardCoin}</span> Coin<span className="ml-2 font-medium">{item.rewardXp}</span> XP{item.rewardItemCode && <p className="mt-0.5 whitespace-normal text-text-muted"><RewardItemLabel code={item.rewardItemCode} /></p>}</td>
@@ -188,9 +188,9 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
       </div>}
     </>}
     {activation && <ConfirmModal title={activation.isActive ? 'Tắt nhiệm vụ?' : 'Bật nhiệm vụ?'} tone={activation.isActive ? 'warning' : 'primary'} maxWidth="lg" busy={busy} confirmDisabled={blocked} onClose={() => { if (!busy) { setActivation(null); setActivationError(''); } }} onConfirm={() => void activate()} confirmLabel={activation.isActive ? 'Xác nhận tắt' : 'Xác nhận bật'}>
-      <p className="font-bold">{activation.name}</p><p className="text-xs text-text-muted">{activation.code} · Phiên bản {activation.version}</p><p className="flex items-center gap-2 text-xs">Trạng thái: <ActiveBadge active={activation.isActive} />→<ActiveBadge active={!activation.isActive} /></p><p><RewardLine coin={activation.rewardCoin} xp={activation.rewardXp} />{activation.rewardItemCode && <span className="block text-xs"><RewardItemLabel code={activation.rewardItemCode} /></span>}</p><p className="text-xs text-text-muted">Áp dụng cho các bộ nhiệm vụ được cấp sau thao tác, kể cả người học chưa nhận bộ hôm nay. Bộ đã cấp giữ nguyên.</p>{after && <p className={`rounded-md p-3 text-xs ${after.valid || after.inactive ? 'bg-surface-subtle text-text' : 'bg-danger-light text-danger-dark'}`}>Sau thao tác còn {after.core} mẫu cốt lõi và {after.slotFive} mẫu slot 5 không có điều kiện cấp: {after.inactive ? 'không còn mẫu nào đang bật' : after.valid ? 'vẫn đủ cấp 5 nhiệm vụ mỗi ngày' : 'không đủ cấp 5 nhiệm vụ mỗi ngày'}. Máy chủ kiểm tra lại khi thực hiện.</p>}
+      <p className="font-bold">{activation.name}</p><p className="text-xs text-text-muted">{activation.code} · Phiên bản {activation.version}</p><p className="flex items-center gap-2 text-xs">Trạng thái: <ActiveBadge active={activation.isActive} />→<ActiveBadge active={!activation.isActive} /></p><p><RewardLine coin={activation.rewardCoin} xp={activation.rewardXp} />{activation.rewardItemCode && <span className="block text-xs"><RewardItemLabel code={activation.rewardItemCode} /></span>}</p><p className="text-xs text-text-muted">Áp dụng cho bộ nhiệm vụ cấp mới sau thao tác; bộ đã cấp giữ nguyên.</p>{after && <p className={`rounded-md p-3 text-xs ${after.valid || after.inactive ? 'bg-surface-subtle text-text' : 'bg-danger-light text-danger-dark'}`}>Sau thao tác còn {after.core} mẫu học chính và {after.slotFive} mẫu slot 5 không điều kiện cấp: {after.inactive ? 'không còn mẫu nào đang bật' : after.valid ? 'vẫn đủ cấp 5 nhiệm vụ mỗi ngày' : 'không đủ cấp 5 nhiệm vụ mỗi ngày'}.</p>}
       {outlook.coin && afterOutlook?.coin && <p className="text-xs">Thưởng mỗi ngày: <span className="tabular-nums">{range(outlook.coin)}</span>{range(afterOutlook.coin) === range(outlook.coin) ? ' Coin, không đổi' : <> → <strong className="tabular-nums">{range(afterOutlook.coin)}</strong> Coin</>}</p>}
-      {afterOutlook?.coin && afterOutlook.coin[1] > MAX_COIN_PER_DAY && <p role="status" className="rounded-md border border-warning/40 bg-warning-light p-3 text-xs text-warning-dark">Vượt {MAX_COIN_PER_DAY} Coin/ngày, mức kinh tế đã duyệt{afterOutlook.coin[1] > (outlook.coin?.[1] ?? 0) ? '; sẽ phải nhập lý do khi xác nhận' : ''}.</p>}
+      {afterOutlook?.coin && afterOutlook.coin[1] > MAX_COIN_PER_DAY && <p role="status" className="rounded-md border border-warning/40 bg-warning-light p-3 text-xs text-warning-dark">Vượt mức {MAX_COIN_PER_DAY} Coin/ngày{afterOutlook.coin[1] > (outlook.coin?.[1] ?? 0) ? '; sẽ phải nhập lý do khi xác nhận' : ''}.</p>}
       {activationError && <ErrorBanner message={activationError}>{blocked && <><Button size="sm" disabled={busy} onClick={() => void refreshActivation()}>Kiểm tra trạng thái server</Button><Button size="sm" disabled={busy} onClick={() => setActivation(null)}>Đóng</Button></>}</ErrorBanner>}
     </ConfirmModal>}
     {reasonPrompt.dialog}

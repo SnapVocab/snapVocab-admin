@@ -119,8 +119,8 @@ export function reviewIssues(b: Pick<AdminBadge, 'metric' | 'imageKey' | 'descri
   const item = b.rewardItem;
   if (b.rewardItemCode && !item) issues.push(`Không tìm thấy vật phẩm thưởng ${b.rewardItemCode} trong Cửa hàng.`);
   // ARCHIVED still grants (ShopRewardService); only a draft is never granted.
-  else if (item?.status === 'DRAFT') issues.push(`Vật phẩm thưởng “${item.name}” chưa phát hành: người đạt huy hiệu sẽ không nhận được khung.`);
-  else if (item?.purchasable) issues.push(`Vật phẩm thưởng “${item.name}” đang bán ở Cửa hàng: người đã mua sẽ không nhận gì thêm.`);
+  else if (item?.status === 'DRAFT') issues.push(`Vật phẩm thưởng "${item.name}" chưa phát hành: người đạt huy hiệu sẽ không nhận được khung.`);
+  else if (item?.purchasable) issues.push(`Vật phẩm thưởng "${item.name}" đang bán ở Cửa hàng: người đã mua sẽ không nhận gì thêm.`);
   if (!metricInfo(b.metric)) issues.push(`Admin chưa hỗ trợ chỉ số ${b.metric}: chưa có tên chuỗi, đơn vị và cách đếm.`);
   if (!b.imageKey) issues.push('Chưa có ảnh huy hiệu: người học thấy ô trống.');
   if (b.description.trim() && !mentions(b.description, b.threshold)) issues.push(`Mô tả không nêu ngưỡng ${formatCount(b.threshold)}, người học có thể hiểu sai điều kiện.`);
@@ -153,8 +153,8 @@ export function validateBadgeForm(f: BadgeForm): Partial<Record<keyof BadgeForm,
   if (!description) errors.description = 'Nhập mô tả.'; else if (description.length > 255) errors.description = 'Tối đa 255 ký tự.';
   if (!f.imageKey) errors.imageKey = 'Tải lên ảnh huy hiệu.';
   if (!/^-?\d+$/.test(f.sortOrder.trim()) || !Number.isSafeInteger(Number(f.sortOrder))) errors.sortOrder = 'Nhập số nguyên.';
-  if (reward(f.rewardCoin) === null) errors.rewardCoin = `Nhập số nguyên 0–${formatCount(REWARD_MAX)}.`;
-  if (reward(f.rewardXp) === null) errors.rewardXp = `Nhập số nguyên 0–${formatCount(REWARD_MAX)}.`;
+  if (reward(f.rewardCoin) === null) errors.rewardCoin = `Nhập số nguyên từ 0 đến ${formatCount(REWARD_MAX)}.`;
+  if (reward(f.rewardXp) === null) errors.rewardXp = `Nhập số nguyên từ 0 đến ${formatCount(REWARD_MAX)}.`;
   return errors;
 }
 

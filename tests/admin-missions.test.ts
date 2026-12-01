@@ -29,8 +29,8 @@ test('Pool shortage explains the missing NONE templates and is empty when valid'
   assert.equal(poolShortage([...core, slot]), '');
   assert.equal(poolShortage(core.map(t => ({ ...t, isActive: false }))), '');
   assert.match(poolShortage(core), /slot 5/);
-  assert.match(poolShortage([...core.slice(1), slot]), /thiếu 1 mẫu cốt lõi/);
-  assert.match(poolShortage(core.slice(2)), /thiếu 2 mẫu cốt lõi.*slot 5/);
+  assert.match(poolShortage([...core.slice(1), slot]), /thiếu 1 mẫu học chính/);
+  assert.match(poolShortage(core.slice(2)), /thiếu 2 mẫu học chính.*slot 5/);
 });
 test('Blank numeric inputs are rejected; integer bounds and reward requirements hold', () => {
   const form = toForm(item);

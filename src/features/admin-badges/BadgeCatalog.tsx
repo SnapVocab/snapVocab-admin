@@ -38,15 +38,14 @@ export function BadgeCatalog({ all, updatedAt, onOpen, onToggle, onRefresh, refr
   return (
     <div className="space-y-4">
       <PageHeader title="Huy hiệu"
-        description="Người học nhận huy hiệu khi đạt mốc, ghi nhận lúc ứng dụng đồng bộ; mỗi người nhận một lần, không bị thu hồi. Phần thưởng (Coin, XP, khung ở mốc cuối) cộng ngay lúc nhận."
+        description="Huy hiệu được cấp một lần khi đạt mốc, không thu hồi. Phần thưởng (Coin, XP, khung) cộng ngay lúc nhận."
         actions={<>
           {updatedAt ? <span className="hidden text-xs tabular-nums text-text-muted sm:inline">Cập nhật {time(updatedAt)}</span> : null}
           <Button icon={<RefreshCw />} label="Làm mới" loading={refreshing} onClick={onRefresh} />
         </>} />
       {badgesUseFixtures && (
         <SampleDataNotice>
-          Sửa nội dung, Bật/Tắt và ước tính cấp bù chờ <code className="font-mono">PATCH /api/admin/badges/{'{id}'}</code> và API ước tính; danh sách và chi tiết đã có API thật.
-          Danh mục là 12 huy hiệu đang chạy cộng một mốc mẫu đang tắt (Hai Mươi Lăm Bài Quiz). Số người đạt đếm từ người học mẫu của màn Người học. Thay đổi mất khi tải lại trang.
+          Danh sách và chi tiết là dữ liệu thật. Thao tác sửa, bật/tắt và số người đạt hiện chạy trên dữ liệu mẫu, mất khi tải lại trang.
         </SampleDataNotice>
       )}
 
@@ -57,12 +56,12 @@ export function BadgeCatalog({ all, updatedAt, onOpen, onToggle, onRefresh, refr
           <StripCell value={count('OFF')} label="Đang tắt" dot="bg-neutral-300" active={status === 'OFF'} onClick={() => pick('OFF')} />
           <StripCell value={count('ISSUES')} label="Cần rà" dot="bg-warning" active={status === 'ISSUES'} onClick={() => pick('ISSUES')} />
           {showEarners && (
-            <StripNote title="Tổng số lần đã cấp; mỗi người nhận mỗi huy hiệu một lần">
+            <StripNote title="Mỗi người nhận mỗi huy hiệu một lần">
               <span>Lượt đã cấp</span>
               <span className="text-sm font-semibold tabular-nums text-text">{formatCount(all.reduce((s, b) => s + (b.earnerCount ?? 0), 0))}</span>
             </StripNote>
           )}
-          <StripNote push title="Màn Thành tựu của người học chưa đạt huy hiệu nào chỉ có huy hiệu đang bật">
+          <StripNote push title="Số huy hiệu đang bật trên màn Thành tựu">
             <span>Người học mới thấy</span>
             <span className="text-sm font-semibold text-text">{shelves.reduce((s, g) => s + g.items.length, 0)} huy hiệu, {shelves.length} kệ</span>
           </StripNote>
@@ -70,7 +69,7 @@ export function BadgeCatalog({ all, updatedAt, onOpen, onToggle, onRefresh, refr
       )}
 
       {shelves.length > 0 && (
-        <Panel title="Bộ sưu tập trên ứng dụng" meta="người học chưa đạt mốc nào, đúng thứ tự kệ">
+        <Panel title="Bộ sưu tập trên ứng dụng" meta="Thứ tự kệ cho người học mới">
           <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
             {shelves.map((g) => (
               <div key={g.metric} className="min-w-0">
@@ -88,7 +87,7 @@ export function BadgeCatalog({ all, updatedAt, onOpen, onToggle, onRefresh, refr
               </div>
             ))}
           </div>
-          {off.length > 0 && <p className="text-xs text-text-muted">Đang tắt nên người chưa đạt không thấy: {off.map((b) => b.name).join(', ')}.</p>}
+          {off.length > 0 && <p className="text-xs text-text-muted">Đang tắt: {off.map((b) => b.name).join(', ')}.</p>}
         </Panel>
       )}
 
@@ -111,10 +110,10 @@ export function BadgeCatalog({ all, updatedAt, onOpen, onToggle, onRefresh, refr
               <tr>
                 <th scope="col" className="px-4 py-2 font-medium">Huy hiệu</th>
                 <th scope="col" className="px-3 py-2 font-medium">Điều kiện</th>
-                <th scope="col" className="hidden px-3 py-2 font-medium xl:table-cell">Mô tả người học đọc</th>
-                <th scope="col" className="px-3 py-2 font-medium" title="Cộng một lần khi người học nhận huy hiệu">Phần thưởng</th>
-                {showEarners && <th scope="col" className="px-3 py-2 text-right font-medium" title="Số người đã nhận; vạch so với mốc nhiều người đạt nhất của chuỗi">Đã đạt</th>}
-                <th scope="col" className="hidden px-3 py-2 text-right font-medium xl:table-cell" title="Số nhỏ nhất của chuỗi quyết định vị trí kệ; còn là thứ tự phụ trên Hồ sơ">Thứ tự</th>
+                <th scope="col" className="hidden px-3 py-2 font-medium xl:table-cell">Mô tả</th>
+                <th scope="col" className="px-3 py-2 font-medium" title="Cộng một lần khi đạt">Phần thưởng</th>
+                {showEarners && <th scope="col" className="px-3 py-2 text-right font-medium" title="Số người đã đạt">Đã đạt</th>}
+                <th scope="col" className="hidden px-3 py-2 text-right font-medium xl:table-cell" title="Thứ tự kệ và thứ tự phụ trên Hồ sơ">Thứ tự</th>
                 <th scope="col" className="px-3 py-2 font-medium">Trạng thái</th>
                 <th scope="col" className="px-4 py-2"><span className="sr-only">Thao tác</span></th>
               </tr>
@@ -179,7 +178,7 @@ export function BadgeCatalog({ all, updatedAt, onOpen, onToggle, onRefresh, refr
         )}
         {all.length > 0 && visible.length === 0 && (
           <div className="space-y-3 p-12 text-center text-sm text-text-muted">
-            <p>{query.trim() ? `Không có huy hiệu khớp “${query.trim()}”.` : 'Không có huy hiệu ở trạng thái này.'}</p>
+            <p>{query.trim() ? `Không có huy hiệu khớp "${query.trim()}".` : 'Không có huy hiệu ở trạng thái này.'}</p>
             {filtered && <Button size="sm" onClick={clear}>Xóa bộ lọc</Button>}
           </div>
         )}

@@ -197,7 +197,7 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
         </div>
       </div>
 
-      {editable && <p className="text-xs text-text-muted">Sửa nội dung áp dụng cho cả người đã đạt khi ứng dụng tải lại; ngày đạt giữ nguyên và không hiện thông báo huy hiệu mới.{dirty && ' Lưu trước khi bật/tắt.'}</p>}
+      {editable && <p className="text-xs text-text-muted">Thay đổi nội dung áp dụng khi ứng dụng tải lại, giữ nguyên ngày đạt.{dirty && ' Lưu trước khi bật hoặc tắt.'}</p>}
       {stale && dirty && !conflict && <ErrorBanner message={`Máy chủ đã có phiên bản ${badge.version}; bản đang sửa là ${original.version}. Lưu sẽ bị từ chối. Nội dung đang nhập vẫn được giữ.`}><Button size="sm" disabled={busy} onClick={() => void compare()}>So sánh với bản mới</Button></ErrorBanner>}
       {error && <ErrorBanner message={error}>
         {uncertain && <Button size="sm" disabled={busy} onClick={() => void reconcile()}>Kiểm tra trên máy chủ</Button>}
@@ -223,7 +223,7 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
               </Row>
               <Row label="Cách đếm">{info ? <span className="text-text-muted">{info.rule}</span> : <span className="text-warning-dark">Admin chưa có tên chuỗi, đơn vị và cách đếm cho chỉ số “{original.metric}”; huy hiệu chỉ xem được.</span>}</Row>
             </dl>
-            <p className="text-xs text-text-muted">Muốn đổi ngưỡng thì thêm mốc mới rồi tắt mốc cũ: người đã có mốc cũ vẫn giữ nó và có thể nhận thêm mốc mới.</p>
+            <p className="text-xs text-text-muted">Để đổi ngưỡng, hãy tạo mốc mới và tắt mốc cũ để giữ nguyên huy hiệu của người đã đạt.</p>
           </section>
 
           <section className="space-y-4 border-t border-border px-5 py-4">
@@ -232,18 +232,18 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
               <Field label="Tên" required error={errors.name} hint={`${form.name.trim().length}/100 ký tự`}>
                 <input className={fieldControl} maxLength={100} value={form.name} onChange={(e) => change('name', e.target.value)} />
               </Field>
-              <Field label="Mô tả, câu điều kiện người học đọc" required error={errors.description} hint={`${form.description.trim().length}/255 ký tự. Giữ đúng ý nghĩa và điều kiện thật của huy hiệu.`}>
+              <Field label="Mô tả, câu điều kiện người học đọc" required error={errors.description} hint={`${form.description.trim().length}/255 ký tự.`}>
                 <textarea rows={2} maxLength={255} className={fieldControl} value={form.description} onChange={(e) => change('description', e.target.value)} />
               </Field>
               {thresholdMissing && (
                 <p role="status" className="flex gap-1.5 rounded-md border border-warning/40 bg-warning-light px-2 py-1.5 text-xs text-warning-dark">
                   <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                  <span>Mô tả không nêu ngưỡng {formatCount(original.threshold)}, người học có thể hiểu sai điều kiện. Gợi ý để rà lại, không chặn lưu.</span>
+                  <span>Mô tả chưa nêu ngưỡng {formatCount(original.threshold)}, người học có thể hiểu nhầm điều kiện.</span>
                 </p>
               )}
               <AssetUploadField label="Ảnh huy hiệu" type="badge" upload={uploadBadgeImage} valueKey={form.imageKey} previewUrl={draft.imageUrl}
                 error={errors.imageKey} onUploadingChange={setUploading}
-                helperText="Ảnh vuông có nền trong suốt, lưu trên MinIO. Người học thấy ảnh mới khi ứng dụng tải lại."
+                helperText="Ảnh vuông, nền trong suốt. Cập nhật khi ứng dụng tải lại."
                 onChange={(key, url) => { if (key) { setUploaded(url); change('imageKey', key); } }} />
             </> : (
               <dl className="m-0 space-y-3">
@@ -258,19 +258,19 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
 
           <section className="space-y-3 border-t border-border px-5 py-4">
             <SectionLabel>Phần thưởng</SectionLabel>
-            <p className="text-xs text-text-muted">Cộng một lần khi người học nhận huy hiệu. Đổi phần thưởng chỉ áp dụng cho người nhận sau khi lưu; người đã nhận giữ phần thưởng cũ, không cộng bù. XP này không tính vào bảng xếp hạng.</p>
+            <p className="text-xs text-text-muted">Chỉ áp dụng cho người đạt sau khi lưu; người đã đạt giữ phần thưởng cũ. XP huy hiệu không tính vào bảng xếp hạng.</p>
             {editable ? <>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Coin" error={errors.rewardCoin} hint={`0–${formatCount(REWARD_MAX)}`}>
+                <Field label="Coin" error={errors.rewardCoin} hint={`0 đến ${formatCount(REWARD_MAX)}`}>
                   <input type="number" min={0} max={REWARD_MAX} step={1} className={fieldControl} value={form.rewardCoin} onChange={(e) => change('rewardCoin', e.target.value)} />
                 </Field>
-                <Field label="XP" error={errors.rewardXp} hint={`0–${formatCount(REWARD_MAX)}, không nhân Booster`}>
+                <Field label="XP" error={errors.rewardXp} hint={`0 đến ${formatCount(REWARD_MAX)}, không nhân Booster`}>
                   <input type="number" min={0} max={REWARD_MAX} step={1} className={fieldControl} value={form.rewardXp} onChange={(e) => change('rewardXp', e.target.value)} />
                 </Field>
               </div>
-              {lastTier && !form.rewardItemCode && <p role="status" className="text-xs text-warning-dark">Mốc cuối của chuỗi: theo quy ước thưởng 1 khung (avatar hoặc thẻ) cùng XP.</p>}
+              {lastTier && !form.rewardItemCode && <p role="status" className="text-xs text-warning-dark">Mốc cuối của chuỗi thường thưởng kèm 1 khung (avatar hoặc thẻ).</p>}
               <RewardItemPicker value={form.rewardItemCode} savedCode={original.rewardItemCode} types={['AVATAR_FRAME', 'CARD_FRAME']} unsold
-                savedHint="khung đã lưu trữ vẫn được cấp cho người đạt huy hiệu; chọn khung khác thì cần khung đã phát hành."
+                savedHint="khung đã lưu trữ vẫn được cấp cho người đạt huy hiệu; muốn đổi khung khác cần chọn khung đã phát hành."
                 onChange={(code) => { setForm((f) => ({ ...f, rewardItemCode: code })); setErrors((e) => ({ ...e, rewardItemCode: undefined })); }} />
               {errors.rewardItemCode && <p role="alert" className="text-xs text-danger-dark">{errors.rewardItemCode}</p>}
             </> : <p className="text-body">{rewardLabel(original)}</p>}
@@ -279,10 +279,10 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
           <section className="space-y-2 border-t border-border px-5 pb-5 pt-4">
             <SectionLabel>Thứ tự</SectionLabel>
             {editable
-              ? <Field label="Thứ tự hiển thị" error={errors.sortOrder} hint="Số nhỏ nhất của chuỗi quyết định vị trí kệ; số này còn là thứ tự phụ trên Hồ sơ khi nhiều huy hiệu đạt cùng lúc. Trong kệ, mốc luôn xếp theo ngưỡng.">
+              ? <Field label="Thứ tự hiển thị" error={errors.sortOrder} hint="Số nhỏ nhất trong chuỗi quyết định vị trí kệ; các mốc trong kệ luôn xếp theo ngưỡng.">
                 <input type="number" step={1} className={cn(fieldControl, 'w-32')} value={form.sortOrder} onChange={(e) => change('sortOrder', e.target.value)} />
               </Field>
-              : <p className="text-body tabular-nums">{original.sortOrder}<span className="ml-3 text-xs text-text-muted">Số nhỏ nhất của chuỗi quyết định vị trí kệ; trong kệ, mốc xếp theo ngưỡng.</span></p>}
+              : <p className="text-body tabular-nums">{original.sortOrder}<span className="ml-3 text-xs text-text-muted">Số nhỏ nhất trong chuỗi quyết định vị trí kệ; các mốc trong kệ luôn xếp theo ngưỡng.</span></p>}
           </section>
         </fieldset>
 
@@ -295,7 +295,7 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
               <AppCard badge={draft} unit={info?.unit} earned />
               <AppCard badge={draft} unit={info?.unit} />
             </div>
-            <p className="text-xs text-text-muted">Màn chi tiết khi chạm vào thẻ (người chưa đạt)</p>
+            <p className="text-xs text-text-muted">Chi tiết thẻ (chưa đạt)</p>
             <div className="grid justify-items-center gap-2 rounded-lg border border-border p-3 text-center">
               <BadgeArtifact imageUrl={draft.imageUrl} state="locked" size={88} />
               <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-2xs font-bold uppercase text-neutral-600">Đang khóa</span>
@@ -318,7 +318,7 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
               </div>
               {info?.sheetNote && <p className="w-full rounded-md bg-surface-subtle p-2 text-left text-xs text-text-muted">{info.sheetNote}</p>}
             </div>
-            <p className="text-xs text-text-muted">Chuỗi “{info?.title ?? draft.metric}” trên lưới, theo thứ tự ngưỡng</p>
+            <p className="text-xs text-text-muted">Chuỗi "{info?.title ?? draft.metric}" trên lưới, xếp theo ngưỡng</p>
             <div className="flex items-end justify-center gap-4 overflow-x-auto rounded-lg bg-surface-subtle px-2 pb-1.5 pt-3">
               {shelf.map((b) => (
                 <div key={b.id} className={cn('grid justify-items-center gap-1 text-xs tabular-nums', b.id === draft.id ? 'font-semibold text-text' : 'text-text-muted')}>
@@ -334,9 +334,9 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
             <SectionLabel>Tác động</SectionLabel>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
               <dt className="text-text-muted">Người đã đạt</dt>
-              <dd>{original.earnerCount === null ? 'Chưa có số liệu' : <span className="tabular-nums">{formatCount(original.earnerCount)} người</span>}<span className="block text-text-muted">Thấy nội dung mới nhất khi ứng dụng tải lại; vẫn giữ huy hiệu nếu nó bị tắt.</span></dd>
+              <dd>{original.earnerCount === null ? 'Chưa có số liệu' : <span className="tabular-nums">{formatCount(original.earnerCount)} người</span>}<span className="block text-text-muted">Thấy nội dung mới khi tải lại ứng dụng; vẫn giữ huy hiệu nếu bị tắt.</span></dd>
               <dt className="text-text-muted">Người chưa đạt</dt>
-              <dd>{original.isActive ? 'Thấy huy hiệu kèm tiến độ; nhận khi đủ ngưỡng và ứng dụng đồng bộ.' : 'Không thấy huy hiệu đang tắt.'}</dd>
+              <dd>{original.isActive ? 'Thấy huy hiệu kèm tiến độ và nhận khi đủ ngưỡng.' : 'Không thấy huy hiệu đang tắt.'}</dd>
               <dt className="text-text-muted">Vị trí</dt>
               <dd>
                 {rankDraft.at > 0 ? <>Thứ <span className="tabular-nums">{rankDraft.at}/{rankDraft.of}</span> trên màn Thành tựu{!original.isActive && ' khi bật'}</> : '—'}
@@ -372,7 +372,7 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
               <tbody className="divide-y divide-border">{diff.map((k) => <tr key={k}><td className="py-1.5 pr-3 font-medium">{FIELD_LABEL[k]}</td><td className="break-words py-1.5 pr-3">{shown(form, k)}</td><td className="break-words py-1.5">{shown(toForm(server), k)}</td></tr>)}</tbody>
             </table>
           ) : <p>Nội dung đang nhập trùng bản trên máy chủ; chỉ phiên bản thay đổi.</p>}
-          <p className="text-text-muted">Muốn giữ phần của mình: đóng hộp thoại, chép lại giá trị cần giữ, rồi dùng bản máy chủ và nhập lại.</p>
+          <p className="text-text-muted">Nếu cần giữ lại nội dung đang nhập, hãy đóng hộp thoại để sao chép trước khi tải bản máy chủ.</p>
         </ConfirmModal>
       )}
     </div>

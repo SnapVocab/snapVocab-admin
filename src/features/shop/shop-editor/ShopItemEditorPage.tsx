@@ -172,8 +172,7 @@ const PriceGuard: React.FC<{ price: number | null | undefined; band: PriceBand |
           <span>
             {hint === 'ABOVE'
               ? `Cảnh báo giá cao bất thường: Vượt hơn ${factor}× giá cao nhất của ${what} đang bán.`
-              : `Cảnh báo giá thấp bất thường: Thấp hơn ${factor}× so với giá thấp nhất của ${what} đang bán.`}{' '}
-            Gợi ý rà soát để tránh lạm phát/phá giá kinh tế.
+              : `Cảnh báo giá thấp bất thường: Thấp hơn ${factor}× so với giá thấp nhất của ${what} đang bán.`}
           </span>
         </div>
       )}
@@ -436,7 +435,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setGeneralError('Vui lòng kiểm tra lại các trường có lỗi bên dưới.');
+      setGeneralError('Kiểm tra lại các trường đang báo lỗi.');
       return false;
     }
 
@@ -507,7 +506,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
       const published = await reasonPrompt.run((reason) => publishMutation.mutateAsync({ id: itemId, reason }));
       loadItem(published);
       setIsPublishModalOpen(false);
-      onToast?.(`Vật phẩm "${published.name}" đã được phát hành thành công.`);
+      onToast?.(`Đã phát hành "${published.name}".`);
       onSaved?.(published);
     } catch (err) {
       if (err instanceof ReasonCancelled) return; // still a draft; the publish dialog stays open
@@ -550,7 +549,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
     try {
       await deleteMutation.mutateAsync(itemId);
       setIsDeleteModalOpen(false);
-      onToast?.(`Đã xóa bản nháp thành công.`);
+      onToast?.(`Đã xóa bản nháp.`);
       onBack();
     } catch (err) {
       const mapped = mapBackendErrorsToFields(err);
@@ -818,7 +817,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
                 onChange={(e) => handleFieldChange('description', e.target.value)}
                 disabled={!isEditable('description') || isSaving}
                 rows={2}
-                placeholder="Mô tả công dụng hoặc đặc điểm nổi bật của vật phẩm..."
+                placeholder="Mô tả ngắn về công dụng của vật phẩm..."
                 className={`w-full px-3 py-2 text-body rounded-lg border bg-surface text-text resize-none ${
                   fieldErrors.description
                     ? 'border-danger bg-danger-light/30 ring-1 ring-danger'
@@ -907,7 +906,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
             <div className="pt-3 border-t border-border/70">
               <AssetUploadField
                 label="Ảnh khung thẻ"
-                helperText="Ảnh 1080×1440 (3:4), nền trong suốt, ≤ 500 KB. Trang trí chỉ nằm ở viền (tối đa 9% mỗi cạnh); cửa sổ giữa phải trong suốt hoàn toàn theo file mẫu template_guide.png."
+                helperText="Ảnh 1080×1440 (3:4), nền trong suốt, tối đa 500 KB. Họa tiết chỉ nằm ở viền (tối đa 9% mỗi cạnh), giữ phần giữa trong suốt hoàn toàn."
                 type="cardFrame"
                 valueKey={formData.frameAssetKey}
                 previewUrl={previewUrls.frameAssetUrl}
@@ -1138,7 +1137,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
                     type="text"
                     disabled
                     value=""
-                    placeholder="Bật “Cho phép mua” để đặt giá"
+                    placeholder='Bật "Cho phép mua" để đặt giá'
                     className="w-full pl-9 pr-3 py-2 text-body rounded-lg border border-border bg-surface-subtle text-text-muted cursor-not-allowed"
                   />
                 )}
@@ -1180,7 +1179,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
               {fieldErrors.sortOrder ? (
                 <p id="shop-sortOrder-error" className="text-xs text-danger-dark">{fieldErrors.sortOrder}</p>
               ) : (
-                <p className="text-xs text-text-muted">Số nhỏ hơn sẽ hiển thị trước trong Shop.</p>
+                <p className="text-xs text-text-muted">Số nhỏ hơn hiển thị trước trong Cửa hàng.</p>
               )}
             </div>
           </div>
@@ -1327,9 +1326,9 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
       <ConfirmModal
         isOpen={showLeaveConfirm}
         tone="warning"
-        title="Rời màn hình soạn thảo?"
-        description="Bạn có thay đổi chưa lưu trong vật phẩm này. Rời màn hình sẽ hủy bỏ toàn bộ chỉnh sửa vừa nhập."
-        confirmLabel="Bỏ thay đổi & Quay lại"
+        title="Bỏ thay đổi chưa lưu?"
+        description="Bạn có thay đổi chưa lưu. Nếu rời đi, các chỉnh sửa vừa nhập sẽ bị hủy."
+        confirmLabel="Bỏ thay đổi và quay lại"
         cancelLabel="Ở lại tiếp tục"
         confirmVariant="danger"
         onConfirm={() => {
@@ -1338,14 +1337,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
           onBack();
         }}
         onClose={() => setShowLeaveConfirm(false)}
-      >
-        <div className="rounded-lg border border-warning/30 bg-warning-light/70 p-3 text-xs text-warning-dark leading-relaxed">
-          <p className="font-semibold mb-0.5">Mẹo lưu dữ liệu:</p>
-          <p>
-            Nhấn <span className="font-bold underline">"Lưu bản nháp"</span> ở góc trên bên phải nếu bạn muốn lưu lại tiến độ trước khi quay lại danh sách.
-          </p>
-        </div>
-      </ConfirmModal>
+      />
     </div>
   );
 };

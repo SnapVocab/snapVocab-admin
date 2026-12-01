@@ -255,7 +255,7 @@ export function mapBackendErrorsToFields(
     // 3. Map specific shop error codes
     switch (error.code) {
       case 'SHOP_ITEM_CODE_EXISTS':
-        fieldErrors.code = 'Mã code này đã tồn tại trong hệ thống. Vui lòng chọn mã khác.';
+        fieldErrors.code = 'Mã code này đã tồn tại. Chọn mã khác.';
         break;
       case 'INVALID_PRICE':
         fieldErrors.price = 'Giá vật phẩm không hợp lệ (phải từ 1 đến 100,000 Coin khi mở bán).';
@@ -337,7 +337,7 @@ export function validateAssetFile(
   if (!allowedMime.includes(file.type)) {
     return {
       valid: false,
-      error: 'Định dạng file không hợp lệ. Chỉ chấp nhận định dạng PNG hoặc WebP.',
+      error: 'Chỉ hỗ trợ file PNG hoặc WebP.',
     };
   }
 
@@ -345,7 +345,7 @@ export function validateAssetFile(
   if (file.size > maxKb * 1024) {
     return {
       valid: false,
-      error: `Dung lượng file vượt quá giới hạn cho phép (${(file.size / 1024).toFixed(1)} KB > ${maxKb} KB).`,
+      error: `Dung lượng file vượt quá ${maxKb} KB (${(file.size / 1024).toFixed(1)} KB).`,
     };
   }
 
