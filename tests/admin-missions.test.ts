@@ -55,13 +55,15 @@ test('Changing quiz to non-quiz clears filters explicitly in PATCH', () => {
   assert.equal(patch.minQuizAccuracyPercent, null); assert.equal(patch.quizRequestedCount, null);
   assert.ok(validateForm({ ...form, quizRequestedCount: '5' }).quizRequestedCount);
 });
-test('Ten MVP presets pin category, trigger and eligibility; booster is activation', () => {
-  assert.equal(presets.length, 10);
+test('Twelve MVP presets pin category, trigger and eligibility; booster is activation', () => {
+  assert.equal(presets.length, 12);
   assert.equal(presets.find(p => p.key === 'STUDY_10_CARDS')?.eligibilityRule, 'HAS_STUDY_CARDS_FOR_TARGET');
   assert.equal(presets.find(p => p.key === 'SCAN_SAVE_3_WORDS')?.triggerEvent, 'SCAN_WORD_SAVED');
   assert.equal(presets.find(p => p.key === 'KEEP_DAILY_STREAK')?.triggerEvent, 'LEARNING_ACTIVITY_RECORDED');
   assert.equal(presets.find(p => p.key === 'USE_XP_BOOSTER')?.triggerEvent, 'BOOSTER_USED');
   assert.equal(presets.find(p => p.key === 'STUDY_5_CARDS')?.triggerEvent, 'SRS_REVIEW_COMPLETED');
+  assert.equal(presets.find(p => p.key === 'PRONUNCIATION_5_WORDS')?.triggerEvent, 'PRONUNCIATION_PRACTICED');
+  assert.equal(presets.find(p => p.key === 'PRONUNCIATION_GOOD_3')?.minQuizAccuracyPercent, '80');
 });
 test('Transport unwraps real envelope and separates save from activation', async () => {
   const old = globalThis.fetch;
@@ -96,6 +98,9 @@ test('List renders real catalog, accurate NONE wording, and no prototype chest/a
   client.setQueryData(missionKeys.list, [{ ...item, isActive: false }]);
   const empty = renderToStaticMarkup(React.createElement(QueryClientProvider, { client }, React.createElement(AdminMissionsPage, { onDirtyChange: () => {} })));
   assert.ok(empty.includes('Chưa kích hoạt')); assert.ok(!empty.includes('Không đạt'));
+  client.setQueryData(missionKeys.list, [{ ...item, id: 2, code: 'PRONUNCIATION_5_WORDS', category: 'PRONUNCIATION', triggerEvent: 'PRONUNCIATION_PRACTICED', name: 'Luyện phát âm 5 từ' }]);
+  const pronHtml = renderToStaticMarkup(React.createElement(QueryClientProvider, { client }, React.createElement(AdminMissionsPage, { onDirtyChange: () => {} })));
+  assert.ok(pronHtml.includes('Luyện phát âm 5 từ'));
   client.clear();
 });
 test('Create editor renders Shop-style form and explicit inactive state', () => {

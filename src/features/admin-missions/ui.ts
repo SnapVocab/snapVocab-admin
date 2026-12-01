@@ -1,6 +1,6 @@
-import { BookOpen, Flame, Layers, ListChecks, RotateCcw, ScanLine, ShoppingBag } from 'lucide-react';
+import { BookOpen, Flame, Layers, ListChecks, Mic, RotateCcw, ScanLine, ShoppingBag } from 'lucide-react';
 import { ApiClientError } from '../../lib/api-client';
-export const categoryIcons = { SCAN: ScanLine, VOCABULARY: BookOpen, FLASHCARD: Layers, SRS: RotateCcw, QUIZ: ListChecks, RETENTION: Flame, SHOP: ShoppingBag };
+export const categoryIcons = { SCAN: ScanLine, VOCABULARY: BookOpen, FLASHCARD: Layers, SRS: RotateCcw, QUIZ: ListChecks, PRONUNCIATION: Mic, RETENTION: Flame, SHOP: ShoppingBag };
 export const isApiError = (e: unknown, code: string) => e instanceof ApiClientError && e.code === code;
 export const inputClass = 'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:bg-surface-subtle disabled:text-text-muted';
 export function errorMessage(error: unknown): string {

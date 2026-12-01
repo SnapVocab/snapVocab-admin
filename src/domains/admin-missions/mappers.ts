@@ -1,6 +1,6 @@
 import type { CreateMission, MissionCategory, MissionContent, MissionForm, MissionTemplate, MissionTrigger, SaveMission } from './types';
 
-export const categoryLabels = { SCAN: 'Quét ảnh', VOCABULARY: 'Từ vựng', FLASHCARD: 'Flashcard', SRS: 'Ôn tập SRS', QUIZ: 'Quiz', RETENTION: 'Duy trì học', SHOP: 'Cửa hàng' };
+export const categoryLabels: Record<MissionCategory, string> = { SCAN: 'Quét ảnh', VOCABULARY: 'Từ vựng', FLASHCARD: 'Flashcard', SRS: 'Ôn tập SRS', QUIZ: 'Quiz', PRONUNCIATION: 'Phát âm', RETENTION: 'Duy trì học', SHOP: 'Cửa hàng' };
 export const eligibilityLabels = { NONE: 'Không có điều kiện cấp', HAS_IDLE_XP_BOOSTER: 'Có booster XP chưa dùng', HAS_PURCHASABLE_ITEM: 'Có vật phẩm mua được', HAS_STUDY_CARDS_FOR_TARGET: 'Có đủ thẻ học hôm nay cho mục tiêu' };
 export const invariantHint = 'Chỉ kiểm tra điều kiện tối thiểu: catalog đủ cấp 5 nhiệm vụ mỗi ngày cho người học không có điều kiện cấp nào. Không bảo đảm mọi nhiệm vụ hợp với mọi người học.';
 export const presets = [
@@ -11,6 +11,8 @@ export const presets = [
   { key: 'SCAN_SAVE_3_WORDS', label: 'Lưu từ từ ảnh quét', category: 'SCAN', triggerEvent: 'SCAN_WORD_SAVED', eligibilityRule: 'NONE', targetValue: '3', minQuizAccuracyPercent: '', quizRequestedCount: '', unit: 'từ' },
   { key: 'STUDY_5_CARDS', label: 'Học hoặc ôn thẻ', category: 'SRS', triggerEvent: 'SRS_REVIEW_COMPLETED', eligibilityRule: 'NONE', targetValue: '5', minQuizAccuracyPercent: '', quizRequestedCount: '', unit: 'thẻ' },
   { key: 'STUDY_10_CARDS', label: 'Học hoặc ôn 10 thẻ', category: 'SRS', triggerEvent: 'SRS_REVIEW_COMPLETED', eligibilityRule: 'HAS_STUDY_CARDS_FOR_TARGET', targetValue: '10', minQuizAccuracyPercent: '', quizRequestedCount: '', unit: 'thẻ' },
+  { key: 'PRONUNCIATION_5_WORDS', label: 'Luyện phát âm từ', category: 'PRONUNCIATION', triggerEvent: 'PRONUNCIATION_PRACTICED', eligibilityRule: 'NONE', targetValue: '5', minQuizAccuracyPercent: '', quizRequestedCount: '', unit: 'từ' },
+  { key: 'PRONUNCIATION_GOOD_3', label: 'Phát âm đạt độ chính xác', category: 'PRONUNCIATION', triggerEvent: 'PRONUNCIATION_PRACTICED', eligibilityRule: 'NONE', targetValue: '3', minQuizAccuracyPercent: '80', quizRequestedCount: '', unit: 'lượt' },
   { key: 'KEEP_DAILY_STREAK', label: 'Có hoạt động học trong ngày', category: 'RETENTION', triggerEvent: 'LEARNING_ACTIVITY_RECORDED', eligibilityRule: 'NONE', targetValue: '1', minQuizAccuracyPercent: '', quizRequestedCount: '', unit: 'hoạt động' },
   { key: 'USE_XP_BOOSTER', label: 'Kích hoạt booster XP', category: 'SHOP', triggerEvent: 'BOOSTER_USED', eligibilityRule: 'HAS_IDLE_XP_BOOSTER', targetValue: '1', minQuizAccuracyPercent: '', quizRequestedCount: '', unit: 'lần' },
   { key: 'BUY_SHOP_ITEM', label: 'Mua vật phẩm Shop', category: 'SHOP', triggerEvent: 'SHOP_ITEM_PURCHASED', eligibilityRule: 'HAS_PURCHASABLE_ITEM', targetValue: '1', minQuizAccuracyPercent: '', quizRequestedCount: '', unit: 'lần' },
@@ -22,7 +24,9 @@ export function supportedPreset(value: Pick<MissionContent, 'category' | 'trigge
 export function matchPreset(f: Pick<MissionForm, 'category' | 'triggerEvent' | 'eligibilityRule' | 'minQuizAccuracyPercent' | 'quizRequestedCount'>) {
   return presets.find(p => p.category === f.category && p.triggerEvent === f.triggerEvent && p.eligibilityRule === f.eligibilityRule
     && (f.triggerEvent !== 'QUIZ_COMPLETED' || (p.quizRequestedCount === f.quizRequestedCount
-      && (p.key === 'QUIZ_SCORE_80' ? f.minQuizAccuracyPercent !== '' : p.minQuizAccuracyPercent === f.minQuizAccuracyPercent))));
+      && (p.key === 'QUIZ_SCORE_80' ? f.minQuizAccuracyPercent !== '' : p.minQuizAccuracyPercent === f.minQuizAccuracyPercent)))
+    && (f.triggerEvent !== 'PRONUNCIATION_PRACTICED'
+      || (p.key === 'PRONUNCIATION_GOOD_3' ? f.minQuizAccuracyPercent !== '' : f.minQuizAccuracyPercent === '')));
 }
 /** Slots 1–4 groups (MissionCategory.isCore): a slot without candidates falls back to the ones left after every slot with its own candidates has picked. */
 export const isCore = (c: MissionCategory) => c !== 'RETENTION' && c !== 'SHOP';
@@ -156,7 +160,8 @@ export function validateForm(f: MissionForm): Record<string, string> {
     if (!/^\d+$/.test(raw) || !Number.isInteger(n) || n < min || n > max) errors[field] = `Nhập số nguyên từ ${min} đến ${max}.`;
   }
   if (f.quizRequestedCount !== '' && !['5', '10', '20'].includes(f.quizRequestedCount)) errors.quizRequestedCount = 'Chọn 5, 10 hoặc 20 câu.';
-  if (f.triggerEvent !== 'QUIZ_COMPLETED' && (f.quizRequestedCount || f.minQuizAccuracyPercent)) errors.quizRequestedCount = 'Bộ lọc này chỉ dùng cho quiz.';
+  if (f.triggerEvent !== 'QUIZ_COMPLETED' && f.quizRequestedCount) errors.quizRequestedCount = 'Bộ lọc này chỉ dùng cho quiz.';
+  if (f.triggerEvent !== 'QUIZ_COMPLETED' && f.triggerEvent !== 'PRONUNCIATION_PRACTICED' && f.minQuizAccuracyPercent) errors.minQuizAccuracyPercent = 'Bộ lọc này chỉ dùng cho quiz hoặc phát âm.';
   if (!f.rewardItemCode && Number(f.rewardCoin) <= 0 && Number(f.rewardXp) <= 0) errors.rewardCoin = 'Cần Coin, XP hoặc một vật phẩm thưởng.';
   return errors;
 }
@@ -188,6 +193,6 @@ export function formDiff(draft: MissionForm, server: MissionForm) {
     .map(k => ({ key: k, label: formLabels[k], draft: draft[k] || '—', server: server[k] || '—' }));
 }
 export function objective(item: Pick<MissionContent, 'targetValue' | 'triggerEvent' | 'quizRequestedCount' | 'minQuizAccuracyPercent'>) {
-  const verb = { TOPIC_ITEM_CREATED: 'Thêm từ mới', QUIZ_COMPLETED: 'Hoàn thành quiz', LEARNING_ACTIVITY_RECORDED: 'Ghi nhận hoạt động học', SHOP_ITEM_PURCHASED: 'Mua vật phẩm', BOOSTER_USED: 'Kích hoạt booster', SRS_REVIEW_COMPLETED: 'Học hoặc ôn thẻ', SCAN_WORD_SAVED: 'Lưu từ từ ảnh quét' }[item.triggerEvent];
+  const verb = { TOPIC_ITEM_CREATED: 'Thêm từ mới', QUIZ_COMPLETED: 'Hoàn thành quiz', LEARNING_ACTIVITY_RECORDED: 'Ghi nhận hoạt động học', SHOP_ITEM_PURCHASED: 'Mua vật phẩm', BOOSTER_USED: 'Kích hoạt booster', SRS_REVIEW_COMPLETED: 'Học hoặc ôn thẻ', SCAN_WORD_SAVED: 'Lưu từ từ ảnh quét', PRONUNCIATION_PRACTICED: 'Luyện phát âm' }[item.triggerEvent] ?? item.triggerEvent;
   return `${verb}: ${item.targetValue}${item.quizRequestedCount ? ` · ${item.quizRequestedCount} câu/bài` : ''}${item.minQuizAccuracyPercent ? ` · chính xác ≥ ${item.minQuizAccuracyPercent}%` : ''}`;
 }

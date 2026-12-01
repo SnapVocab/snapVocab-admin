@@ -1,5 +1,5 @@
 /** AdminBadgeDTO (docs/decisions/badges.md §8.4). P1 reads it; P2 (PATCH, refill estimate) is MOCK until built (config.ts). */
-export type BadgeMetric = 'LONGEST_STREAK_DAYS' | 'QUIZ_COMPLETED' | 'PERFECT_QUIZ' | 'DISTINCT_WORDS_ADDED';
+export type BadgeMetric = 'LONGEST_STREAK_DAYS' | 'QUIZ_COMPLETED' | 'PERFECT_QUIZ' | 'DISTINCT_WORDS_ADDED' | 'PRONUNCIATION_PRACTICED';
 
 export interface AdminBadge {
   id: number;
