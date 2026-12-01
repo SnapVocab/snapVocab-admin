@@ -29,11 +29,14 @@ export function setLeaveGuard(guard: (() => boolean) | null) {
   leaveGuard = guard;
 }
 
-/** Programmatic navigation. Shell links ask the leave guard themselves; pages navigate after their own checks. */
+/**
+ * Programmatic navigation. Shell links ask the leave guard themselves; pages navigate after their own checks.
+ * A query string (`/learners?filter=NEVER`) stays in the URL for the page to read; routes match the path only.
+ */
 export function navigate(path: string, { replace = false } = {}) {
-  if (path === current) return;
+  if (path === window.location.pathname + window.location.search) return;
   window.history[replace ? 'replaceState' : 'pushState'](null, '', path);
-  commit(path);
+  commit(path.split('?')[0]);
 }
 
 export const usePathname = () =>

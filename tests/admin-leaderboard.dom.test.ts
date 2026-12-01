@@ -92,6 +92,25 @@ test('D3: the previous week is a separate snapshot: settled, no trend, no time l
   assert.equal(document.querySelectorAll('tbody [title*="00:00 hôm nay"]').length, 0, 'no trend column content');
 });
 
+test('D5: the phone preview shows trend marks and the gap line on this week only, as the app does', async () => {
+  const board = fixtureBoard('CURRENT');
+  // Same learners and ranks on both tabs, so only the tab differs.
+  serve({ CURRENT: ok(board), PREVIOUS: ok({ ...board, isFinal: true }) });
+  const second = board.entries.find(r => r.rank === 2 && !r.tied)!;
+  const phone = () => [...document.querySelectorAll('[role="dialog"] ul')].at(-1)!.textContent!;
+  const gapLine = () => document.querySelector('[role="dialog"]')!.textContent!.includes('để vượt hạng 1');
+  await render();
+  await waitFor(() => rows().length, 'current');
+  await click(byName(second.displayName));
+  assert.match(phone(), /[▲▼—]/);
+  assert.ok(gapLine(), 'gap line on this week');
+  await click(byName('Tuần trước'));
+  await waitFor(() => text().includes('Đã chốt'), 'previous');
+  await click(byName(second.displayName));
+  assert.doesNotMatch(phone(), /[▲▼—]/);
+  assert.ok(!gapLine(), 'no gap line on the previous week');
+});
+
 test('D4: an API that is not there yet is named in the error; an empty Monday board explains itself', async () => {
   serve({ CURRENT: () => json(404, { statusCode: 404, error: 'NOT_FOUND', data: null }) });
   await render();

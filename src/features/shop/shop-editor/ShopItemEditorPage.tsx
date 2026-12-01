@@ -45,6 +45,7 @@ import { SaleStateBadge, ShopItemStatusBadge } from '../components/ShopItemStatu
 import { ShopItemPreview } from '../components/ShopItemPreview';
 import { Badge, Button, ConfirmModal, SectionLabel } from '../../../components/ui';
 import { TargetHistory } from '../../activity-log/TargetHistory';
+import { ShopItemPerformance } from './ShopItemPerformance';
 import { AssetUploadField } from '../components/AssetUploadField';
 import {
   PublishConfirmationModal,
@@ -1253,6 +1254,8 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
         {/* RIGHT RAIL: learner preview, then lifecycle */}
         <div className="space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100vh-10rem)] xl:overflow-y-auto">
           <ShopItemPreview form={formData} iconUrl={previewUrls.iconUrl} frameUrl={previewUrls.frameAssetUrl} />
+
+          {mode === 'edit' && existingItem?.publishedAt && <ShopItemPerformance item={existingItem} />}
 
           {mode === 'edit' && existingItem && (
             <div className="space-y-3 rounded-lg border border-border bg-surface p-4">

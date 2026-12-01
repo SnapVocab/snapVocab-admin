@@ -13,7 +13,7 @@ export const n = (x: number) => x.toLocaleString('vi-VN');
 export const ANOMALY = {
   /** ≈ 8 perfect 20-question quizzes in one clock hour (4 under Booster). */
   peakHourXp: 1_500,
-  /** ≈ 500 first reviews per study day (250 under Booster). */
+  /** On average ≈ 500 first reviews per day with reviews (250 under Booster). */
   reviewXpPerDay: 1_000,
 } as const;
 
@@ -25,9 +25,10 @@ export function flagsOf(r: AdminLeaderboardRow): Flag[] {
   if (r.peakHourXp >= ANOMALY.peakHourXp) {
     flags.push({ key: 'PEAK_HOUR', label: 'Nhiều XP trong một giờ', detail: `${n(r.peakHourXp)} XP trong một giờ (ngưỡng ${n(ANOMALY.peakHourXp)})` });
   }
-  const perDay = r.activeDays ? Math.round(r.reviewXp / r.activeDays) : 0;
+  // Over days with review XP only, so quiz-only days do not dilute a review burst. Compared before rounding.
+  const perDay = r.reviewDays ? r.reviewXp / r.reviewDays : 0;
   if (perDay >= ANOMALY.reviewXpPerDay) {
-    flags.push({ key: 'REVIEW_BURST', label: 'Ôn thẻ dồn dập', detail: `${n(perDay)} XP ôn thẻ mỗi ngày học (ngưỡng ${n(ANOMALY.reviewXpPerDay)})` });
+    flags.push({ key: 'REVIEW_BURST', label: 'Ôn thẻ dồn dập', detail: `Trung bình ${n(Math.floor(perDay))} XP ôn thẻ mỗi ngày có ôn thẻ (ngưỡng ${n(ANOMALY.reviewXpPerDay)})` });
   }
   return flags;
 }

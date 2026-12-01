@@ -30,10 +30,16 @@ const ACTIVITY_TEXT = { ACTIVE_7D: 'text-text', IDLE: 'text-text', DORMANT_30D: 
 const PAGE_SIZE = 20;
 const num = (x: number) => x.toLocaleString('vi-VN');
 
+/** `/learners?filter=NEVER`: the strip cell a link opens on (Phân tích → Nhóm cần chú ý). */
+const cellFromUrl = (): Cell => {
+  const f = new URLSearchParams(window.location.search).get('filter');
+  return CELLS.some((c) => c.key === f) ? (f as Cell) : 'ALL';
+};
+
 export function LearnerDirectory() {
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
-  const [cell, setCell] = useState<Cell>('ALL');
+  const [cell, setCell] = useState<Cell>(cellFromUrl);
   const [sort, setSort] = useState<LearnerSort>('lastStudied');
   const [page, setPage] = useState(0);
   useEffect(() => {
@@ -48,7 +54,11 @@ export function LearnerDirectory() {
   // Fixtures run on a fixed clock so "x ngày trước" matches the sample data.
   const now = learnersUseFixtures ? FIXTURE_NOW : new Date();
   const filtered = Boolean(q.trim()) || cell !== 'ALL';
-  const choose = (next: Cell) => { setCell(next); setPage(0); };
+  const choose = (next: Cell) => {
+    setCell(next); setPage(0);
+    // The link's filter is a starting point; once changed here, a reload must not bring it back.
+    if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
+  };
   const open = (id: number) => navigate(`/learners/${id}`);
 
   return (

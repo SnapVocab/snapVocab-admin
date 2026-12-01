@@ -10,7 +10,7 @@ import type { AdminLeaderboardRow } from '../src/domains/admin-leaderboard/types
 
 const row = (userId: number, score: number, rank: number, extra: Partial<AdminLeaderboardRow> = {}): AdminLeaderboardRow => ({
   rank, tied: false, userId, displayName: `Người ${userId}`, email: `u${userId}@example.com`, score, reachedAt: '2026-10-20T03:00:00Z',
-  reviewXp: 0, quizXp: score, bonusXp: 0, events: 1, activeDays: 1, peakHourXp: score, rankChange: null, ...extra,
+  reviewXp: 0, quizXp: score, bonusXp: 0, events: 1, activeDays: 1, reviewDays: 0, peakHourXp: score, rankChange: null, ...extra,
 });
 // leaderboard_backend.md §3.3: scores 120, 90, 90, 90, 40.
 const spec = [row(7, 120, 1), row(3, 90, 2, { tied: true }), row(9, 90, 2, { tied: true }), row(12, 90, 2, { tied: true }), row(5, 40, 5)];
@@ -50,9 +50,16 @@ test('LB2: gap to pass the group above (LB-07) uses the lowest row of that group
 test('LB3: "Cần xem" thresholds are inclusive and explain themselves', () => {
   assert.deepEqual(flagsOf(row(1, 2000, 1, { peakHourXp: ANOMALY.peakHourXp - 1 })), []);
   assert.deepEqual(flagsOf(row(1, 2000, 1, { peakHourXp: ANOMALY.peakHourXp })).map(f => f.key), ['PEAK_HOUR']);
-  const farm = row(2, 2400, 1, { reviewXp: 2000, quizXp: 400, activeDays: 2, peakHourXp: 400 });
+  const farm = row(2, 2400, 1, { reviewXp: 2000, quizXp: 400, activeDays: 2, reviewDays: 2, peakHourXp: 400 });
   assert.deepEqual(flagsOf(farm).map(f => f.key), ['REVIEW_BURST']);
-  assert.match(flagsOf(farm)[0].detail, /1\.000 XP ôn thẻ mỗi ngày học/);
+  assert.match(flagsOf(farm)[0].detail, /Trung bình 1\.000 XP ôn thẻ mỗi ngày có ôn thẻ/);
+  // 1.000 review XP in one day, quiz only on four others: still a burst (the old activeDays divisor gave 200).
+  const oneDay = row(3, 1400, 1, { reviewXp: 1000, quizXp: 400, activeDays: 5, reviewDays: 1, peakHourXp: 400 });
+  assert.deepEqual(flagsOf(oneDay).map(f => f.key), ['REVIEW_BURST']);
+  // 999,5 per day stays under the line even though it rounds to 1.000.
+  assert.deepEqual(flagsOf(row(4, 1999, 1, { reviewXp: 1999, quizXp: 0, activeDays: 2, reviewDays: 2, peakHourXp: 400 })), []);
+  // No review day: no ratio, no flag.
+  assert.deepEqual(flagsOf(row(5, 2000, 1, { reviewXp: 0, quizXp: 2000, activeDays: 3, reviewDays: 0, peakHourXp: 400 })), []);
   const flagged = fixtureBoard('CURRENT').entries.filter(r => flagsOf(r).length).map(r => [r.userId, flagsOf(r)[0].key]);
   assert.deepEqual(flagged, [[126, 'PEAK_HOUR'], [143, 'REVIEW_BURST']]);
   assert.deepEqual(fixtureBoard('PREVIOUS').entries.filter(r => flagsOf(r).length), []);

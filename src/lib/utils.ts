@@ -27,3 +27,9 @@ export function downloadCsv(name: string, text: string) {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+/**
+ * A counted zero ("0", "0 lần") or a missing value ("—") is drawn light, like an empty StripCell, so the numbers that did happen stand out.
+ * ponytail: reads the rendered text; pass a plain string or number for this to apply.
+ */
+export const isBlankValue = (v: unknown) => v === 0 || (typeof v === 'string' && /^([+−-]?0(%| [^\d].*)?|—)$/.test(v));

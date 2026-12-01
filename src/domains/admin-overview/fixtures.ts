@@ -64,9 +64,11 @@ export async function fixtureOverview(): Promise<AdminOverview> {
 
   return {
     generatedAt: FIXTURE_NOW.toISOString(),
+    internalExcluded: 2,
     learners: {
       activated: activated.length,
       active7d: summary.active7d,
+      activePrev7d: Math.round(summary.active7d * 0.85),
       activeToday,
       daily: learnersDaily,
       today: { newWords: 64, reviews: 212, quizzes: 23, missionsCompleted: 41, fullSets: 5 },
