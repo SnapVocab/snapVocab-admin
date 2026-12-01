@@ -65,7 +65,7 @@ export const NotificationDetailDrawer: React.FC<NotificationDetailDrawerProps> =
               </div>
             ) : (
               <div className="pt-1 text-text-light text-2xs">
-                Không liên kết màn hình (mở rộng xem tại chỗ trong hộp thư)
+                Không điều hướng (đọc trong hộp thư)
               </div>
             )}
           </div>
@@ -97,7 +97,7 @@ export const NotificationDetailDrawer: React.FC<NotificationDetailDrawerProps> =
             </div>
             {!isRevoked && (
               <div className="mt-2.5 p-2.5 rounded-md bg-surface-subtle border border-border flex items-center justify-between">
-                <span className="text-text-muted">Tỷ lệ tương tác mở đọc:</span>
+                <span className="text-text-muted">Tỉ lệ đã đọc:</span>
                 <span className="font-semibold text-info-dark tabular-nums">{readRate}%</span>
               </div>
             )}
