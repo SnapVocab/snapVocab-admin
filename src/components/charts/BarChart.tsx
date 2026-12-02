@@ -18,7 +18,7 @@ export interface BarChartProps {
 export const BarChart: React.FC<BarChartProps> = ({
   data,
   height = 130,
-  defaultColor = '#58CC02',
+  defaultColor = '#3A8200',
   showValues = true,
   className = '',
 }) => {
@@ -26,7 +26,7 @@ export const BarChart: React.FC<BarChartProps> = ({
   const maxValue = Math.max(...data.map((d) => d.value), 1);
 
   return (
-    <div className={`w-full flex items-end gap-2 select-none ${className}`} style={{ height }}>
+    <div className={`w-full flex items-end gap-2 ${className}`} style={{ height }}>
       {data.map((item, index) => {
         const heightPercent = Math.max((item.value / maxValue) * 100, 6);
         const isHovered = hoveredIndex === index;
@@ -35,15 +35,15 @@ export const BarChart: React.FC<BarChartProps> = ({
         return (
           <div
             key={item.label}
-            className="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer"
+            className="flex-1 flex flex-col items-center h-full justify-end group"
             onMouseEnter={() => setHoveredIndex(index)}
             onMouseLeave={() => setHoveredIndex(null)}
           >
             {/* Value on top of bar */}
             {showValues && (
               <span
-                className={`text-[10px] font-mono mb-1 transition-all ${
-                  isHovered ? 'font-bold text-text scale-105' : 'text-text-muted opacity-80'
+                className={`text-2xs font-mono tabular-nums mb-1 transition-colors ${
+                  isHovered ? 'font-bold text-text' : 'text-text-muted'
                 }`}
               >
                 {item.value}
@@ -53,7 +53,7 @@ export const BarChart: React.FC<BarChartProps> = ({
             {/* Bar Body */}
             <div className="w-full bg-surface-subtle rounded-t-md overflow-hidden flex items-end h-[calc(100%-35px)]">
               <div
-                className="w-full rounded-t-md transition-all duration-300 group-hover:brightness-95"
+                className="w-full rounded-t-md transition-opacity duration-200"
                 style={{
                   height: `${heightPercent}%`,
                   backgroundColor: barColor,
@@ -65,14 +65,14 @@ export const BarChart: React.FC<BarChartProps> = ({
             {/* Label below bar */}
             <div className="mt-1 text-center">
               <div
-                className={`text-[11px] font-medium leading-none ${
+                className={`text-2xs font-medium leading-none ${
                   isHovered ? 'text-text font-bold' : 'text-text-muted'
                 }`}
               >
                 {item.label}
               </div>
               {item.subLabel && (
-                <div className="text-[9px] text-text-light mt-0.5">{item.subLabel}</div>
+                <div className="text-2xs text-text-muted mt-0.5">{item.subLabel}</div>
               )}
             </div>
           </div>

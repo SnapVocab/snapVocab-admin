@@ -38,8 +38,8 @@ const LEGACY_LINKS: Record<string, string> = {
 
 function PageLoadingFallback() {
   return (
-    <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center text-text-muted select-none" role="status" aria-label="Đang tải màn hình">
-      <Loader2 size={28} className="animate-spin text-primary mb-3 motion-reduce:animate-none" />
+    <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center text-text-muted" role="status" aria-label="Đang tải màn hình">
+      <Loader2 size={28} aria-hidden="true" className="animate-spin text-primary-dark mb-3 motion-reduce:animate-none" />
       <span className="text-xs font-semibold">Đang tải…</span>
     </div>
   );
