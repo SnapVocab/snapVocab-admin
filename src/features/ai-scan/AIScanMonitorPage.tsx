@@ -26,6 +26,7 @@ import { ScanRequestsExplorerTab } from './components/ScanRequestsExplorerTab';
 import { FineTuningDatasetTab } from './components/FineTuningDatasetTab';
 import { CEFRLevel } from '../../domains/flashcard/types';
 import { RotateCw } from 'lucide-react';
+import { Badge, Button, PageHeader } from '../../components/ui';
 import { useToast } from '../../components/ui/Toast';
 
 interface AIScanMonitorPageProps {
@@ -241,50 +242,34 @@ export const AIScanMonitorPage: React.FC<AIScanMonitorPageProps> = ({
   };
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-background p-4 space-y-4 select-none">
+    <div className="h-full w-full overflow-y-auto bg-background p-4 sm:p-6 space-y-4">
       {/* Toast Notification */}
       {toastNode}
 
-      {/* Top Action & Breadcrumb Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1 border-b border-border/60">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-base font-extrabold text-text tracking-tight flex items-center gap-1.5">
-              <span>Giám sát AI Scan</span>
-            </h1>
-            <span className="px-2 py-0.5 rounded-full bg-snapy-light text-snapy text-[10px] font-bold border border-snapy/20 font-mono">
-              Florence-2 · SAM · CLIP
-            </span>
+      {/* Top Action Bar */}
+      <PageHeader
+        title="Giám sát AI Scan"
+        description="Theo dõi GPU worker, hàng đợi xử lý và duyệt lỗi nhận diện ảnh."
+        actions={
+          <>
+            <Badge tone="neutral" className="font-mono">Florence-2 · SAM · CLIP</Badge>
             {config.fastModeEnabled && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold border border-amber-300 font-mono animate-pulse">
-                Fast Mode: đang bật
-              </span>
+              <Badge tone="warning" className="font-mono">Fast Mode: đang bật</Badge>
             )}
-          </div>
-          <p className="text-xs text-text-muted mt-0.5">
-            Theo dõi GPU worker, hàng đợi xử lý và duyệt lỗi nhận diện ảnh.
-          </p>
-        </div>
-
-        {/* Status controls */}
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-border text-xs text-text-muted shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] font-medium font-mono">{lastUpdated}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            className={`p-1.5 rounded-lg border border-border bg-surface hover:bg-surface-subtle text-text-muted hover:text-text transition-all shadow-xs ${
-              isRefreshing ? 'animate-spin text-primary' : ''
-            }`}
-            title="Làm mới toàn bộ số liệu AI Scan"
-          >
-            <RotateCw size={14} />
-          </button>
-        </div>
-      </div>
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-2xs font-mono text-text-muted">
+              <span className="w-2 h-2 rounded-full bg-primary-solid" aria-hidden="true" />
+              {lastUpdated}
+            </span>
+            <Button
+              size="sm"
+              icon={<RotateCw />}
+              label="Làm mới toàn bộ số liệu AI Scan"
+              loading={isRefreshing}
+              onClick={handleRefresh}
+            />
+          </>
+        }
+      />
 
       {/* Layer 1: High-Density Metric Ribbon */}
       <section>
@@ -303,7 +288,7 @@ export const AIScanMonitorPage: React.FC<AIScanMonitorPageProps> = ({
       </section>
 
       {/* Layer 2: Operational Tab Navigation */}
-      <section className="bg-surface rounded-xl border border-border shadow-xs overflow-hidden">
+      <section className="bg-surface rounded-lg border border-border overflow-hidden">
         <AIScanTabNav
           activeTab={activeTab}
           onTabChange={setActiveTab}

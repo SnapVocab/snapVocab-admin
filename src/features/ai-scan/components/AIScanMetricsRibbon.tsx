@@ -3,7 +3,7 @@ import { AIScanRibbonMetric } from '../../../domains/ai-scan/selectors';
 import {
   Camera,
   Clock,
-  Sparkles,
+  CheckCircle2,
   Cpu,
   HardDrive,
   AlertTriangle,
@@ -20,105 +20,86 @@ export const AIScanMetricsRibbon: React.FC<AIScanMetricsRibbonProps> = ({
   onSelectMetricCard,
 }) => {
   const renderIcon = (type: AIScanRibbonMetric['iconType'], color: string) => {
-    const size = 15;
+    const size = 14;
     switch (type) {
       case 'scan':
-        return <Camera size={size} className={color} />;
+        return <Camera size={size} className={color} aria-hidden="true" />;
       case 'latency':
-        return <Clock size={size} className={color} />;
+        return <Clock size={size} className={color} aria-hidden="true" />;
       case 'accuracy':
-        return <Sparkles size={size} className={color} />;
+        return <CheckCircle2 size={size} className={color} aria-hidden="true" />;
       case 'gpu':
-        return <Cpu size={size} className={color} />;
+        return <Cpu size={size} className={color} aria-hidden="true" />;
       case 'storage':
-        return <HardDrive size={size} className={color} />;
+        return <HardDrive size={size} className={color} aria-hidden="true" />;
       case 'queue':
-        return <AlertTriangle size={size} className={color} />;
       default:
-        return <Sparkles size={size} className={color} />;
+        return <AlertTriangle size={size} className={color} aria-hidden="true" />;
     }
   };
 
-  const getBorderTheme = (color: AIScanRibbonMetric['statusColor']) => {
+  const getIconTone = (color: AIScanRibbonMetric['statusColor']) => {
     switch (color) {
       case 'emerald':
-        return {
-          bgIcon: 'bg-emerald-50 text-emerald-600 border-emerald-200/80',
-          textVal: 'text-emerald-700',
-        };
+        return 'text-primary-dark';
       case 'amber':
-        return {
-          bgIcon: 'bg-amber-50 text-amber-600 border-amber-200/80',
-          textVal: 'text-amber-700',
-        };
-      case 'rose':
-        return {
-          bgIcon: 'bg-rose-50 text-rose-600 border-rose-200/80',
-          textVal: 'text-rose-700',
-        };
       case 'orange':
-        return {
-          bgIcon: 'bg-snapy-light text-snapy border-snapy/20',
-          textVal: 'text-snapy',
-        };
+        return 'text-warning-dark';
+      case 'rose':
+        return 'text-danger-dark';
       case 'blue':
       default:
-        return {
-          bgIcon: 'bg-blue-50 text-blue-600 border-blue-200/80',
-          textVal: 'text-blue-700',
-        };
+        return 'text-info-dark';
     }
   };
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 select-none">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
       {metrics.map((card) => {
-        const theme = getBorderTheme(card.statusColor);
+        const iconTone = getIconTone(card.statusColor);
         return (
-          <div
+          <button
             key={card.id}
+            type="button"
             onClick={() => onSelectMetricCard?.(card.id)}
-            className="p-3 rounded-xl bg-surface border border-border hover:border-border-strong hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between group"
+            className="p-3 rounded-lg bg-surface border border-border hover:border-border-strong transition-colors text-left flex flex-col justify-between group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
           >
             {/* Header: Title + Icon */}
-            <div className="flex items-start justify-between gap-1 mb-1">
-              <span className="text-[11px] font-semibold text-text-muted leading-tight truncate">
+            <div className="flex items-center justify-between gap-1.5 mb-1 w-full">
+              <span className="text-xs font-semibold text-text-muted leading-tight truncate">
                 {card.label}
               </span>
-              <div
-                className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${theme.bgIcon}`}
-              >
-                {renderIcon(card.iconType, '')}
-              </div>
+              {renderIcon(card.iconType, iconTone)}
             </div>
 
-            {/* Value (Font Mono / Display) */}
+            {/* Value */}
             <div className="my-0.5">
-              <div className="text-lg font-black font-mono text-text tracking-tight flex items-baseline gap-1">
-                <span>{card.value}</span>
+              <div className="text-figure tabular-nums text-text">
+                {card.value}
               </div>
               {card.subValue && (
-                <div className="text-[10px] text-text-muted truncate font-medium">
+                <div className="text-2xs text-text-muted truncate font-medium">
                   {card.subValue}
                 </div>
               )}
             </div>
 
-            {/* Footer change badge */}
-            <div className="mt-2 pt-1.5 border-t border-border/60 flex items-center justify-between text-[10px]">
+            {/* Footer change */}
+            <div className="mt-2 pt-1.5 border-t border-border/60 flex items-center justify-between text-2xs w-full">
               <span
-                className={`font-semibold flex items-center gap-0.5 ${
-                  card.isPositive ? 'text-emerald-600' : 'text-rose-600'
+                className={`font-semibold ${
+                  card.isPositive ? 'text-primary-dark' : 'text-danger-dark'
                 }`}
               >
                 {card.changeText}
               </span>
               <ArrowUpRight
-                size={11}
-                className="text-text-light group-hover:text-text group-hover:translate-x-0.5 transition-all opacity-0 group-hover:opacity-100"
+                size={12}
+                aria-hidden="true"
+                className="text-text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
               />
             </div>
-          </div>
+          </button>
         );
       })}
     </div>
