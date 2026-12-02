@@ -376,8 +376,10 @@ export function AiProvidersPage() {
             <Button
               variant="secondary"
               size="md"
-              icon={<RefreshCw className={refreshing ? 'animate-spin' : undefined} />}
-              disabled={loading || refreshing}
+              icon={<RefreshCw />}
+              loading={refreshing}
+              loadingText="Đang tải…"
+              disabled={loading}
               onClick={() => void load(true)}
             >
               Làm mới
@@ -400,7 +402,7 @@ export function AiProvidersPage() {
         <StripCell
           value={counts.enabled}
           label="Đang bật"
-          dot="bg-primary"
+          dot="bg-primary-solid"
           active={statusFilter === 'enabled'}
           onClick={() => setStatusFilter('enabled')}
         />
@@ -439,10 +441,12 @@ export function AiProvidersPage() {
         <div className="relative w-full max-w-xs">
           <Search
             size={14}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-light"
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
           />
           <input
             type="search"
+            aria-label="Tìm AI provider theo tên, model hoặc URL"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm theo tên, model, URL…"
@@ -532,7 +536,7 @@ export function AiProvidersPage() {
                       </td>
 
                       <td className="px-4 py-3 font-mono text-2xs text-text-muted">
-                        {p.hasApiKey ? p.maskedApiKey : <span className="italic text-text-light">Chưa cấu hình</span>}
+                        {p.hasApiKey ? p.maskedApiKey : <span className="italic text-text-muted">Chưa cấu hình</span>}
                       </td>
 
                       <td className="px-4 py-3">
@@ -735,9 +739,11 @@ export function AiProvidersPage() {
                   <div className="relative">
                     <Search
                       size={13}
-                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-light"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted"
                     />
                     <input
+                      aria-label="Tìm model trong danh sách"
                       value={modelSearch}
                       onChange={(e) => setModelSearch(e.target.value)}
                       placeholder={`Tìm trong ${models.length} model…`}

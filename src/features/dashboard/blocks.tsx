@@ -480,7 +480,18 @@ const MissionRateTable: React.FC<{ rows: MissionRateRow[]; t: StatsThresholds }>
         // 1–19 given is "Chưa kết luận" without a rate; a big sample whose interval straddles the threshold shows its rate.
         const smallSample = st && st.assigned7d > 0 && st.assigned7d < t.missionMinAssigned;
         return (
-          <tr key={m.id} onClick={() => navigate(`/missions/${m.id}`)} className="cursor-pointer hover:bg-surface-subtle/60">
+          <tr
+            key={m.id}
+            tabIndex={0}
+            onClick={() => navigate(`/missions/${m.id}`)}
+            onKeyDown={(ev) => {
+              if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                navigate(`/missions/${m.id}`);
+              }
+            }}
+            className="cursor-pointer hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+          >
             <td className="py-1.5 pr-3">
               <span className="flex items-center gap-2.5">
                 <MissionTile category={m.category} size="sm" />
@@ -493,7 +504,7 @@ const MissionRateTable: React.FC<{ rows: MissionRateRow[]; t: StatsThresholds }>
             {/* A rate the sample cannot back yet is omitted so a 1/1 sample does not look like a 100% full bar. */}
             <td className="w-24 py-1.5 pr-3">
               {rate !== null && !smallSample && (
-                <Bar value={rate} max={1} tone={low ? 'bg-danger/60' : state === 'OK' ? 'bg-primary' : 'bg-border-strong'} />
+                <Bar value={rate} max={1} tone={low ? 'bg-danger/60' : state === 'OK' ? 'bg-primary-solid' : 'bg-border-strong'} />
               )}
             </td>
             <td className="w-28 whitespace-nowrap py-1.5 text-right tabular-nums" title={smallSample ? `${st!.assigned7d} lượt giao; cần từ ${t.missionMinAssigned} lượt để so với ${pct(t.missionMinRate)}` : `${RATE_STATE_LABEL[state]} so với ngưỡng ${pct(t.missionMinRate)}, khoảng tin cậy 95%`}>
@@ -502,7 +513,7 @@ const MissionRateTable: React.FC<{ rows: MissionRateRow[]; t: StatsThresholds }>
               ) : rate !== null ? (
                 <><span className="font-medium">{pct(rate)}</span><span className="block text-xs text-text-muted">{st!.completed7d}/{st!.assigned7d} · {RATE_STATE_LABEL[state]}</span></>
               ) : (
-                <span className="text-xs text-text-light">{RATE_STATE_LABEL.NO_DATA}</span>
+                <span className="text-xs text-text-muted">{RATE_STATE_LABEL.NO_DATA}</span>
               )}
             </td>
           </tr>
@@ -637,13 +648,24 @@ export const RecentChangesPanel: React.FC<{ events: ChangeEvent[]; now: Date; sh
     const item = e.area === 'SHOP' ? shop?.find((i) => i.code === e.code) : undefined;
     const mission = e.area === 'MISSIONS' ? missions?.find((m) => m.code === e.code) : undefined;
     return (
-      <tr key={`${e.path}-${e.event}`} onClick={() => navigate(e.path)} className="cursor-pointer hover:bg-surface-subtle/60">
+      <tr
+        key={`${e.path}-${e.event}`}
+        tabIndex={0}
+        onClick={() => navigate(e.path)}
+        onKeyDown={(ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            navigate(e.path);
+          }
+        }}
+        className="cursor-pointer hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+      >
         <td className="w-28 whitespace-nowrap py-1.5 pr-3 tabular-nums text-text-muted" title={formatVnDateTime(e.at)}>{formatAgo(e.at, now)}</td>
         <td className="w-24 whitespace-nowrap py-1.5 pr-3 text-text-muted">{e.area === 'SHOP' ? 'Cửa hàng' : 'Nhiệm vụ'}</td>
         <td className="py-1.5 pr-3">
           <span className="flex items-center gap-2.5">
             {item ? <ItemThumb item={item} size={32} /> : mission && <MissionTile category={mission.category} size="sm" />}
-            <span className="min-w-0"><span className="font-medium text-text">{e.name}</span> <span className="ml-1 font-mono text-2xs text-text-light">{e.code}</span></span>
+            <span className="min-w-0"><span className="font-medium text-text">{e.name}</span> <span className="ml-1 font-mono text-2xs text-text-muted">{e.code}</span></span>
           </span>
         </td>
         <td className="w-48 whitespace-nowrap py-1.5 pr-3">{e.event}</td>

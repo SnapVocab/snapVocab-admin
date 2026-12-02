@@ -86,8 +86,8 @@ export const PublishConfirmationModal: React.FC<PublishConfirmationModalProps> =
         <Row label="Mã code:"><span className="font-mono font-semibold text-text">{item.code}</span></Row>
         <Row label="Loại vật phẩm:"><span className="font-semibold text-text">{formatShopItemTypeLabel(item.type)}</span></Row>
         <Row label="Giá bán:">
-          <span className="font-bold text-reward flex items-center gap-1">
-            <Coins size={13} className="text-reward-dark" />
+          <span className="font-bold text-reward-dark flex items-center gap-1 tabular-nums">
+            <Coins size={13} aria-hidden="true" className="text-reward-dark" />
             {item.purchasable ? `${(item.price ?? 0).toLocaleString('vi-VN')} Coin` : 'Không bán'}
           </span>
         </Row>
@@ -248,7 +248,7 @@ export const VersionConflictBanner: React.FC<VersionConflictBannerProps> = ({
   isReloading = false,
 }) => {
   return (
-    <div className="p-4 bg-danger-light border border-danger/40 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+    <div role="alert" className="p-4 bg-danger-light border border-danger/40 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-card">
       <div className="flex items-start gap-3">
         <AlertTriangle size={20} className="text-danger-dark shrink-0 mt-0.5" />
         <div>

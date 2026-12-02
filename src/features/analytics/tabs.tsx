@@ -627,7 +627,19 @@ export const EconomyTab: React.FC<{ a: AdminAnalytics; shop?: AdminShopItemDTO[]
               {income.map((m) => {
                 const tpl = missions?.find((t) => t.code === m.code);
                 return (
-                <tr key={m.code} title={m.code} onClick={m.id ? go(`/missions/${m.id}`) : undefined} className={cn(m.id && 'cursor-pointer hover:bg-surface-subtle/60')}>
+                <tr
+                  key={m.code}
+                  title={m.code}
+                  tabIndex={m.id ? 0 : undefined}
+                  onClick={m.id ? go(`/missions/${m.id}`) : undefined}
+                  onKeyDown={m.id ? (ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                      ev.preventDefault();
+                      go(`/missions/${m.id}`)();
+                    }
+                  } : undefined}
+                  className={cn(m.id && 'cursor-pointer hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info')}
+                >
                   <td className="py-1.5 pr-3"><span className="flex items-center gap-2.5">{tpl && <MissionTile category={tpl.category} size="sm" />}<span className="text-body font-medium text-text">{m.name}</span></span></td>
                   <td className="w-28 py-1.5 pr-3"><Bar value={m.coin} max={maxIncome} tone="bg-reward" /></td>
                   <td className="py-1.5 pr-3 text-right font-medium tabular-nums">{n(m.coin)}</td>
@@ -636,7 +648,18 @@ export const EconomyTab: React.FC<{ a: AdminAnalytics; shop?: AdminShopItemDTO[]
                 );
               })}
               {inBadges !== undefined && (
-                <tr title="BADGE_REWARD: Coin thưởng khi đạt huy hiệu" onClick={adminBadgesEnabled ? go('/badges') : undefined} className={cn(adminBadgesEnabled && 'cursor-pointer hover:bg-surface-subtle/60')}>
+                <tr
+                  title="BADGE_REWARD: Coin thưởng khi đạt huy hiệu"
+                  tabIndex={adminBadgesEnabled ? 0 : undefined}
+                  onClick={adminBadgesEnabled ? go('/badges') : undefined}
+                  onKeyDown={adminBadgesEnabled ? (ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                      ev.preventDefault();
+                      go('/badges')();
+                    }
+                  } : undefined}
+                  className={cn(adminBadgesEnabled && 'cursor-pointer hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info')}
+                >
                   <td className="py-1.5 pr-3 text-body font-medium text-text">Thưởng huy hiệu</td>
                   <td className="w-28 py-1.5 pr-3"><Bar value={inBadges} max={maxIncome} tone="bg-reward" /></td>
                   <td className="py-1.5 pr-3 text-right font-medium tabular-nums">{n(inBadges)}</td>
@@ -645,9 +668,9 @@ export const EconomyTab: React.FC<{ a: AdminAnalytics; shop?: AdminShopItemDTO[]
               )}
               <tr title="ADMIN_ADJUSTMENT: được phép, kèm lý do và audit; chưa có API">
                 <td className="py-1.5 pr-3 text-text-muted">Điều chỉnh thủ công</td>
-                <td className="py-1.5 pr-3 text-text-light">chưa hỗ trợ</td>
-                <td className="py-1.5 pr-3 text-right tabular-nums text-text-light">{n(a.economy.adjustments)}</td>
-                <td className="py-1.5 text-right text-text-light">—</td>
+                <td className="py-1.5 pr-3 text-text-muted">chưa hỗ trợ</td>
+                <td className="py-1.5 pr-3 text-right tabular-nums text-text-muted">{n(a.economy.adjustments)}</td>
+                <td className="py-1.5 text-right text-text-muted">—</td>
               </tr>
             </tbody>
           </table>
@@ -676,12 +699,24 @@ export const EconomyTab: React.FC<{ a: AdminAnalytics; shop?: AdminShopItemDTO[]
               </thead>
               <tbody className="divide-y divide-border">
                 {sellers.map((r) => (
-                  <tr key={r.item.id} title={r.item.code} onClick={go(`/shop/${r.item.id}`)} className="cursor-pointer hover:bg-surface-subtle/60">
+                  <tr
+                    key={r.item.id}
+                    title={r.item.code}
+                    tabIndex={0}
+                    onClick={go(`/shop/${r.item.id}`)}
+                    onKeyDown={(ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        go(`/shop/${r.item.id}`)();
+                      }
+                    }}
+                    className="cursor-pointer hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                  >
                     <td className="py-1.5 pr-3"><span className="flex items-center gap-2.5"><ItemThumb item={r.item} size={36} /><span><span className="block text-body font-medium text-text">{r.item.name}</span><span className="text-text-muted">{formatShopItemTypeLabel(r.item.type)}</span></span></span></td>
                     <td className="py-2 pr-3">{r.sale.state === 'ON_SALE' ? <span className="text-text-muted" title={r.sale.detail}>{r.sale.label}</span> : <Badge tone={r.sale.tone} title={r.sale.detail}>{r.sale.label}</Badge>}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{r.item.price != null ? n(r.item.price) : <span className="text-text-light">—</span>}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{r.item.price != null ? n(r.item.price) : <span className="text-text-muted">—</span>}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{r.unsold ? <Badge tone="warning">Chưa ai mua</Badge> : n(r.purchases)}</td>
-                    <td className="py-2 pr-3 text-right font-medium tabular-nums">{r.coin ? n(r.coin) : <span className="text-text-light">0</span>}</td>
+                    <td className="py-2 pr-3 text-right font-medium tabular-nums">{r.coin ? n(r.coin) : <span className="text-text-muted">0</span>}</td>
                     <td className="w-32 py-2 pr-3"><div className="flex items-center gap-2"><Bar value={r.share} max={1} tone="bg-reward" /><span className="w-10 text-right tabular-nums text-text-muted">{pct(r.share)}</span></div></td>
                     <td className="py-2">{trendCell(r, t)}</td>
                   </tr>

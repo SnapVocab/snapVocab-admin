@@ -197,7 +197,7 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
       <aside className="space-y-4 xl:sticky xl:top-20">
         <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
           <SectionLabel>Xem trước trên ứng dụng</SectionLabel>
-          <div className="rounded-lg bg-[#F7F8FA] p-3"><MissionCard mission={{ ...form, targetValue: Number(form.targetValue) || 0, rewardCoin: Number(form.rewardCoin) || 0, rewardXp: Number(form.rewardXp) || 0 }} /></div>
+          <div className="rounded-lg bg-surface-subtle p-3"><MissionCard mission={{ ...form, targetValue: Number(form.targetValue) || 0, rewardCoin: Number(form.rewardCoin) || 0, rewardXp: Number(form.rewardXp) || 0 }} /></div>
           <p className="text-xs text-text-muted">Hoàn thành khi: <span className="font-semibold text-text">{objectiveText}</span></p>
         </div>
         <div className="space-y-2.5 rounded-lg border border-border bg-surface p-4 text-xs">

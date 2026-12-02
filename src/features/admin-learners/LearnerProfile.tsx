@@ -44,7 +44,7 @@ export function LearnerProfile({ id }: { id: number }) {
   if (!learner.data) {
     return learner.isError ? (
       <div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
-        <AlertCircle size={28} className="text-danger" />
+        <AlertCircle size={28} aria-hidden="true" className="text-danger-dark" />
         <p className="text-body font-semibold">{(learner.error as { statusCode?: number })?.statusCode === 404 ? 'Không tìm thấy người học này.' : 'Không tải được hồ sơ người học.'}</p>
         <div className="flex gap-2">{back}<Button variant="primary" onClick={() => void learner.refetch()}>Thử lại</Button></div>
       </div>
