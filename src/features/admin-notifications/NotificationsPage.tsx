@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AlertCircle, Bell, Eye, Plus, RotateCw, Search, Trash2, Users } from 'lucide-react';
+import { Bell, Eye, Plus, RotateCw, Search, Trash2, Users } from 'lucide-react';
 import { Badge, Button, PageHeader, StripCell, StatCell, SummaryStrip, useToast } from '../../components/ui';
 import {
   useAdminNotifications,
@@ -102,6 +102,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
       {/* Page Header */}
       <PageHeader
         title="Thông báo hệ thống"
+        description="Gửi thông báo trong ứng dụng, theo dõi lượt đọc và thu hồi khi cần."
         actions={
           <>
             <Button
@@ -123,9 +124,6 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
           </>
         }
       />
-      <p className="text-xs text-text-muted -mt-2">
-        Gửi thông báo trong ứng dụng, theo dõi lượt đọc và thu hồi khi cần.
-      </p>
 
       {/* Summary Strip */}
       <SummaryStrip>
@@ -173,13 +171,14 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
         <div className="flex items-center gap-2">
           {/* Search */}
           <div className="relative w-full sm:w-72">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-light pointer-events-none" />
+            <Search size={14} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
             <input
               type="text"
+              aria-label="Tìm theo tiêu đề, nội dung hoặc dedupe key"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm theo tiêu đề, nội dung, dedupe key…"
-              className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-surface text-xs text-text placeholder:text-text-muted focus:outline-none focus:border-border-strong focus:ring-1 focus:ring-info"
+              className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-surface text-xs text-text placeholder:text-text-muted focus:outline-none focus:border-border-strong focus:ring-2 focus:ring-info"
             />
           </div>
 
@@ -236,18 +235,18 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
         {/* Audience Count Tag */}
         <div className="flex items-center gap-2 text-xs text-text-muted">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-light text-info-dark font-medium border border-info/30">
-            <Users size={12} className="text-info-dark" />
+            <Users size={12} aria-hidden="true" className="text-info-dark" />
             <span>{audienceQuery.data?.activatedUserCount ?? 41} người học kích hoạt</span>
           </span>
         </div>
       </div>
 
       {/* Main Table Card */}
-      <div className="rounded-lg border border-border bg-surface overflow-hidden shadow-sm flex flex-col">
+      <div className="rounded-lg border border-border bg-surface overflow-hidden shadow-card flex flex-col">
         <div className="overflow-x-auto min-h-0 flex-1">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-border bg-surface-subtle/50 text-text-light font-medium select-none">
+              <tr className="border-b border-border bg-surface-subtle/50 text-text-muted font-medium">
                 <th className="py-2.5 px-4 w-40">Thời gian gửi</th>
                 <th className="py-2.5 px-4 min-w-[240px]">Tiêu đề & Nội dung</th>
                 <th className="py-2.5 px-4 w-36">Dedupe Key</th>
@@ -260,9 +259,9 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
               {items.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-text-muted">
-                    <Bell size={28} className="mx-auto text-text-light mb-2 opacity-50" />
+                    <Bell size={28} aria-hidden="true" className="mx-auto text-text-muted mb-2 opacity-60" />
                     <p className="font-medium">Chưa có thông báo nào phù hợp</p>
-                    <p className="text-xs text-text-light mt-0.5">
+                    <p className="text-xs text-text-muted mt-0.5">
                       Thử đổi từ khóa tìm kiếm hoặc chọn bộ lọc khác.
                     </p>
                   </td>
@@ -281,26 +280,33 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
                         {formatVnDateTime(item.createdAt)}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-medium text-text leading-snug line-clamp-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewingItem(item);
+                          }}
+                          className="font-medium text-text leading-snug line-clamp-1 text-left hover:text-primary-dark hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-info rounded"
+                        >
                           {item.title}
-                        </div>
-                        <div className="text-text-muted text-[11px] line-clamp-1 mt-0.5">
+                        </button>
+                        <div className="text-text-muted text-2xs line-clamp-1 mt-0.5">
                           {item.content}
                         </div>
                         {item.route && (
-                          <span className="inline-block mt-1 font-mono text-[10px] text-info-dark bg-info-light px-1.5 py-0.2 rounded border border-info/30">
+                          <span className="inline-block mt-1 font-mono text-2xs text-info-dark bg-info-light px-1.5 py-0.5 rounded border border-info/30">
                             {item.route}
                           </span>
                         )}
                       </td>
                       <td className="py-3 px-4">
-                        <code className="font-mono text-[11px] text-text-muted bg-surface-subtle px-1.5 py-0.5 rounded border border-border">
+                        <code className="font-mono text-2xs text-text-muted bg-surface-subtle px-1.5 py-0.5 rounded border border-border">
                           {item.dedupeKey}
                         </code>
                       </td>
                       <td className="py-3 px-4">
                         {isRevoked ? (
-                          <div className="text-text-light text-[11px]">
+                          <div className="text-text-muted text-2xs">
                             Đã gỡ (trước: {item.recipientCount} người)
                           </div>
                         ) : (
@@ -309,7 +315,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
                               <span className="tabular-nums font-medium text-text">
                                 {item.readCount}/{item.recipientCount} đã đọc
                               </span>
-                              <span className="text-[10px] text-text-light font-mono">
+                              <span className="text-2xs text-text-muted font-mono tabular-nums">
                                 ({rate}%)
                               </span>
                             </div>
@@ -335,10 +341,11 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
                               e.stopPropagation();
                               setViewingItem(item);
                             }}
+                            aria-label={`Xem chi tiết thông báo ${item.title}`}
                             title="Xem chi tiết"
-                            className="p-1 text-text-muted hover:text-text rounded hover:bg-surface-subtle"
+                            className="p-1 text-text-muted hover:text-text rounded hover:bg-surface-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-info"
                           >
-                            <Eye size={15} />
+                            <Eye size={15} aria-hidden="true" />
                           </button>
                           {!isRevoked && (
                             <button
@@ -347,10 +354,11 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
                                 e.stopPropagation();
                                 setRevokingItem(item);
                               }}
+                              aria-label={`Thu hồi thông báo ${item.title}`}
                               title="Thu hồi thông báo"
-                              className="p-1 text-danger hover:text-danger-dark rounded hover:bg-danger-light"
+                              className="p-1 text-danger-dark rounded hover:bg-danger-light focus:outline-none focus-visible:ring-2 focus-visible:ring-info"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={15} aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -364,7 +372,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
         </div>
 
         {/* Pagination Footer */}
-        <div className="border-t border-border px-4 py-2.5 flex items-center justify-between text-xs text-text-muted bg-surface select-none">
+        <div className="border-t border-border px-4 py-2.5 flex items-center justify-between text-xs text-text-muted bg-surface">
           <div>
             Hiển thị {items.length} trên tổng số {data?.totalElements ?? items.length} thông báo
           </div>
@@ -374,9 +382,9 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
               disabled={page <= 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               className={cn(
-                'h-7 px-2 rounded border border-border bg-surface text-xs font-medium transition-colors',
+                'h-7 px-2 rounded border border-border bg-surface text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-info',
                 page <= 0
-                  ? 'text-text-light opacity-50 cursor-not-allowed'
+                  ? 'text-text-muted opacity-50 cursor-not-allowed'
                   : 'text-text hover:bg-surface-subtle'
               )}
             >
@@ -388,9 +396,9 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
               disabled={!data || page >= data.totalPages - 1}
               onClick={() => setPage((p) => p + 1)}
               className={cn(
-                'h-7 px-2 rounded border border-border bg-surface text-xs font-medium transition-colors',
+                'h-7 px-2 rounded border border-border bg-surface text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-info',
                 !data || page >= data.totalPages - 1
-                  ? 'text-text-light opacity-50 cursor-not-allowed'
+                  ? 'text-text-muted opacity-50 cursor-not-allowed'
                   : 'text-text hover:bg-surface-subtle'
               )}
             >
