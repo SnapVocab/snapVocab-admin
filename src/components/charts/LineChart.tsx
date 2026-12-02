@@ -64,7 +64,7 @@ export const LineChart: React.FC<LineChartProps> = ({
     return (
       <div className={`rounded-md bg-background px-3 py-2.5 ${className}`}>
         <p className="text-body text-text-muted">{empty}</p>
-        <p className="mt-1 flex justify-between text-2xs tabular-nums text-text-light"><span>{labels[0]}</span><span>{labels[n - 1]}</span></p>
+        <p className="mt-1 flex justify-between text-2xs tabular-nums text-text-muted"><span>{labels[0]}</span><span>{labels[n - 1]}</span></p>
       </div>
     );
   }
@@ -94,7 +94,7 @@ export const LineChart: React.FC<LineChartProps> = ({
   };
 
   return (
-    <div className={`w-full select-none ${className}`} style={{ height }}>
+    <div className={`w-full ${className}`} style={{ height }}>
       {legend && (
         <div className="flex h-5 items-start justify-end gap-3 text-xs text-text-muted">
           {series.map((s) => (
@@ -136,10 +136,10 @@ export const LineChart: React.FC<LineChartProps> = ({
           </svg>
 
           {ticks.map((t, i) => (
-            <span key={i} className="absolute right-full mr-2 -translate-y-1/2 text-2xs tabular-nums text-text-light" style={{ top: `${y(t)}%` }}>{yFormat(Math.round(t))}</span>
+            <span key={i} className="absolute right-full mr-2 -translate-y-1/2 text-2xs tabular-nums text-text-muted" style={{ top: `${y(t)}%` }}>{yFormat(Math.round(t))}</span>
           ))}
           {xLabels.map((i) => (
-            <span key={i} className="absolute top-full mt-1 text-2xs tabular-nums text-text-light" style={{ left: `${columns ? i * band : x(i)}%`, ...(columns && i === n - 1 ? { left: 'auto', right: 0 } : {}), transform: columns || i === 0 ? undefined : i === n - 1 ? 'translateX(-100%)' : 'translateX(-50%)' }}>{labels[i]}</span>
+            <span key={i} className="absolute top-full mt-1 text-2xs tabular-nums text-text-muted" style={{ left: `${columns ? i * band : x(i)}%`, ...(columns && i === n - 1 ? { left: 'auto', right: 0 } : {}), transform: columns || i === 0 ? undefined : i === n - 1 ? 'translateX(-100%)' : 'translateX(-50%)' }}>{labels[i]}</span>
           ))}
           {marks.map((m) => (
             <span key={`n${m.index}`} className="absolute -top-1 ml-1 whitespace-nowrap rounded bg-surface/90 px-1 text-2xs text-text-muted" style={{ left: `${x(m.index)}%`, transform: x(m.index) > 75 ? 'translateX(calc(-100% - 8px))' : undefined }}>{m.note}</span>

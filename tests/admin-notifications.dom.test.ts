@@ -51,18 +51,15 @@ async function renderWithClient(el: React.ReactElement): Promise<HTMLDivElement>
 }
 
 test('ND1. NotificationDetailDrawer renders details and metrics', async () => {
-  let revokedItem: AdminNotificationItem | null = null;
-  const container = await renderWithClient(
+  await renderWithClient(
     React.createElement(NotificationDetailDrawer, {
       item: sampleItem,
       onClose: () => {},
-      onRevoke: (it) => {
-        revokedItem = it;
-      },
+      onRevoke: () => {},
     })
   );
 
-  const text = container.textContent || '';
+  const text = document.body.textContent || '';
   assert.ok(text.includes('Chi tiết thông báo'));
   assert.ok(text.includes('Bảo trì nâng cấp hệ thống 28/11'));
   assert.ok(text.includes('Đang hoạt động'));
@@ -109,7 +106,7 @@ test('ND2. RevokeModal validates minimum reason length', async () => {
 });
 
 test('ND3. ComposeNotificationDrawer live simulator renders preview text', async () => {
-  const container = await renderWithClient(
+  await renderWithClient(
     React.createElement(ComposeNotificationDrawer, {
       isOpen: true,
       busy: false,
@@ -118,7 +115,7 @@ test('ND3. ComposeNotificationDrawer live simulator renders preview text', async
     })
   );
 
-  const text = container.textContent || '';
+  const text = document.body.textContent || '';
   assert.ok(text.includes('Soạn thông báo hệ thống mới'));
   assert.ok(text.includes('Mô phỏng hộp thư người học (Mobile)'));
   assert.ok(text.includes('Đọc tất cả'));

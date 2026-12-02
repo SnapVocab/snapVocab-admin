@@ -107,7 +107,7 @@ export const AssetUploadField: React.FC<AssetUploadFieldProps> = ({
         {displayPreview ? (
           <div className="w-full flex items-center justify-between gap-3 p-2.5">
             <div className="flex items-center gap-3 min-w-0">
-              <div className={`relative ${type === 'icon' ? 'w-12 h-12' : 'w-14 h-14'} rounded-lg overflow-hidden border border-border bg-neutral-900/5 shadow-xs flex items-center justify-center shrink-0`}>
+              <div className={`relative ${type === 'icon' ? 'w-12 h-12' : 'w-14 h-14'} rounded-lg overflow-hidden border border-border bg-neutral-900/5 shadow-card flex items-center justify-center shrink-0`}>
                 <img
                   src={displayPreview}
                   alt={label}
@@ -115,7 +115,7 @@ export const AssetUploadField: React.FC<AssetUploadFieldProps> = ({
                 />
                 {isUploading && (
                   <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-white">
-                    <Loader2 size={16} className="animate-spin" />
+                    <Loader2 size={16} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
                   </div>
                 )}
               </div>
@@ -143,11 +143,11 @@ export const AssetUploadField: React.FC<AssetUploadFieldProps> = ({
             disabled={disabled || isUploading}
             aria-label={`${label}: chọn ảnh để tải lên`}
             aria-describedby={uploadError || error ? errorId : undefined}
-            className="py-3 px-3 w-full flex items-center justify-center gap-3 text-center rounded-lg cursor-pointer disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="py-3 px-3 w-full flex items-center justify-center gap-3 text-center rounded-lg cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
           >
             {isUploading ? (
-              <div className="flex items-center gap-2 text-primary py-1">
-                <Loader2 size={18} className="animate-spin" />
+              <div className="flex items-center gap-2 text-primary-dark py-1">
+                <Loader2 size={18} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
                 <span className="text-xs font-semibold">Đang tải lên…</span>
               </div>
             ) : (

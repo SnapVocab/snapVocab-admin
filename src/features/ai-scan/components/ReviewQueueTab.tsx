@@ -9,11 +9,12 @@ import { CEFRLevel } from '../../../domains/flashcard/types';
 import {
   Search,
   AlertTriangle,
-  Sparkles,
+  AlertCircle,
   CheckCircle2,
   ChevronRight,
   Inbox,
 } from 'lucide-react';
+import { Badge } from '../../../components/ui';
 
 interface ReviewQueueTabProps {
   queueItems: AIScanQueueItem[];
@@ -56,27 +57,27 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
   const p2Count = queueItems.filter((q) => q.priority === 'P2' && q.status === 'pending').length;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 h-[calc(100vh-250px)] min-h-[580px] select-none">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 h-[calc(100vh-250px)] min-h-[580px]">
       {/* Left Column: Queue List (4 cols) */}
-      <div className="lg:col-span-4 bg-surface border border-border rounded-xl shadow-xs flex flex-col overflow-hidden">
+      <div className="lg:col-span-4 bg-surface border border-border rounded-lg flex flex-col overflow-hidden">
         {/* Search & Priority Pills */}
         <div className="p-3 border-b border-border bg-surface-subtle/50 space-y-2.5">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
               <span>Hàng đợi duyệt</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-snapy-light text-snapy font-mono text-[10px] font-bold">
-                {filteredItems.length}
-              </span>
+              <Badge tone="warning" className="font-mono">{filteredItems.length}</Badge>
             </h3>
 
             <div className="flex items-center gap-1">
-              <span className="text-[10px] text-text-muted">Lọc trạng thái:</span>
+              <label htmlFor="review-queue-status" className="text-2xs text-text-muted">Trạng thái:</label>
               <select
+                id="review-queue-status"
+                aria-label="Lọc trạng thái hàng đợi"
                 value={filter.status}
                 onChange={(e) =>
                   setFilter({ ...filter, status: e.target.value as any })
                 }
-                className="text-[11px] font-medium bg-surface border border-border rounded px-1.5 py-0.5 focus:ring-1 focus:ring-primary"
+                className="text-2xs font-medium bg-surface border border-border rounded px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-info"
               >
                 <option value="all">Tất cả ({queueItems.length})</option>
                 <option value="pending">Chờ xử lý</option>
@@ -90,14 +91,16 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
           <div className="relative">
             <input
               type="text"
+              aria-label="Tìm theo nhãn, ID hoặc ghi chú"
               value={filter.search}
               onChange={(e) => setFilter({ ...filter, search: e.target.value })}
               placeholder="Tìm theo nhãn, ID, hoặc ghi chú..."
-              className="w-full pl-7 pr-3 py-1 rounded-lg bg-surface border border-border text-xs focus:ring-1 focus:ring-primary"
+              className="w-full pl-7 pr-3 py-1 rounded-md bg-surface border border-border text-xs focus:outline-none focus:ring-2 focus:ring-info"
             />
             <Search
               size={12}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted"
+              aria-hidden="true"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
             />
           </div>
 
@@ -106,7 +109,7 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
             <button
               type="button"
               onClick={() => setFilter({ ...filter, priority: 'all' })}
-              className={`flex-1 py-1 rounded-md text-[11px] font-semibold border transition-all ${
+              className={`flex-1 py-1 rounded-md text-2xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${
                 filter.priority === 'all'
                   ? 'bg-text text-white border-text'
                   : 'bg-surface hover:bg-surface-subtle border-border text-text-muted'
@@ -118,26 +121,26 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
             <button
               type="button"
               onClick={() => setFilter({ ...filter, priority: 'P1' })}
-              className={`flex-1 py-1 rounded-md text-[11px] font-semibold border flex items-center justify-center gap-1 transition-all ${
+              className={`flex-1 py-1 rounded-md text-2xs font-semibold border flex items-center justify-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${
                 filter.priority === 'P1'
-                  ? 'bg-danger text-white border-danger shadow-xs font-bold'
-                  : 'bg-surface hover:bg-danger-light/50 border-danger/30 text-danger'
+                  ? 'bg-danger-solid text-white border-danger-solid font-bold'
+                  : 'bg-surface hover:bg-danger-light/50 border-danger/30 text-danger-dark'
               }`}
             >
-              <AlertTriangle size={11} />
+              <AlertTriangle size={11} aria-hidden="true" />
               <span>P1 Báo lỗi ({p1Count})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setFilter({ ...filter, priority: 'P2' })}
-              className={`flex-1 py-1 rounded-md text-[11px] font-semibold border flex items-center justify-center gap-1 transition-all ${
+              className={`flex-1 py-1 rounded-md text-2xs font-semibold border flex items-center justify-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${
                 filter.priority === 'P2'
-                  ? 'bg-snapy text-white border-snapy shadow-xs font-bold'
-                  : 'bg-surface hover:bg-snapy-light/50 border-snapy/30 text-snapy'
+                  ? 'bg-text text-white border-text font-bold'
+                  : 'bg-surface hover:bg-warning-light/50 border-warning/40 text-warning-dark'
               }`}
             >
-              <Sparkles size={11} />
+              <AlertCircle size={11} aria-hidden="true" />
               <span>P2 Low-Conf ({p2Count})</span>
             </button>
           </div>
@@ -151,24 +154,25 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
               const conf = getConfidenceBadge(item.confidence);
               const isP1 = item.priority === 'P1';
               return (
-                <div
+                <button
                   key={item.id}
+                  type="button"
                   onClick={() => setSelectedItemId(item.id)}
-                  className={`p-3 flex items-start gap-2.5 cursor-pointer transition-all relative ${
+                  className={`w-full text-left p-3 flex items-start gap-2.5 transition-colors relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${
                     isSelected
-                      ? 'bg-primary-light/40 border-l-4 border-l-primary'
-                      : 'hover:bg-surface-subtle'
+                      ? 'bg-surface-subtle ring-1 ring-inset ring-border-strong'
+                      : 'hover:bg-surface-subtle/60'
                   }`}
                 >
                   {/* Thumbnail with BBox hint */}
-                  <div className="w-13 h-13 rounded-lg overflow-hidden bg-black/10 border border-border shrink-0 relative">
+                  <div className="w-12 h-12 rounded-md overflow-hidden bg-surface-subtle border border-border shrink-0 relative">
                     <img
                       src={item.thumbnailUrl}
                       alt={item.predictedLabel}
                       className="w-full h-full object-cover"
                     />
                     {isP1 && (
-                      <div className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-danger animate-pulse" />
+                      <div className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-danger-solid" aria-hidden="true" />
                     )}
                   </div>
 
@@ -179,18 +183,18 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
                         {item.predictedLabel}
                       </span>
                       <span
-                        className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border shrink-0 ${conf.badgeClass}`}
+                        className={`text-2xs font-mono font-bold px-1.5 py-0.5 rounded border shrink-0 ${conf.badgeClass}`}
                       >
                         {Math.round(item.confidence * 100)}%
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-[10px] text-text-muted mb-1">
+                    <div className="flex items-center gap-1.5 text-2xs text-text-muted mb-1">
                       <span
-                        className={`font-mono font-bold px-1 py-0.2 rounded text-[9px] ${
+                        className={`font-mono font-bold px-1 py-0.5 rounded ${
                           isP1
-                            ? 'bg-danger text-white'
-                            : 'bg-snapy-light text-snapy border border-snapy/20'
+                            ? 'bg-danger-solid text-white'
+                            : 'bg-warning-light text-warning-dark border border-warning/40'
                         }`}
                       >
                         {item.priority}
@@ -203,15 +207,15 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
 
                     {/* Learner Note snippet */}
                     {item.learnerNote && (
-                      <p className="text-[10px] text-text-muted line-clamp-1 italic">
+                      <p className="text-2xs text-text-muted line-clamp-1 italic">
                         {item.learnerNote}
                       </p>
                     )}
 
                     {/* If corrected */}
                     {item.correctedWord && (
-                      <div className="mt-1 flex items-center gap-1 text-[10px] text-emerald-600 font-semibold font-mono">
-                        <CheckCircle2 size={10} />
+                      <div className="mt-1 flex items-center gap-1 text-2xs text-primary-dark font-semibold font-mono">
+                        <CheckCircle2 size={10} aria-hidden="true" />
                         <span>Đã sửa thành: {item.correctedWord}</span>
                       </div>
                     )}
@@ -219,18 +223,19 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
 
                   <ChevronRight
                     size={13}
-                    className={`text-text-light self-center transition-transform ${
-                      isSelected ? 'text-primary translate-x-0.5' : ''
+                    aria-hidden="true"
+                    className={`self-center transition-transform ${
+                      isSelected ? 'text-text translate-x-0.5' : 'text-text-light'
                     }`}
                   />
-                </div>
+                </button>
               );
             })
           ) : (
             <div className="p-8 text-center text-text-muted flex flex-col items-center justify-center">
-              <Inbox size={28} className="text-text-light mb-2" />
-              <div className="text-xs font-semibold">Không tìm thấy ảnh phù hợp</div>
-              <div className="text-[10px] mt-0.5">Thử đổi bộ lọc hoặc từ khóa tìm kiếm</div>
+              <Inbox size={28} className="text-text-muted mb-2" aria-hidden="true" />
+              <div className="text-xs font-semibold text-text">Không tìm thấy ảnh phù hợp</div>
+              <div className="text-2xs mt-0.5">Thử đổi bộ lọc hoặc từ khóa tìm kiếm</div>
             </div>
           )}
         </div>
@@ -247,7 +252,7 @@ export const ReviewQueueTab: React.FC<ReviewQueueTabProps> = ({
             onNavigateToContentStudio={onNavigateToContentStudio}
           />
         ) : (
-          <div className="h-full rounded-xl bg-surface border border-border flex items-center justify-center p-8 text-center text-text-muted">
+          <div className="h-full rounded-lg bg-surface border border-border flex items-center justify-center p-8 text-center text-text-muted">
             Chọn một ảnh trong danh sách để kiểm tra.
           </div>
         )}

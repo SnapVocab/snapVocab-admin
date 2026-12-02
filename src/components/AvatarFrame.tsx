@@ -36,7 +36,7 @@ export const AvatarFrame: React.FC<AvatarFrameProps> = ({
     >
       {/* Avatar Inner */}
       <div
-        className="rounded-full overflow-hidden flex items-center justify-center bg-slate-800 z-0"
+        className="rounded-full overflow-hidden flex items-center justify-center bg-neutral-800 z-0"
         style={{ width: avatarDiameter, height: avatarDiameter }}
       >
         {avatarUrl ? (

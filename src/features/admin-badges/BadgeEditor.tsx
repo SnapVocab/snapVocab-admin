@@ -291,7 +291,7 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
           <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
             <SectionLabel>Xem trước trên ứng dụng</SectionLabel>
             <p className="text-xs text-text-muted">Thẻ trên lưới Thành tựu</p>
-            <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#F7F8FA] p-2">
+            <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-subtle p-2">
               <AppCard badge={draft} unit={info?.unit} earned />
               <AppCard badge={draft} unit={info?.unit} />
             </div>

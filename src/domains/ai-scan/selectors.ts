@@ -169,22 +169,22 @@ export function getConfidenceBadge(confidence: number): {
     return {
       level: 'high',
       text: `${Math.round(confidence * 100)}% (Cao)`,
-      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      dotClass: 'bg-emerald-500',
+      badgeClass: 'bg-primary-light text-primary-dark border-primary/30',
+      dotClass: 'bg-primary-solid',
     };
   }
   if (confidence >= 0.7) {
     return {
       level: 'medium',
       text: `${Math.round(confidence * 100)}% (Vừa)`,
-      badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
-      dotClass: 'bg-amber-500',
+      badgeClass: 'bg-warning-light text-warning-dark border-warning/40',
+      dotClass: 'bg-warning',
     };
   }
   return {
     level: 'low',
     text: `${Math.round(confidence * 100)}% (Thấp)`,
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
-    dotClass: 'bg-rose-500',
+    badgeClass: 'bg-danger-light text-danger-dark border-danger/30',
+    dotClass: 'bg-danger-solid',
   };
 }

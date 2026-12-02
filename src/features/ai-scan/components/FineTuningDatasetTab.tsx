@@ -3,10 +3,11 @@ import { FineTuneSample, ConfusionPair } from '../../../domains/ai-scan/types';
 import {
   Database,
   Download,
-  Sparkles,
+  AlertTriangle,
   Layers,
   ArrowRight,
 } from 'lucide-react';
+import { Badge, Button } from '../../../components/ui';
 
 interface FineTuningDatasetTabProps {
   samples: FineTuneSample[];
@@ -29,45 +30,41 @@ export const FineTuningDatasetTab: React.FC<FineTuningDatasetTabProps> = ({
   const readyCount = samples.filter((s) => s.status === 'ready').length;
 
   return (
-    <div className="space-y-4 select-none">
-      {/* Top Banner: Active Learning Feedback Loop Explanation */}
-      <div className="p-4 rounded-xl bg-surface border border-border shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center shrink-0">
-            <Database size={18} />
-          </div>
+    <div className="space-y-4">
+      {/* Top Banner */}
+      <div className="p-4 rounded-lg bg-surface border border-border flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <Database size={16} className="text-info-dark mt-0.5 shrink-0" aria-hidden="true" />
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs font-bold text-text">
-                Dữ liệu huấn luyện từ phản hồi kiểm duyệt
-              </h3>
-            </div>
+            <h3 className="text-xs font-bold text-text">
+              Dữ liệu huấn luyện từ phản hồi kiểm duyệt
+            </h3>
             <p className="text-xs text-text-muted mt-0.5 leading-relaxed max-w-2xl">
               Mỗi lần duyệt sửa nhãn trong Hàng đợi duyệt sẽ lưu ảnh gốc, khung bao và nhãn chuẩn vào đây để huấn luyện lại Florence-2 và chỉnh ngưỡng CLIP.
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          icon={<Download />}
           onClick={onExportDataset}
-          className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold flex items-center gap-2 transition-all shadow-xs shrink-0 self-start md:self-auto"
+          className="shrink-0 self-start md:self-auto"
         >
-          <Download size={14} />
-          <span>Xuất COCO ({samples.length} mẫu)</span>
-        </button>
+          Xuất COCO ({samples.length} mẫu)
+        </Button>
       </div>
 
       {/* Layer 1: Top Misclassification Pairs (Confusion Matrix Breakdown) */}
-      <div className="p-4 rounded-xl bg-surface border border-border shadow-xs space-y-3">
+      <div className="p-4 rounded-lg bg-surface border border-border space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles size={15} className="text-snapy" />
+            <AlertTriangle size={15} className="text-warning-dark" aria-hidden="true" />
             <h4 className="text-xs font-bold text-text uppercase tracking-wider">
               Các cặp nhãn AI hay nhầm
             </h4>
           </div>
-          <span className="text-[11px] text-text-muted font-mono">
+          <span className="text-2xs text-text-muted font-mono">
             Phát hiện từ phản hồi người học
           </span>
         </div>
@@ -76,38 +73,38 @@ export const FineTuningDatasetTab: React.FC<FineTuningDatasetTabProps> = ({
           {confusionPairs.map((pair, idx) => (
             <div
               key={idx}
-              className="p-3 rounded-xl bg-surface-subtle border border-border flex flex-col justify-between hover:border-border-strong transition-all"
+              className="p-3 rounded-lg bg-surface-subtle border border-border flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-mono text-text-muted">
+                  <span className="text-2xs font-mono text-text-muted">
                     Xếp hạng #{idx + 1}
                   </span>
-                  <span className="px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-mono font-bold">
+                  <Badge tone="danger" className="font-mono">
                     {pair.occurrences} lần nhầm
-                  </span>
+                  </Badge>
                 </div>
 
                 {/* AI Label -> Actual Label comparison */}
-                <div className="flex items-center gap-2 my-1">
-                  <div className="flex-1 p-2 rounded bg-surface border border-border text-center">
-                    <div className="text-[10px] text-text-muted">AI đoán</div>
-                    <div className="text-xs font-bold font-mono text-rose-600 line-through">
+                <div className="flex items-center gap-2 my-1.5">
+                  <div className="flex-1 p-2 rounded bg-surface text-center">
+                    <div className="text-2xs text-text-muted">AI đoán</div>
+                    <div className="text-xs font-bold font-mono text-danger-dark line-through">
                       {pair.aiLabel}
                     </div>
                   </div>
 
-                  <ArrowRight size={14} className="text-text-muted shrink-0" />
+                  <ArrowRight size={14} className="text-text-muted shrink-0" aria-hidden="true" />
 
-                  <div className="flex-1 p-2 rounded bg-surface border border-emerald-200 text-center">
-                    <div className="text-[10px] text-emerald-700 font-semibold">Thực tế</div>
-                    <div className="text-xs font-bold font-mono text-emerald-600">
+                  <div className="flex-1 p-2 rounded bg-surface text-center">
+                    <div className="text-2xs text-primary-dark font-semibold">Thực tế</div>
+                    <div className="text-xs font-bold font-mono text-primary-dark">
                       {pair.actualLabel}
                     </div>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-text-muted mt-2 leading-relaxed">
+                <p className="text-2xs text-text-muted mt-2 leading-relaxed">
                   Cách xử lý: {pair.resolution}
                 </p>
               </div>
@@ -117,24 +114,26 @@ export const FineTuningDatasetTab: React.FC<FineTuningDatasetTabProps> = ({
       </div>
 
       {/* Layer 2: Verified Samples Table */}
-      <div className="p-4 rounded-xl bg-surface border border-border shadow-xs space-y-3">
+      <div className="p-4 rounded-lg bg-surface border border-border space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Layers size={15} className="text-primary" />
+            <Layers size={15} className="text-text-muted" aria-hidden="true" />
             <h4 className="text-xs font-bold text-text uppercase tracking-wider">
               Mẫu đã kiểm duyệt
             </h4>
-            <span className="px-2 py-0.2 rounded-full bg-primary-light text-primary text-[10px] font-mono font-bold">
+            <Badge tone="success" className="font-mono">
               {readyCount} Sẵn sàng nạp
-            </span>
+            </Badge>
           </div>
 
-          <div className="flex items-center gap-1">
-            <span className="text-xs text-text-muted">Lọc trạng thái:</span>
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="dataset-filter-status" className="text-xs text-text-muted">Lọc trạng thái:</label>
             <select
+              id="dataset-filter-status"
+              aria-label="Lọc trạng thái mẫu huấn luyện"
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as any)}
-              className="text-xs font-semibold bg-surface border border-border rounded-lg px-2 py-1 focus:ring-1 focus:ring-primary"
+              className="text-xs font-semibold bg-surface border border-border rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-info"
             >
               <option value="all">Tất cả ({samples.length})</option>
               <option value="ready">Sẵn sàng (Ready)</option>
@@ -144,10 +143,10 @@ export const FineTuningDatasetTab: React.FC<FineTuningDatasetTabProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div className="overflow-x-auto rounded-md border border-border">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-border bg-surface-subtle/80 text-[11px] font-bold text-text-muted uppercase tracking-wider">
+              <tr className="border-b border-border bg-surface-subtle/80 text-2xs font-bold text-text-muted uppercase tracking-wider">
                 <th className="p-3">Ảnh &amp; khung bao</th>
                 <th className="p-3">Nhãn AI</th>
                 <th className="p-3">Nhãn chuẩn</th>
@@ -163,14 +162,14 @@ export const FineTuningDatasetTab: React.FC<FineTuningDatasetTabProps> = ({
                 <tr key={sample.id} className="hover:bg-surface-subtle/40 transition-colors">
                   <td className="p-3">
                     <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 rounded-lg overflow-hidden bg-black/10 border border-border shrink-0">
+                      <div className="w-10 h-10 rounded-md overflow-hidden bg-surface-subtle border border-border shrink-0">
                         <img
                           src={sample.imageUrl}
                           alt={sample.verifiedLabel}
                           className="w-full h-full object-cover"
                         />
                       </div>
-                      <div className="font-mono text-[11px] font-bold text-text">
+                      <div className="font-mono text-2xs font-bold text-text">
                         {sample.scanRequestId}
                       </div>
                     </div>
@@ -180,40 +179,39 @@ export const FineTuningDatasetTab: React.FC<FineTuningDatasetTabProps> = ({
                     {sample.originalLabel}
                   </td>
 
-                  <td className="p-3 font-mono font-bold text-emerald-600">
+                  <td className="p-3 font-mono font-bold text-primary-dark">
                     {sample.verifiedLabel}
                   </td>
 
                   <td className="p-3">
-                    <span className="px-1.5 py-0.2 rounded bg-primary-light text-primary text-[10px] font-mono font-bold border border-primary/20">
-                      {sample.cefr}
-                    </span>
+                    <Badge tone="success" className="font-mono">{sample.cefr}</Badge>
                   </td>
 
-                  <td className="p-3 font-mono text-[11px] text-text-muted">
+                  <td className="p-3 font-mono text-2xs text-text-muted">
                     [{sample.boundingBox.join(', ')}]
                   </td>
 
-                  <td className="p-3 text-[11px] text-text">
+                  <td className="p-3 text-2xs text-text">
                     {sample.operator}
                   </td>
 
-                  <td className="p-3 font-mono text-[11px] text-text-muted">
+                  <td className="p-3 font-mono text-2xs text-text-muted tabular-nums">
                     {new Date(sample.verifiedAt).toLocaleDateString('vi-VN')}
                   </td>
 
                   <td className="p-3 text-right">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border ${
+                    <Badge
+                      tone={
                         sample.status === 'ready'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          ? 'success'
                           : sample.status === 'exported'
-                          ? 'bg-blue-50 text-blue-700 border-blue-200'
-                          : 'bg-purple-50 text-purple-700 border-purple-200'
-                      }`}
+                          ? 'info'
+                          : 'neutral'
+                      }
+                      className="font-mono uppercase"
                     >
                       {sample.status}
-                    </span>
+                    </Badge>
                   </td>
                 </tr>
               ))}

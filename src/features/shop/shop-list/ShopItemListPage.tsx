@@ -48,7 +48,7 @@ const TYPES: { type: ShopItemType; label: string; Icon: React.FC<{ size?: number
 
 /** Sale conclusions in scan order: what learners can buy, what is about to change, then inactive. */
 const SALE_CELLS: { state: SaleState; label: string; dot: string }[] = [
-  { state: 'ON_SALE', label: 'Đang mở bán', dot: 'bg-primary' },
+  { state: 'ON_SALE', label: 'Đang mở bán', dot: 'bg-primary-solid' },
   { state: 'UPCOMING', label: 'Chờ mở bán', dot: 'bg-info' },
   { state: 'REWARD_ONLY', label: 'Chỉ làm quà', dot: 'bg-reward' },
   { state: 'DRAFT', label: 'Bản nháp', dot: 'bg-neutral-400' },
@@ -181,7 +181,7 @@ export const ShopItemListPage: React.FC<ShopItemListPageProps> = ({ onCreateItem
               >
                 {Icon && <Icon size={15} />}
                 {label}
-                <span className={cn('text-xs tabular-nums', active ? 'text-white/70' : 'text-text-light')}>{n}</span>
+                <span className={cn('text-xs tabular-nums', active ? 'text-white/75' : 'text-text-muted')}>{n}</span>
               </button>
             );
           })}
@@ -282,7 +282,7 @@ export const ShopItemListPage: React.FC<ShopItemListPageProps> = ({ onCreateItem
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border pb-2">
                   <h2 className="text-sm font-semibold text-text">
                     {label}
-                    <span className="ml-1.5 font-normal text-text-light">{shelf.length}</span>
+                    <span className="ml-1.5 font-normal text-text-muted">{shelf.length}</span>
                   </h2>
                   <span className="text-xs text-text-muted">
                     {band ? <>Giá đang bán: <BandText band={band} /></> : 'Chưa có vật phẩm đang bán'}
@@ -367,9 +367,19 @@ const ShopTable: React.FC<{
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="line-clamp-2 max-w-[280px] text-body font-medium text-text" title={item.name}>{item.name}</div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(item.id);
+                    }}
+                    className="line-clamp-2 max-w-[280px] text-left text-body font-medium text-text hover:text-primary-dark hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-info rounded"
+                    title={item.name}
+                  >
+                    {item.name}
+                  </button>
                   <span
-                    className="cursor-text select-all font-mono text-2xs text-text-light"
+                    className="block cursor-text select-all font-mono text-2xs text-text-muted"
                     title="Bấm để chọn mã"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -387,7 +397,7 @@ const ShopTable: React.FC<{
                   <div className="text-text-muted">{formatFullDays(item.price ?? 0)}</div>
                 </div>
               ) : (
-                <span className="text-text-light">—</span>
+                <span className="text-text-muted">—</span>
               )}
             </td>
             <td className="px-3 py-2.5">

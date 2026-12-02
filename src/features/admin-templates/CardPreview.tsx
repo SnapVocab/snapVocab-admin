@@ -69,7 +69,7 @@ function Section({ section, item }: { section: CardSection; item: Item | null })
         <div className="mb-3 flex items-center gap-2.5">
           <span className="h-px flex-1 bg-neutral-100" />
           <span className="flex items-center gap-1.5 rounded-full bg-[#F0FCE4] px-2.5 py-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            <span className="h-1.5 w-1.5 rounded-full bg-primary-solid" />
             <span className="text-[9px] font-extrabold uppercase tracking-[1px] text-[#3C8C00]">{section.name}</span>
           </span>
           <span className="h-px flex-1 bg-neutral-100" />
@@ -101,7 +101,7 @@ export function CardFace({ side, sections, item, onFlip, className }: {
     <div className="flex min-h-[420px] flex-col px-5 pb-4 pt-5">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className={cn('h-2 w-2 rounded-full', front ? 'bg-primary' : 'bg-reward')} />
+          <span className={cn('h-2 w-2 rounded-full', front ? 'bg-primary-solid' : 'bg-reward')} />
           <span className="text-[10px] font-extrabold uppercase tracking-[1.5px] text-neutral-500">{front ? 'Mặt trước' : 'Mặt sau'}</span>
         </div>
         <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-[10px] font-bold text-neutral-500">THẺ TỪ VỰNG</span>
@@ -110,18 +110,21 @@ export function CardFace({ side, sections, item, onFlip, className }: {
         {sections.map((s) => <Section key={s.key} section={s} item={item} />)}
       </div>
       {onFlip && (
-        <div className="mt-2 flex items-center justify-center gap-1.5 border-t border-neutral-100 pt-3">
-          <RotateCw size={12} color="#8B91A5" />
-          <span className="text-[10px] font-semibold text-neutral-400">Chạm để lật thẻ</span>
-        </div>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onFlip(); }}
+          aria-label={`${front ? 'Mặt trước' : 'Mặt sau'}, bấm để lật`}
+          className="mt-2 flex w-full items-center justify-center gap-1.5 border-t border-neutral-100 pt-3 rounded-b-lg text-neutral-500 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+        >
+          <RotateCw size={12} aria-hidden="true" />
+          <span className="text-[10px] font-semibold">Chạm để lật thẻ</span>
+        </button>
       )}
     </div>
   );
   const shell = 'w-full overflow-hidden rounded-[28px] border border-neutral-200 bg-white text-left text-neutral-800 shadow-xl shadow-slate-900/10';
   return onFlip
-    ? <div role="button" tabIndex={0} aria-label={`${front ? 'Mặt trước' : 'Mặt sau'}, bấm để lật`} onClick={onFlip}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onFlip(); } }}
-      className={cn(shell, 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', className)}>{body}</div>
+    ? <div onClick={onFlip} className={cn(shell, 'cursor-pointer', className)}>{body}</div>
     : <div className={cn(shell, className)}>{body}</div>;
 }
 

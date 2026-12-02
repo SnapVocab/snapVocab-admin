@@ -56,7 +56,7 @@ export const RevokeModal: React.FC<RevokeModalProps> = ({
           <span>
             Thông báo <strong className="text-text font-semibold">{item.title}</strong> sẽ bị gỡ khỏi hộp thư của tất cả người học.
           </span>
-          <span className="block p-2.5 rounded bg-warning-light text-warning-dark border border-warning/30 text-[11px]">
+          <span className="block p-2.5 rounded bg-warning-light text-warning-dark border border-warning/30 text-2xs">
             Thao tác này không thể hoàn tác. Thông báo sẽ biến mất khỏi danh sách của cả người đã đọc và chưa đọc.
           </span>
         </span>
@@ -64,7 +64,7 @@ export const RevokeModal: React.FC<RevokeModalProps> = ({
     >
       <div className="mt-3 space-y-1.5">
         <label htmlFor="revoke-reason-input" className="block text-xs font-medium text-text">
-          Lý do thu hồi (bắt buộc, tối thiểu 3 ký tự) <span className="text-danger">*</span>
+          Lý do thu hồi (bắt buộc, tối thiểu 3 ký tự) <span className="text-danger-dark">*</span>
         </label>
         <textarea
           id="revoke-reason-input"
@@ -75,11 +75,11 @@ export const RevokeModal: React.FC<RevokeModalProps> = ({
             if (!touched) setTouched(true);
           }}
           placeholder="VD: Gửi nhầm ngày bảo trì, cần chỉnh lại nội dung..."
-          className="w-full p-2.5 rounded-md border border-border bg-surface text-xs text-text focus:outline-none focus:border-danger focus:ring-1 focus:ring-danger"
+          className="w-full p-2.5 rounded-md border border-border bg-surface text-xs text-text focus:outline-none focus:border-danger-solid focus:ring-2 focus:ring-danger-solid"
           maxLength={500}
         />
         {showError && (
-          <p className="text-danger text-[11px]">Nhập lý do ít nhất 3 ký tự.</p>
+          <p role="alert" className="text-danger-dark text-2xs">Nhập lý do ít nhất 3 ký tự.</p>
         )}
       </div>
     </ConfirmModal>

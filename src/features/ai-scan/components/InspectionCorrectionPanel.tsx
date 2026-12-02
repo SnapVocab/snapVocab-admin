@@ -11,11 +11,12 @@ import {
   Search,
   BookOpen,
   ArrowRight,
-  Sparkles,
+  Save,
   Tag,
   Clock,
   User,
 } from 'lucide-react';
+import { Badge, Button } from '../../../components/ui';
 
 interface InspectionCorrectionPanelProps {
   item: AIScanQueueItem;
@@ -124,30 +125,28 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
   const heightPct = ((ymax - ymin) / 1000) * 100;
 
   return (
-    <div className="bg-surface border border-border rounded-xl shadow-xs flex flex-col h-full overflow-hidden select-none">
+    <div className="bg-surface border border-border rounded-lg flex flex-col h-full overflow-hidden">
       {/* Panel Header */}
       <div className="p-3.5 border-b border-border bg-surface-subtle/50 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-snapy-light text-snapy flex items-center justify-center border border-snapy/20 shrink-0">
-            <Camera size={16} />
-          </div>
+          <Camera size={15} className="text-text-muted shrink-0" aria-hidden="true" />
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-xs font-bold text-text">
                 Kiểm tra ảnh &amp; sửa nhãn
               </h3>
-              <span className="text-[10px] font-mono text-text-muted">
+              <span className="text-2xs font-mono text-text-muted">
                 [{item.requestId || item.id}]
               </span>
             </div>
-            <div className="text-[11px] text-text-muted flex items-center gap-2 mt-0.5">
+            <div className="text-2xs text-text-muted flex items-center gap-2 mt-0.5 tabular-nums">
               <span className="flex items-center gap-1">
-                <Clock size={11} />
+                <Clock size={11} aria-hidden="true" />
                 <span>{new Date(item.capturedAt).toLocaleTimeString('vi-VN')}</span>
               </span>
               <span>·</span>
               <span className="flex items-center gap-1 font-mono">
-                <User size={11} />
+                <User size={11} aria-hidden="true" />
                 <span>{item.learnerId || 'user-mobile'}</span>
               </span>
             </div>
@@ -157,26 +156,27 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
         {/* Priority and Status Badges */}
         <div className="flex items-center gap-2">
           {item.priority === 'P1' ? (
-            <span className="px-2 py-0.5 rounded-full bg-danger text-white text-[10px] font-bold font-mono animate-pulse shadow-2xs">
+            <Badge tone="danger" className="font-mono">
               P1 · Báo lỗi người học
-            </span>
+            </Badge>
           ) : (
-            <span className="px-2 py-0.5 rounded-full bg-snapy-light text-snapy border border-snapy/30 text-[10px] font-bold font-mono">
+            <Badge tone="warning" className="font-mono">
               P2 · Low Confidence
-            </span>
+            </Badge>
           )}
 
-          <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold font-mono border ${
+          <Badge
+            tone={
               item.status === 'corrected'
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                ? 'success'
                 : item.status === 'rejected'
-                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                : 'bg-amber-50 text-amber-700 border-amber-200'
-            }`}
+                ? 'danger'
+                : 'warning'
+            }
+            className="font-mono uppercase"
           >
-            {item.status.toUpperCase()}
-          </span>
+            {item.status}
+          </Badge>
         </div>
       </div>
 
@@ -190,13 +190,19 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
               <span className="text-xs font-bold text-text uppercase tracking-wider">
                 Ảnh chụp
               </span>
-              <div className="flex items-center gap-1 bg-surface border border-border p-0.5 rounded-lg text-[11px] font-medium">
+              <div
+                role="tablist"
+                aria-label="Chế độ xem ảnh"
+                className="flex items-center gap-1 bg-surface border border-border p-0.5 rounded-lg text-2xs font-medium"
+              >
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'original'}
                   onClick={() => setViewMode('original')}
-                  className={`px-2 py-0.5 rounded ${
+                  className={`px-2 py-0.5 rounded transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-info ${
                     viewMode === 'original'
-                      ? 'bg-primary text-white font-bold'
+                      ? 'bg-primary-solid text-white font-bold'
                       : 'text-text-muted hover:text-text'
                   }`}
                 >
@@ -204,10 +210,12 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'sam-mask'}
                   onClick={() => setViewMode('sam-mask')}
-                  className={`px-2 py-0.5 rounded ${
+                  className={`px-2 py-0.5 rounded transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-info ${
                     viewMode === 'sam-mask'
-                      ? 'bg-primary text-white font-bold'
+                      ? 'bg-primary-solid text-white font-bold'
                       : 'text-text-muted hover:text-text'
                   }`}
                 >
@@ -215,10 +223,12 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'crop'}
                   onClick={() => setViewMode('crop')}
-                  className={`px-2 py-0.5 rounded ${
+                  className={`px-2 py-0.5 rounded transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-info ${
                     viewMode === 'crop'
-                      ? 'bg-primary text-white font-bold'
+                      ? 'bg-primary-solid text-white font-bold'
                       : 'text-text-muted hover:text-text'
                   }`}
                 >
@@ -228,7 +238,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
             </div>
 
             {/* Image Stage Container */}
-            <div className="relative aspect-4/3 rounded-xl overflow-hidden bg-black/90 border border-border shadow-inner flex items-center justify-center group">
+            <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-neutral-900 border border-border flex items-center justify-center group">
               {viewMode === 'original' && (
                 <>
                   <img
@@ -238,7 +248,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                   />
                   {/* SVG Bounding Box Overlay */}
                   <div
-                    className="absolute border-2 border-snapy bg-snapy/10 rounded-sm pointer-events-none transition-all"
+                    className="absolute border-2 border-warning bg-warning/10 rounded-sm pointer-events-none transition-colors"
                     style={{
                       top: `${topPct}%`,
                       left: `${leftPct}%`,
@@ -246,7 +256,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                       height: `${heightPct}%`,
                     }}
                   >
-                    <div className="absolute -top-6 left-0 bg-snapy text-white text-[10px] font-mono font-bold px-1.5 py-0.2 rounded shadow-xs flex items-center gap-1 whitespace-nowrap">
+                    <div className="absolute -top-6 left-0 bg-text text-white text-2xs font-mono font-bold px-1.5 py-0.5 rounded flex items-center gap-1 whitespace-nowrap">
                       <span>{item.predictedLabel}</span>
                       <span>({Math.round(item.confidence * 100)}%)</span>
                     </div>
@@ -263,7 +273,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                   />
                   {/* Simulated SAM segmentation mask overlay */}
                   <div
-                    className="absolute border-2 border-emerald-400 bg-emerald-500/40 rounded-lg pointer-events-none"
+                    className="absolute border-2 border-primary bg-primary/30 rounded-lg pointer-events-none"
                     style={{
                       top: `${topPct}%`,
                       left: `${leftPct}%`,
@@ -271,7 +281,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                       height: `${heightPct}%`,
                     }}
                   >
-                    <span className="absolute top-1 left-1 bg-emerald-700 text-white text-[9px] font-mono px-1 rounded">
+                    <span className="absolute top-1 left-1 bg-primary-solid text-white text-2xs font-mono px-1.5 py-0.5 rounded">
                       SAM ViT-H Mask (IoU 0.94)
                     </span>
                   </div>
@@ -285,7 +295,7 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                     alt="Flashcard Crop"
                     className="max-h-full max-w-full object-contain drop-shadow-md"
                   />
-                  <div className="absolute bottom-2 right-2 bg-surface/90 text-text-muted text-[10px] font-mono px-2 py-0.5 rounded border border-border">
+                  <div className="absolute bottom-2 right-2 bg-surface/90 text-text-muted text-2xs font-mono px-2 py-0.5 rounded border border-border">
                     R2 Asset (250x250 PNG Cutout)
                   </div>
                 </div>
@@ -293,9 +303,9 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
             </div>
 
             {/* Bounding Box Coordinates Table */}
-            <div className="mt-3 p-2.5 rounded-lg bg-surface border border-border text-[11px] font-mono text-text-muted flex items-center justify-between">
+            <div className="mt-3 p-2.5 rounded-lg bg-surface border border-border text-2xs font-mono text-text-muted flex items-center justify-between tabular-nums">
               <span className="text-text font-semibold flex items-center gap-1">
-                <Tag size={12} className="text-snapy" />
+                <Tag size={12} className="text-warning-dark" aria-hidden="true" />
                 <span>Tọa độ Box:</span>
               </span>
               <span>
@@ -314,10 +324,14 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
               }`}
             >
               <div className="flex items-center gap-1.5 font-bold mb-1">
-                <AlertTriangle size={13} className={item.priority === 'P1' ? 'text-danger' : 'text-snapy'} />
+                <AlertTriangle
+                  size={13}
+                  aria-hidden="true"
+                  className={item.priority === 'P1' ? 'text-danger-dark' : 'text-warning-dark'}
+                />
                 <span>Phản ánh từ người học:</span>
               </div>
-              <p className="text-[11px] text-text italic">
+              <p className="text-2xs text-text italic">
                 &ldquo;{item.learnerNote}&rdquo;
               </p>
             </div>
@@ -328,13 +342,13 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
         <div className="lg:col-span-6 p-4 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             {/* AI Diagnostics Card */}
-            <div className="p-3 rounded-xl bg-surface-subtle/80 border border-border space-y-2">
+            <div className="p-3 rounded-lg bg-surface-subtle/80 border border-border space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">
+                <span className="text-2xs font-bold text-text-muted uppercase tracking-wider">
                   Kết quả nhận diện (Florence-2)
                 </span>
                 <span
-                  className={`text-[10px] font-mono font-bold px-2 py-0.2 rounded-full border ${confBadge.badgeClass}`}
+                  className={`text-2xs font-mono font-bold px-2 py-0.5 rounded-full border ${confBadge.badgeClass}`}
                 >
                   {confBadge.text}
                 </span>
@@ -342,20 +356,20 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
 
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <div>
-                  <div className="text-[10px] text-text-muted">Nhãn dự đoán</div>
+                  <div className="text-2xs text-text-muted">Nhãn dự đoán</div>
                   <div className="font-bold text-text font-mono text-sm mt-0.5">
                     {item.predictedLabel}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-text-muted">Nguồn nhận diện</div>
+                  <div className="text-2xs text-text-muted">Nguồn nhận diện</div>
                   <div className="font-semibold text-text font-mono mt-0.5">
                     {item.detectionSource || 'OD'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-text-muted">Điểm CLIP</div>
-                  <div className="font-bold text-snapy font-mono mt-0.5">
+                  <div className="text-2xs text-text-muted">Điểm CLIP</div>
+                  <div className="font-bold text-warning-dark font-mono tabular-nums mt-0.5">
                     {item.clipScore || 0.25} / 0.23 floor
                   </div>
                 </div>
@@ -364,9 +378,8 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
 
             {/* Quick Suggestions Pills */}
             <div>
-              <div className="text-[11px] font-semibold text-text-muted mb-1.5 flex items-center justify-between">
-                <span>Gợi ý nhãn:</span>
-                <Sparkles size={12} className="text-snapy" />
+              <div className="text-2xs font-semibold text-text-muted mb-1.5">
+                Gợi ý nhãn:
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {getSuggestions().map((sug) => (
@@ -383,9 +396,9 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                         setMeaningVi(match.meanings[0]?.definitionVi || '');
                       }
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-info ${
                       selectedWord.toLowerCase() === sug.toLowerCase()
-                        ? 'bg-snapy text-white border-snapy shadow-xs'
+                        ? 'bg-text text-white border-text'
                         : 'bg-surface hover:bg-surface-subtle border-border text-text'
                     }`}
                   >
@@ -397,30 +410,33 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
 
             {/* Live Dictionary Search */}
             <div className="space-y-1 relative">
-              <label className="text-[11px] font-semibold text-text-muted">
+              <label htmlFor="aiscan-dict-search" className="text-2xs font-semibold text-text-muted block">
                 Tra từ điển:
               </label>
               <div className="relative">
                 <input
+                  id="aiscan-dict-search"
                   type="text"
                   value={searchWordQuery}
                   onChange={(e) => setSearchWordQuery(e.target.value)}
                   placeholder="Tìm từ vựng hoặc nghĩa tiếng Việt..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-surface border border-border text-xs focus:ring-1 focus:ring-primary focus:border-primary"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-surface border border-border text-xs focus:outline-none focus:ring-2 focus:ring-info"
                 />
                 <Search
                   size={13}
+                  aria-hidden="true"
                   className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted"
                 />
               </div>
 
               {/* Autocomplete Dropdown if query */}
               {searchWordQuery.trim().length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-surface border border-border rounded-lg shadow-lg z-20 max-h-40 overflow-y-auto">
+                <div className="absolute top-full left-0 right-0 mt-1 bg-surface border border-border rounded-lg shadow-elevated z-20 max-h-40 overflow-y-auto">
                   {matchingVocab.length > 0 ? (
                     matchingVocab.map((v) => (
-                      <div
+                      <button
                         key={v.id}
+                        type="button"
                         onClick={() =>
                           handlePickDictionaryWord(
                             v.word,
@@ -428,21 +444,21 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
                             v.meanings[0]?.definitionVi || ''
                           )
                         }
-                        className="px-3 py-2 border-b border-border/60 hover:bg-surface-subtle cursor-pointer flex items-center justify-between text-xs"
+                        className="w-full text-left px-3 py-2 border-b border-border/60 hover:bg-surface-subtle flex items-center justify-between text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
                       >
                         <div>
                           <span className="font-bold text-text">{v.word}</span>{' '}
-                          <span className="text-[10px] text-text-muted font-mono">
+                          <span className="text-2xs text-text-muted font-mono">
                             {v.phonetic}
                           </span>
-                          <div className="text-[11px] text-text-muted truncate max-w-xs">
+                          <div className="text-2xs text-text-muted truncate max-w-xs">
                             {v.meanings[0]?.definitionVi}
                           </div>
                         </div>
-                        <span className="px-1.5 py-0.2 rounded bg-primary-light text-primary text-[10px] font-bold font-mono">
+                        <Badge tone="success" className="font-mono">
                           {v.cefr}
-                        </span>
-                      </div>
+                        </Badge>
+                      </button>
                     ))
                   ) : (
                     <div className="p-3 text-xs text-text-muted text-center">
@@ -457,24 +473,28 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
             <form onSubmit={handleConfirmCorrection} className="space-y-3 pt-1">
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2 space-y-1">
-                  <label className="text-[11px] font-semibold text-text">
+                  <label htmlFor="aiscan-corrected-word" className="text-2xs font-semibold text-text block">
                     Từ chuẩn:
                   </label>
                   <input
+                    id="aiscan-corrected-word"
                     type="text"
                     required
                     value={selectedWord}
                     onChange={(e) => setSelectedWord(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border font-mono font-bold text-xs focus:ring-1 focus:ring-primary focus:border-primary"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border font-mono font-bold text-xs focus:outline-none focus:ring-2 focus:ring-info"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-text">Cấp độ CEFR:</label>
+                  <label htmlFor="aiscan-corrected-cefr" className="text-2xs font-semibold text-text block">
+                    Cấp độ CEFR:
+                  </label>
                   <select
+                    id="aiscan-corrected-cefr"
                     value={selectedCefr}
                     onChange={(e) => setSelectedCefr(e.target.value as CEFRLevel)}
-                    className="w-full px-2 py-1.5 rounded-lg bg-surface border border-border font-mono font-bold text-xs focus:ring-1 focus:ring-primary focus:border-primary"
+                    className="w-full px-2 py-1.5 rounded-lg bg-surface border border-border font-mono font-bold text-xs focus:outline-none focus:ring-2 focus:ring-info"
                   >
                     {(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as CEFRLevel[]).map((lvl) => (
                       <option key={lvl} value={lvl}>
@@ -486,78 +506,73 @@ export const InspectionCorrectionPanel: React.FC<InspectionCorrectionPanelProps>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-text">
+                <label htmlFor="aiscan-corrected-meaning" className="text-2xs font-semibold text-text block">
                   Nghĩa tiếng Việt:
                 </label>
                 <input
+                  id="aiscan-corrected-meaning"
                   type="text"
                   value={meaningVi}
                   onChange={(e) => setMeaningVi(e.target.value)}
                   placeholder="Ví dụ: bình giữ nhiệt chân không"
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border text-xs focus:ring-1 focus:ring-primary focus:border-primary"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border text-xs focus:outline-none focus:ring-2 focus:ring-info"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-text">
+                <label htmlFor="aiscan-correction-reason" className="text-2xs font-semibold text-text block">
                   Lý do sửa:
                 </label>
                 <input
+                  id="aiscan-correction-reason"
                   type="text"
                   value={correctionReason}
                   onChange={(e) => setCorrectionReason(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border text-xs text-text-muted focus:ring-1 focus:ring-primary focus:border-primary"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border text-xs text-text-muted focus:outline-none focus:ring-2 focus:ring-info"
                 />
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-2 flex items-center justify-between gap-2">
-                <button
-                  type="button"
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+                <Button
+                  variant="danger-outline"
+                  icon={<XCircle />}
                   onClick={() => onReject(item.id)}
-                  className="px-3 py-2 rounded-lg bg-surface hover:bg-rose-50 border border-border hover:border-rose-200 text-rose-600 text-xs font-semibold flex items-center gap-1.5 transition-all"
                   title="Ảnh hỏng hoặc không đạt yêu cầu"
                 >
-                  <XCircle size={14} />
-                  <span>Loại bỏ ảnh lỗi</span>
-                </button>
+                  Loại bỏ ảnh lỗi
+                </Button>
 
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    icon={<CheckCircle2 className="text-primary-dark" />}
                     onClick={() => onApprove(item.id)}
-                    className="px-3 py-2 rounded-lg bg-surface hover:bg-surface-subtle border border-border text-text text-xs font-semibold flex items-center gap-1.5 transition-all"
                   >
-                    <CheckCircle2 size={14} className="text-emerald-600" />
-                    <span>Duyệt nhãn AI</span>
-                  </button>
+                    Duyệt nhãn AI
+                  </Button>
 
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all"
-                  >
-                    <Sparkles size={14} />
-                    <span>Lưu vào tập huấn luyện</span>
-                  </button>
+                  <Button type="submit" variant="primary" icon={<Save />}>
+                    Lưu vào tập huấn luyện
+                  </Button>
                 </div>
               </div>
             </form>
           </div>
 
           {/* Quick link to Content Studio if word matches */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-2xs text-text-muted">
             <span className="flex items-center gap-1">
-              <BookOpen size={12} className="text-primary" />
+              <BookOpen size={12} className="text-primary-dark" aria-hidden="true" />
               <span>Nhãn sau khi duyệt sẽ cập nhật cho ứng dụng và tập huấn luyện.</span>
             </span>
             {onNavigateToContentStudio && (
               <button
                 type="button"
                 onClick={() => onNavigateToContentStudio(selectedWord)}
-                className="text-primary hover:underline font-semibold flex items-center gap-1 text-[11px]"
+                className="text-primary-dark hover:underline font-semibold flex items-center gap-1 text-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-info rounded"
               >
                 <span>Mở trong Content Studio</span>
-                <ArrowRight size={11} />
+                <ArrowRight size={11} aria-hidden="true" />
               </button>
             )}
           </div>

@@ -172,12 +172,23 @@ export function TopicDetail({ collection, topic, parent, onOpenChild, onAddItem,
                 {visible.map(({ raw, s }) => {
                   const gaps = itemGaps(s);
                   return (
-                    <tr key={s.id} onClick={() => setInspect(raw)} className="cursor-pointer hover:bg-surface-subtle/60">
+                    <tr
+                      key={s.id}
+                      tabIndex={0}
+                      onClick={() => setInspect(raw)}
+                      onKeyDown={(ev) => {
+                        if (ev.key === 'Enter' || ev.key === ' ') {
+                          ev.preventDefault();
+                          setInspect(raw);
+                        }
+                      }}
+                      className="cursor-pointer hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                    >
                       <td className="whitespace-nowrap px-4 py-2 text-body font-semibold">{s.word}{isDup(s) && <Badge tone="warning" className="ml-1.5 align-middle">Trùng</Badge>}</td>
                       <td className="whitespace-nowrap px-3 py-2 font-mono text-text-muted">{s.phonetic ?? '—'}</td>
-                      <td className="px-3 py-2"><div className="max-w-40 truncate" title={s.translation ?? undefined}>{s.translation ?? <span className="text-text-light">—</span>}</div></td>
+                      <td className="px-3 py-2"><div className="max-w-40 truncate" title={s.translation ?? undefined}>{s.translation ?? <span className="text-text-muted">—</span>}</div></td>
                       <td className="hidden px-3 py-2 text-text-muted 2xl:table-cell"><div className="max-w-72 truncate" title={s.meaning ?? undefined}>{s.meaning ?? '—'}</div></td>
-                      <td className="px-3 py-2 font-medium tabular-nums">{s.level ?? <span className="font-normal text-text-light">—</span>}</td>
+                      <td className="px-3 py-2 font-medium tabular-nums">{s.level ?? <span className="font-normal text-text-muted">—</span>}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{s.examples}</td>
                       <td className="px-4 py-2">
                         {gaps.length === 0 ? <span className="text-primary-dark">Đủ</span> : (

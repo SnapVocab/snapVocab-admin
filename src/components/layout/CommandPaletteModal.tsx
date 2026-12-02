@@ -104,13 +104,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       aria-label="Chuyển nhanh tới trang hoặc tác vụ"
     >
       <div
-        className="w-full max-w-xl bg-surface border border-border rounded-lg shadow-elevated overflow-hidden transition-all transform scale-100 flex flex-col max-h-[80vh]"
+        className="w-full max-w-xl bg-surface border border-border rounded-lg shadow-elevated overflow-hidden transition-opacity flex flex-col max-h-[80vh]"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3 border-b border-border gap-3">
-          <Search size={18} className="text-text-muted shrink-0" />
+        <div className="flex items-center px-4 py-3 border-b border-border gap-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-info">
+          <Search size={18} className="text-text-muted shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -127,10 +127,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="text-text-muted hover:text-text p-1 rounded"
+              className="text-text-muted hover:text-text p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
               aria-label="Xóa nội dung tìm kiếm"
             >
-              <X size={14} />
+              <X size={14} aria-hidden="true" />
             </button>
           )}
           <kbd className="px-1.5 py-0.5 text-2xs font-mono font-bold bg-surface-subtle border border-border rounded text-text-muted select-none">
@@ -158,10 +158,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors ${isSelected ? 'bg-surface-subtle' : ''}`}
                 >
-                  <span className="shrink-0 text-text-muted">{item.icon}</span>
+                  <span className="shrink-0 text-text-muted" aria-hidden="true">{item.icon}</span>
                   <span className="min-w-0 flex-1 truncate text-body text-text">{item.title}</span>
-                  <span className="shrink-0 text-xs text-text-light">{item.category === 'Tác vụ' ? `Tác vụ · ${item.subtitle}` : item.subtitle}</span>
-                  <ArrowRight size={13} className={`shrink-0 text-text-muted ${isSelected ? 'opacity-100' : 'opacity-0'}`} />
+                  <span className="shrink-0 text-xs text-text-muted">{item.category === 'Tác vụ' ? `Tác vụ · ${item.subtitle}` : item.subtitle}</span>
+                  <ArrowRight size={13} aria-hidden="true" className={`shrink-0 text-text-muted ${isSelected ? 'opacity-100' : 'opacity-0'}`} />
                 </button>
               );
             })

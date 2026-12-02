@@ -39,7 +39,7 @@ const Artwork: React.FC<{ item: AdminShopItemDTO }> = ({ item }) => {
   }
   // No uploaded artwork yet: a plain placeholder, so a missing asset is visible instead of dressed up.
   return (
-    <div className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border-strong bg-surface/70 text-text-light">
+    <div className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border-strong bg-surface/70 text-text-muted">
       {item.type === 'STREAK_FREEZE' ? <FreezeIcon size={32} /> : <BoosterIcon size={32} />}
       <span className="text-2xs">Chưa có ảnh</span>
     </div>
@@ -108,7 +108,7 @@ export const ShopItemCard: React.FC<ShopItemCardProps> = ({ item, sale, onOpen }
       <div className="flex flex-1 flex-col justify-between gap-2 p-3">
         <div className="min-w-0">
           <div className="truncate text-body font-semibold text-text group-hover:underline" title={item.name}>{item.name}</div>
-          <div className="truncate font-mono text-2xs text-text-light">{item.code}</div>
+          <div className="truncate font-mono text-2xs text-text-muted">{item.code}</div>
         </div>
         <div className="border-t border-border/60 pt-2 text-xs">
           {priced ? (

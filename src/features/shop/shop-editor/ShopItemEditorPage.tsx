@@ -598,7 +598,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
     const notFound = itemError instanceof ApiClientError && itemError.code === 'SHOP_ITEM_NOT_FOUND';
     return (
       <div role="alert" className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-        <AlertCircle size={28} className="text-danger" />
+        <AlertCircle size={28} className="text-danger-dark" />
         <span className="text-body font-semibold text-text">
           {notFound ? 'Vật phẩm không còn tồn tại.' : 'Không tải được thông tin vật phẩm.'}
         </span>
@@ -615,7 +615,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
   if (mode === 'edit' && (isItemLoading || !existingItem)) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-16">
-        <Loader2 size={28} className="animate-spin text-primary" />
+        <Loader2 size={28} className="animate-spin motion-reduce:animate-none text-primary-dark" />
         <span className="text-body font-semibold text-text-muted">Đang tải thông tin vật phẩm...</span>
       </div>
     );
@@ -630,7 +630,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
           <Button icon={<ArrowLeft />} label="Quay lại danh sách" onClick={handleBack} />
 
           <div>
-            <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight text-text">
+            <h1 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight text-text">
               <span>
                 {mode === 'create'
                   ? 'Tạo vật phẩm mới'
@@ -638,7 +638,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
               </span>
               <ShopItemStatusBadge status={itemStatus} />
               {currentVersion !== null && <span className="text-xs font-normal tabular-nums text-text-muted">phiên bản {currentVersion}</span>}
-            </h2>
+            </h1>
             <p className="mt-0.5 text-body" aria-live="polite">
               {isDirty ? (
                 <Badge tone="warning">Có thay đổi chưa lưu</Badge>
@@ -750,7 +750,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label htmlFor="shop-code" className="text-body font-semibold text-text">
-                  Mã vật phẩm <span className="text-danger">*</span>
+                  Mã vật phẩm <span className="text-danger-dark">*</span>
                 </label>
                 {!isEditable('code') && <LockTag archived={itemStatus === 'ARCHIVED'} />}
               </div>
@@ -782,7 +782,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label htmlFor="shop-name" className="text-body font-semibold text-text">
-                  Tên vật phẩm <span className="text-danger">*</span>
+                  Tên vật phẩm <span className="text-danger-dark">*</span>
                 </label>
                 {!isEditable('name') && <LockTag archived={itemStatus === 'ARCHIVED'} />}
               </div>
@@ -934,7 +934,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <label htmlFor="shop-boostDurationMinutes" className="text-body font-semibold text-text">
-                      Thời lượng hiệu lực (phút) <span className="text-danger">*</span>
+                      Thời lượng hiệu lực (phút) <span className="text-danger-dark">*</span>
                     </label>
                     {!isEditable('boostDurationMinutes') && <LockTag archived={itemStatus === 'ARCHIVED'} />}
                   </div>
@@ -965,7 +965,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <label htmlFor="shop-maxQuantity" className="text-body font-semibold text-text">
-                      Số lượng tối đa trong túi đồ <span className="text-danger">*</span>
+                      Số lượng tối đa trong túi đồ <span className="text-danger-dark">*</span>
                     </label>
                     {!isEditable('maxQuantity') && <LockTag archived={itemStatus === 'ARCHIVED'} />}
                   </div>
@@ -1004,7 +1004,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
               <div className="space-y-1 sm:max-w-[50%]">
                 <div className="flex items-center justify-between">
                   <label htmlFor="shop-maxQuantity" className="text-body font-semibold text-text">
-                    Số lượng tối đa trong túi đồ <span className="text-danger">*</span>
+                    Số lượng tối đa trong túi đồ <span className="text-danger-dark">*</span>
                   </label>
                   {!isEditable('maxQuantity') && <LockTag archived={itemStatus === 'ARCHIVED'} />}
                 </div>
@@ -1088,7 +1088,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
                 aria-checked={Boolean(formData.purchasable)}
                 disabled={!isEditable('purchasable') || isSaving}
                 onClick={() => handleTogglePurchasable(!formData.purchasable)}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden focus:ring-2 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-info disabled:opacity-50 disabled:cursor-not-allowed ${
                   formData.purchasable ? 'bg-primary-solid' : 'bg-neutral-300'
                 }`}
               >
@@ -1107,7 +1107,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label htmlFor="shop-price" className="text-body font-semibold text-text">
-                  Giá bán (Coin) {formData.purchasable && <span className="text-danger">*</span>}
+                  Giá bán (Coin) {formData.purchasable && <span className="text-danger-dark">*</span>}
                 </label>
                 {!isEditable('price') && <LockTag archived={itemStatus === 'ARCHIVED'} />}
               </div>
@@ -1134,6 +1134,7 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
                   />
                 ) : (
                   <input
+                    id="shop-price"
                     type="text"
                     disabled
                     value=""

@@ -57,7 +57,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           width={size}
           height={size}
           viewBox={`0 0 ${size} ${size}`}
-          className="transform -rotate-90 select-none"
+          className="transform -rotate-90"
         >
           {/* Background track */}
           <circle
@@ -84,7 +84,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
                 strokeDasharray={seg.strokeDasharray}
                 strokeDashoffset={seg.strokeDashoffset}
                 strokeLinecap="round"
-                className="transition-all duration-150 cursor-pointer"
+                className="transition-opacity duration-150"
                 onMouseEnter={() => setHoveredIndex(i)}
                 onMouseLeave={() => setHoveredIndex(null)}
               />
@@ -99,7 +99,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
               ? `${Math.round(activeSegment.percent * 100)}%`
               : centerValue || total.toLocaleString('vi-VN')}
           </span>
-          <span className="text-[9px] text-text-muted mt-0.5 max-w-[60px] truncate">
+          <span className="text-2xs text-text-muted mt-0.5 max-w-[60px] truncate">
             {activeSegment ? activeSegment.label : centerLabel || 'Tổng số'}
           </span>
         </div>
@@ -115,7 +115,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
                 key={seg.label}
                 onMouseEnter={() => setHoveredIndex(i)}
                 onMouseLeave={() => setHoveredIndex(null)}
-                className={`flex items-center justify-between px-1.5 py-0.5 rounded transition-all cursor-pointer ${
+                className={`flex items-center justify-between px-1.5 py-0.5 rounded transition-colors ${
                   isHovered ? 'bg-surface-subtle font-semibold' : 'text-text-muted hover:text-text'
                 }`}
               >
@@ -124,9 +124,9 @@ export const DonutChart: React.FC<DonutChartProps> = ({
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: seg.color }}
                   />
-                  <span className="text-[11px] text-text truncate">{seg.label}</span>
+                  <span className="text-2xs text-text truncate">{seg.label}</span>
                 </div>
-                <span className="text-[11px] font-mono font-medium text-text">
+                <span className="text-2xs font-mono tabular-nums font-medium text-text">
                   {Math.round(seg.percent * 100)}%
                 </span>
               </div>

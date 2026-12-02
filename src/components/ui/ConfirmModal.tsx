@@ -97,7 +97,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
       onClick={handleBackdropClick}
       aria-hidden="false"
     >
@@ -109,7 +109,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative w-full max-h-[90vh] bg-surface border border-border rounded-lg shadow-modal overflow-hidden flex flex-col focus:outline-none animate-in fade-in zoom-in-95 duration-150',
+          'relative w-full max-h-[90vh] bg-surface border border-border rounded-lg shadow-modal overflow-hidden flex flex-col focus:outline-none',
           MAX_WIDTH_CLASS[maxWidth]
         )}
       >

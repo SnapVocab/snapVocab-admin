@@ -337,15 +337,15 @@ function PhoneBoard({ b, me, current }: { b: AdminLeaderboard; me: AdminLeaderbo
       </div>
       <ul>
         {learnerView(b.entries, me.userId).map((line, i) => line === 'gap'
-          ? <li key={`gap${i}`} aria-hidden className="border-t border-border py-0.5 text-center text-text-light">⋯</li>
+          ? <li key={`gap${i}`} aria-hidden className="border-t border-border py-0.5 text-center text-text-muted">⋯</li>
           : (
             <li key={line.row.userId} className={cn('flex h-12 items-center gap-3 border-t border-border px-4', line.me && 'border-l-[3px] border-l-primary bg-primary-light pl-[13px]')}>
-              <span className={cn('w-6 text-center text-base font-bold tabular-nums', line.row.rank <= 3 ? 'text-reward' : 'text-text-muted')}>{line.row.rank}</span>
+              <span className={cn('w-6 text-center text-base font-bold tabular-nums', line.row.rank <= 3 ? 'text-reward-dark' : 'text-text-muted')}>{line.row.rank}</span>
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-2xs font-semibold text-primary-dark ring-2 ring-primary ring-offset-2">{initials(line.row.displayName)}</span>
               <span className="min-w-0 flex-1 truncate text-body font-medium text-text">{line.row.displayName}</span>
               <span className="text-body font-bold tabular-nums text-reward-dark">{n(line.row.score)}</span>
               {current && (
-                <span className={cn('w-4 text-center text-xs', (line.row.rankChange ?? 0) > 0 ? 'text-primary' : (line.row.rankChange ?? 0) < 0 ? 'text-neutral-400' : 'text-neutral-300')}>
+                <span className={cn('w-4 text-center text-xs', (line.row.rankChange ?? 0) > 0 ? 'text-primary-dark' : (line.row.rankChange ?? 0) < 0 ? 'text-text-muted' : 'text-text-muted')}>
                   {(line.row.rankChange ?? 0) > 0 ? '▲' : (line.row.rankChange ?? 0) < 0 ? '▼' : '—'}
                 </span>
               )}
