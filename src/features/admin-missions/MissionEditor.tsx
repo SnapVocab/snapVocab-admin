@@ -8,7 +8,7 @@ import { MAX_COIN_PER_DAY, formatVnDateTime } from '../../domains/shop/mappers';
 import { MissionCard, MissionTile } from './MissionCard';
 import { ApiClientError } from '../../lib/api-client';
 import { createMissionTemplate, getMissionTemplate, getMissionTemplates, patchTemplate } from '../../domains/admin-missions/api';
-import { CLIENTS, SLOTS, categoryLabels, createPayload, dailyOutlook, eligibilityHints, isCore, eligibilityLabels, emptyForm, formDiff, matchPreset, objective, poolShortage, presets, savePayload, supportedPreset, toForm, validateForm } from '../../domains/admin-missions/mappers';
+import { SLOTS, categoryLabels, createPayload, dailyOutlook, eligibilityHints, isCore, eligibilityLabels, emptyForm, formDiff, matchPreset, objective, poolShortage, presets, savePayload, supportedPreset, toForm, validateForm } from '../../domains/admin-missions/mappers';
 import { missionKeys, useMissionTemplate, useMissionTemplates } from '../../domains/admin-missions/queries';
 import type { MissionForm, MissionTemplate } from '../../domains/admin-missions/types';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
@@ -119,14 +119,13 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
 
   // LiveOps impact: the daily set the catalog hands out, before and after this draft (same algorithm as the backend).
   const content = createPayload(form);
-  // Reward band and ceiling are the current app's (PD-DM-02, §3.5); the pool check still covers every client, as the backend does.
-  const before = list.data ? dailyOutlook(list.data, [CLIENTS.current]) : null;
+  const before = list.data ? dailyOutlook(list.data) : null;
   const projected = list.data && !formErrors.rewardCoin && !formErrors.rewardXp
     ? (original ? list.data.map(i => i.id === original.id ? { ...i, ...content, isActive: true } : i) : [...list.data, { ...content, id: Number.MAX_SAFE_INTEGER, isActive: true }])
     : null;
-  const afterView = projected ? dailyOutlook(projected, [CLIENTS.current]) : null;
+  const afterView = projected ? dailyOutlook(projected) : null;
   const afterCurrentTop = afterView?.coin?.[1] ?? 0;
-  const newlyInsufficient = !!projected && dailyOutlook(projected).insufficient && !dailyOutlook(list.data!).insufficient;
+  const newlyInsufficient = !!afterView?.insufficient && !before?.insufficient;
   const slotIndex = SLOTS.findIndex(s => s.categories.includes(form.category));
   const fallbackSlots = (afterView ?? before)?.slots.flatMap((s, i) => s.fallback ? [i + 1] : []) ?? [];
   const band = (o: { coin: [number, number] | null; xp: [number, number] | null } | null) => o?.coin && o.xp

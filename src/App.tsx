@@ -9,7 +9,6 @@ import { navigate, setLeaveGuard, usePathname } from './lib/router';
 // Code-split all feature pages with React.lazy
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const DictionaryPage = lazy(() => import('./features/admin-dictionary/DictionaryPage').then((m) => ({ default: m.DictionaryPage })));
-const AnalyticsPage = lazy(() => import('./features/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
 const TopicsPage = lazy(() => import('./features/admin-topics/TopicsPage').then((m) => ({ default: m.TopicsPage })));
 const TemplatesPage = lazy(() => import('./features/admin-templates/TemplatesPage').then((m) => ({ default: m.TemplatesPage })));
 const AIScanMonitorPage = lazy(() => import('./features/ai-scan/AIScanMonitorPage').then((m) => ({ default: m.AIScanMonitorPage })));
@@ -31,7 +30,7 @@ const LEAVE_MESSAGE = 'Trang hiện tại có thay đổi chưa lưu hoặc thao
 
 /** Old prototype screens still link by their old nav ids; map them onto today's routes. */
 const LEGACY_LINKS: Record<string, string> = {
-  dashboard: '/', analytics: '/analytics', 'content-studio': '/dictionary', topics: '/topics', templates: '/templates',
+  dashboard: '/', analytics: '/dashboard/learning', 'content-studio': '/dictionary', topics: '/topics', templates: '/templates',
   'ai-queue': '/ai-scan', 'ai-monitor': '/ai-scan', shop: '/shop', missions: '/missions', badges: '/badges', leaderboard: '/leaderboard',
   notifications: '/notifications', learners: '/learners', 'activity-log': '/activity-log',
 };
@@ -90,7 +89,6 @@ export function AdminWorkspace() {
       case 'notifications': return <NotificationsPage onDirtyChange={setPageDirty} />;
       case 'learners': return <LearnersPage sub={rest[0]} />;
       case 'ui-kit': return UiKitPage ? <UiKitPage /> : null;
-      case 'analytics': return <AnalyticsPage sub={rest[0]} />;
       case 'dictionary': return <DictionaryPage rest={rest} />;
       case 'topics': return <TopicsPage rest={rest} />;
       case 'templates': return <TemplatesPage sub={rest[0]} onDirtyChange={setPageDirty} />;

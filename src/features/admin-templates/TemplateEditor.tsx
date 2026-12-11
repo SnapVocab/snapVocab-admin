@@ -467,13 +467,14 @@ function Settings({ e, schema, error, onPatch }: { e: DraftElement; schema: Sche
 }
 
 function Choice({ legend, value, options, onChange }: { legend: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  const groupName = React.useId();
   return (
     <fieldset className="space-y-1.5">
       <legend className="text-xs font-semibold text-text">{legend}</legend>
       <div className="flex rounded-lg border border-border p-0.5">
         {options.map(([v, text]) => (
           <label key={v} className={cn('cursor-pointer rounded-md px-2.5 py-1 text-xs has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-info', value === v ? 'bg-surface-subtle font-semibold text-text' : 'text-text-muted hover:text-text')}>
-            <input type="radio" className="sr-only" checked={value === v} onChange={() => onChange(v)} />{text}
+            <input type="radio" name={groupName} className="sr-only" checked={value === v} onChange={() => onChange(v)} />{text}
           </label>
         ))}
       </div>

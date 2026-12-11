@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { AlertTriangle, BookOpen, Plus, Save, Trash2 } from 'lucide-react';
 import { Button, Drawer, Field, SectionLabel, fieldControl } from '../../components/ui';
 import { lookupWord } from '../../domains/admin-content/api';
@@ -33,6 +33,8 @@ export function AddItemDrawer({ topic, groups, existing, item, onClose, onDone }
   const save = item ? update : add;
   const [initial] = useState(() => (item ? draftFromItem(groups, item) : { draft: emptyDraft(groups), moved: [], dropped: [] }));
   const [draft, setDraft] = useState<ItemDraft>(() => structuredClone(initial.draft));
+  const latestDraft = useRef(draft);
+  useLayoutEffect(() => { latestDraft.current = draft; }, [draft]);
   const [showErrors, setShowErrors] = useState(false);
   const [lookup, setLookup] = useState<{ busy: boolean; note: string | null }>({ busy: false, note: null });
   const errors = validateDraft(groups, draft);
@@ -50,8 +52,13 @@ export function AddItemDrawer({ topic, groups, existing, item, onClose, onDone }
     setLookup({ busy: true, note: null });
     try {
       const r = await lookupWord(word.trim());
+      const current = latestDraft.current;
+      if (current.main?.[0]?.word?.trim() !== word.trim()) {
+        setLookup({ busy: false, note: 'Từ đã thay đổi. Tra lại để điền cho từ hiện tại.' });
+        return;
+      }
       if (!r.exists) return setLookup({ busy: false, note: `Từ điển chưa có "${word.trim()}".` });
-      const { draft: next, filledFields } = fillFromLookup(draft, r);
+      const { draft: next, filledFields } = fillFromLookup(current, r);
       setDraft(next);
       setLookup({ busy: false, note: filledFields.length ? `Đã điền: ${filledFields.join(', ')}. Kiểm tra lại trước khi lưu.` : 'Không còn ô trống nào để điền.' });
     } catch {

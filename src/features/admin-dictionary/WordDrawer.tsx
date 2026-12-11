@@ -45,6 +45,9 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
 
   if (draft) {
     const errors = wordDraftErrors(draft);
+    const cancelEdit = () => {
+      if (JSON.stringify(draft) === JSON.stringify(toWordDraft(r)) || window.confirm('Bỏ các thay đổi chưa lưu của từ này?')) setDraft(null);
+    };
     const set = <K extends keyof WordDraft>(k: K, v: WordDraft[K]) => setDraft({ ...draft, [k]: v });
     const setMeaning = (i: number, patch: Partial<WordDraft['meanings'][number]>) =>
       set('meanings', draft.meanings.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -60,8 +63,8 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
       update.reset();
     };
     return (
-      <Drawer title={`Sửa "${r.word}"`} subtitle="Thay đổi áp dụng ngay cho tra cứu và gợi ý từ." onClose={() => setDraft(null)} width="lg" busy={update.isPending}
-        footer={<><Button onClick={() => setDraft(null)} disabled={update.isPending} data-autofocus>Hủy</Button><Button variant="primary" loading={update.isPending} loadingText="Đang lưu…" onClick={save}>Lưu</Button></>}>
+      <Drawer title={<span className="break-words">Sửa "{r.word}"</span>} subtitle="Lưu ghi thẳng vào từ điển: tra cứu, gợi ý và scan dùng bản mới ngay." onClose={cancelEdit} width="lg" busy={update.isPending}
+        footer={<><Button onClick={cancelEdit} disabled={update.isPending} data-autofocus>Hủy</Button><Button variant="primary" loading={update.isPending} loadingText="Đang lưu…" onClick={save}>Lưu</Button></>}>
         <ListEditor title="Phát âm (IPA)" values={draft.ipa.map((p) => p.ipa)} placeholder="/ˈæpəl/" mono
           errors={showErrors ? draft.ipa.map((_, i) => errors[`ipa.${i}`]) : []}
           extra={(i) => (
@@ -108,7 +111,7 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
   const others = r.translations.filter((t) => t.langCode !== 'vi');
   const reasonError = reason.trim() && (reason.trim().length < 10 || reason.trim().length > REASON_MAX) ? `Lý do từ 10 đến ${REASON_MAX} ký tự, hoặc để trống.` : null;
   return (
-    <Drawer title={r.word} subtitle={`${r.meanings.length} định nghĩa · ${r.pronunciations.length} phát âm · ${r.translations.length} bản dịch`} onClose={onClose} width="lg"
+    <Drawer title={<span className="break-words">{r.word}</span>} subtitle={`${r.meanings.length} định nghĩa · ${r.pronunciations.length} phát âm · ${r.translations.length} bản dịch`} onClose={onClose} width="lg"
       footer={deleted ? (
         <Button icon={<ArchiveRestore />} variant="primary" onClick={() => setConfirm('restore')}>Khôi phục</Button>
       ) : (<>

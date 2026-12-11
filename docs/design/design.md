@@ -106,7 +106,7 @@ Thang chữ là token trong `tailwind.config.js` (`fontSize`), không dùng cỡ
 | Mã, trục biểu đồ | `text-2xs` | 11px | mã (`font-mono`), nhãn trục |
 | Con số dẫn | `text-figure` | 20px / 600, tabular | ô của dải số liệu |
 
-- Font Inter, bật `cv05` + `cv08` để l / I / 1 không lẫn trong mã và email.
+- Font Be Vietnam Pro (dấu tiếng Việt chuẩn); mã, số, email dùng `font-mono` = IBM Plex Mono để l / I / 1 không lẫn.
 - **800 (extrabold) không dùng** trong admin; độ nhấn đến từ cấp chữ và màu, không từ việc in đậm mọi thứ.
 - **Không viết hoa giãn chữ** cho tiêu đề cột, nhãn nhóm hay `SectionLabel`; viết hoa chỉ còn trong khung mô phỏng điện thoại.
 - Sàn cỡ chữ 11px, chỉ cho mã và trục biểu đồ. Chữ nhỏ hơn chỉ ở trong khung mô phỏng điện thoại.
@@ -179,7 +179,7 @@ Mục tiêu: admin trông như công cụ một đội vận hành dùng hằng 
 | **G6** Kết luận | Kết luận tính từ dữ liệu được **vẽ vào dữ liệu**: thứ tự sắp xếp, dòng tô màu, dấu trên biểu đồ, meta của khối. Không có hộp 💡, "Chẩn đoán" hay "Nên làm" cuối khối. Lời khuyên hành động chỉ nằm ở "Cần xử lý". Nút chỉ hứa điều nó làm được: tính năng chưa có thì dùng link điều hướng ("Mở AI Scan"), không ghi "Gán nhãn → từ". | A8, O7 |
 | **G7** Biểu đồ | Số đếm theo ngày (lượt scan, người học, Coin) vẽ **cột**, mỗi ngày một ô: ngày không có hoạt động là ô trống, không thành sườn dốc nối hai ngày (PO 21/11). Đại lượng tích lũy (chuỗi học) vẽ đường thẳng, không bezier, nền phẳng, không chấm ở mọi điểm. Vạch trục là số nguyên, không lặp. Nhãn trục bằng HTML nên không bị kéo giãn. Tooltip ghi số chính xác. | `components/charts`, O9 |
 | **G9** Dữ liệu thưa (PO 21/11) | Ba thứ trống khác nhau, không đánh đồng: **0** là đã đếm và không có gì xảy ra, chữ nhạt (`isBlankValue`), không vẽ thanh; **Chưa có dữ liệu** là kỳ này chưa có lượt nào để tính tỉ lệ hay p50/p95, giá trị "—" kèm dòng phụ; **Chưa đo được** là đã có lượt nhưng máy chủ không trả số (p95 null sau 25 lượt, mô hình chưa ghi, bước "Lưu thành từ học"). "Chưa kết luận" là đã có số nhưng mẫu nhỏ. Biểu đồ toàn 0 thay bằng một dòng nói kỳ nào không có gì (`LineChart empty`, vẫn giữ ngày đầu và cuối); bảng không có dòng thay bằng `PanelEmpty`. Không dùng khung to để chứa khoảng trắng: lưới khối dùng `items-start`, quy tắc đạt thu vào "Quy tắc đã kiểm" (mở được), mẫu nhiệm vụ chưa được giao và vật phẩm chưa ai mua gom thành một dòng hoặc một kệ ảnh. Một chỉ số tỉ lệ không vẽ "0%" khi mẫu số bằng 0. | `admin-overview.test.ts` O4b–O4d, O9 |
-| **G8** Mỗi màn một dạng | Dashboard: danh sách việc, rồi các dải theo câu hỏi vận hành. Phân tích: so sánh và xu hướng. Người học: danh bạ và hồ sơ. Cửa hàng: kệ như trong app. Nhiệm vụ: bảng nhóm theo kết quả và mô phỏng một ngày. Huy hiệu: kệ như màn Thành tựu và bảng bậc thang theo chuỗi. Bảng xếp hạng: đúng bảng người học thấy, kèm tín hiệu và phân bố. Từ điển, Chủ đề: bảng dữ liệu và cây. Không áp một bố cục cho mọi màn. | Ảnh chụp |
+| **G8** Mỗi màn một dạng | Dashboard (đã gộp Phân tích, 2026-12-08): danh sách việc, một bộ chọn kỳ nói rõ phạm vi, 5 chỉ số chính, rồi một ngăn mỗi chủ đề (so sánh và xu hướng của kỳ, kèm số "hôm nay" của chủ đề đó). Người học: danh bạ và hồ sơ. Cửa hàng: kệ như trong app. Nhiệm vụ: bảng nhóm theo kết quả và mô phỏng một ngày. Huy hiệu: kệ như màn Thành tựu và bảng bậc thang theo chuỗi. Bảng xếp hạng: đúng bảng người học thấy, kèm tín hiệu và phân bố. Từ điển, Chủ đề: bảng dữ liệu và cây. Không áp một bố cục cho mọi màn. | Ảnh chụp |
 
 **Dấu hiệu "template AI" cần tránh** (đã gỡ ở rev 4):
 
@@ -201,13 +201,12 @@ Mục tiêu: admin trông như công cụ một đội vận hành dùng hằng 
 
 - Sidebar thu gọn được nhưng mặc định không phải dạng chỉ-icon.
 - Nhóm (rev 4, tiếng Việt): **Tổng quan → Nội dung → LiveOps → Người dùng → Hệ thống**.
-- (rev 4) Không có thanh header trên cùng và không có eyebrow: sidebar đã cho biết trang thuộc nhóm nào, tiêu đề trang đã nêu tên màn. Ô chuyển nhanh (Ctrl/⌘K) nằm đầu sidebar. Logo là Snapy (`public/brand/snapy.png`, chép từ tài sản mascot của app mobile); favicon cũng là Snapy.
+- (rev 4) Không có thanh header trên cùng và không có eyebrow (từ `lg` trở lên; dưới `lg` chỉ có một thanh mảnh gồm nút menu và logo, 2026-12-08): sidebar đã cho biết trang thuộc nhóm nào, tiêu đề trang đã nêu tên màn. Ô chuyển nhanh (Ctrl/⌘K) nằm đầu sidebar. Logo là Snapy (`public/brand/snapy.png`, chép từ tài sản mascot của app mobile); favicon cũng là Snapy.
 - Nguồn route duy nhất: `src/components/layout/nav.ts`. Sidebar và Command Palette đều đọc từ đây.
 
 | Section | Mục (route) | Scope | Trạng thái 2026-10-19 |
 | :--- | :--- | :--- | :--- |
-| OVERVIEW | Dashboard (`/`) | MOCK · **NOW** ("Cần xử lý" của Shop/Missions, trạng thái catalog, thay đổi gần đây) | **Đã làm lại 2026-10-19** theo hướng **C · Bảng điều phối vận hành** ([dashboard_ui.md](./dashboard_ui.md)) |
-| | Phân tích (`/analytics/:tab`) | MOCK · **NOW** (tên chủ đề, vật phẩm, giá, trạng thái bán, mẫu nhiệm vụ) · FUTURE (giữ chân theo % khi < 200 người học) | **Đã làm lại 2026-10-19**: 4 tab Học tập · Giữ chân · Kinh tế · Scan, mỗi biểu đồ có kết luận + hành động ([analytics_ui.md](./analytics_ui.md)) |
+| OVERVIEW | Dashboard (`/`, `/dashboard/:tab`) | **NOW** | **Gộp Dashboard + Phân tích 2026-12-08** ([dashboard_ui.md](./dashboard_ui.md) rev 4): Cần xử lý → kỳ 7/30/90 → 5 chỉ số → ngăn Học tập · Giữ chân · LiveOps · Scan. Mục "Phân tích" bỏ khỏi sidebar; `/analytics/:tab` cũ vẫn mở đúng ngăn (`economy` → LiveOps) |
 | LEARNING | Từ điển (`/dictionary`, `/dictionary/:word`) | **NOW** (tra cứu) · MOCK (sửa) · FUTURE (ảnh hưởng, xóa mềm) | **Đã làm lại 2026-10-19** ([dictionary_ui.md](./dictionary_ui.md)) |
 | | Chủ đề (`/topics/:collectionId/:rootId/:childId`) | **NOW** (collection CRUD; tạo chủ đề; thêm mục từ; đổi mẫu thẻ) · cần API (sửa/xóa chủ đề và mục từ, Nháp/Phát hành) | **Đã làm lại 2026-10-19** ([topics_ui.md](./topics_ui.md)) |
 | | Mẫu thẻ (`/templates`, `/templates/:id`) | **NOW** (đọc schema, mẫu, chủ đề, mục từ) · MOCK (sửa mẫu, đặt mặc định: chưa có API ghi; không dùng `PUT /api/schemas/{id}`) | **Đã làm lại 2026-10-21** ([templates_ui.md](./templates_ui.md)): mỗi mẫu một hàng vẽ bằng renderer của app trên từ thật, bảng thuộc tính × mẫu, editor theo §5.5 với kiểm tra Quiz, hiển thị, dữ liệu. Ghi chờ `PUT`/`POST /api/admin/templates` (§8 của đặc tả) |
@@ -355,7 +354,7 @@ Dùng cho Từ vựng. Chia ba cột: danh sách (280px) · editor · preview mo
 | Card vật phẩm Shop | card Cửa hàng/Kho đồ | `ShopItemPreview` (`ShopMobileSimulator`), `artwork.ts` | Khung avatar theo tỉ lệ 58% |
 | Thẻ nhiệm vụ | `SnapVocab/src/features/missions/missions-screen.tsx` (màu ô, copy CTA, "Vật phẩm: CODE") | `MissionCard`, `MissionTile` | Copy và màu giống app; tiến độ luôn 0/N (ngày mới) |
 | Bộ 5 nhiệm vụ | Backend `MissionTracker.SLOTS` / `choose` | `dailyOutlook()` | Mô phỏng cùng thuật toán (TD-ADS-09) |
-| Thẻ học | `SnapVocab/src/features/card-renderer` (`data-resolver.ts`, `card-field-renderer.tsx`, `card-face.tsx`) và `template-builder/mappers` | `CardFace` (`features/admin-templates/CardPreview.tsx`), `domains/admin-templates/render.ts` | Port hành vi (phần, ngắt cột, dò nhóm, nút nghe, phiên âm, cỡ chữ). Khác: chữ Inter, mặt thẻ không cuộn (TD-TPL-06). Mirror tay (TD-TPL-01) |
+| Thẻ học | `SnapVocab/src/features/card-renderer` (`data-resolver.ts`, `card-field-renderer.tsx`, `card-face.tsx`) và `template-builder/mappers` | `CardFace` (`features/admin-templates/CardPreview.tsx`), `domains/admin-templates/render.ts` | Port hành vi (phần, ngắt cột, dò nhóm, nút nghe, phiên âm, cỡ chữ). Khác: chữ Be Vietnam Pro, mặt thẻ không cuộn (TD-TPL-06). Mirror tay (TD-TPL-01) |
 | Âm thanh | `SnapVocab/src/lib/hooks/use-tts.tsx` (URL Google Translate TTS) | `ttsUrl` (`domains/admin-templates/render.ts`) | Phát đúng URL mà mobile phát; trình duyệt có thể chặn. Không cho chỉnh giọng, tốc độ, cao độ khi mobile chưa hỗ trợ |
 
 Quy tắc về **ngữ cảnh mẫu** trong preview (người học mẫu, ví mẫu, vật phẩm đứng cạnh):
@@ -486,7 +485,7 @@ Quy tắc:
 | TD-ADS-09 | ~~`SLOTS` và `dailyOutlook` mirror `MissionTracker` ở frontend nên có rủi ro lệch~~ | **Xong** 2026-10-22: bộ vector dùng chung `snap-vocab-backend/src/test/resources/mission/outlook-vectors.json`, backend kiểm bằng `MissionTracker.outcomes` (cùng hàm duyệt với `choose`) |
 | TD-ADS-10 | Catalog Shop tải một trang 100 item; có cảnh báo khi vượt | Khi > 100 item |
 | TD-ADS-11 | `MAX_COIN_PER_DAY` là hằng số ở frontend | 2026-10-22: đổi thành **75** theo PD-DM-02 và so với bộ nhiệm vụ của app hiện tại. Vẫn là hằng số; lấy từ API khi có endpoint cấu hình kinh tế |
-| TD-ADS-12 | Shell chưa responsive (sidebar cố định 240px) | P0 |
+| TD-ADS-12 | ~~Shell chưa responsive (sidebar cố định 240px)~~ Đã xử lý 2026-12-08: dưới `lg` sidebar thành ngăn kéo sau thanh mảnh có nút menu (`AdminLayout`); các màn ngoài Dashboard chưa rà ở 390px | P0 → P2 |
 | TD-ADS-13 | Tài liệu lệch: `docs/sa/techstack.md` (ghi Next.js), `docs/spec/phan_ra_man_hinh.md`, phần hình thức ở [admin_missions_api_design.md](./admin_missions_api_design.md) §7 | Sau khi chốt rev 2 |
 | TD-ADS-14 | `ShopItemCard` có nhãn loại 10px, dưới sàn 11px (§3.3) | Nhỏ |
 | TD-ADS-15 | Backend thiếu `PUT`/`DELETE` chủ đề và mục từ (cả service lẫn endpoint) | P1 backend |

@@ -6,7 +6,7 @@ import type { AdminAnalytics, AnalyticsDays } from '../../../domains/admin-analy
 import { DEFAULT_THRESHOLDS, thresholdsOf } from '../../../domains/admin-overview/mappers';
 import type { StatsThresholds } from '../../../domains/admin-overview/types';
 import type { AdminShopItemDTO } from '../../../domains/shop/types';
-import { Mini, MiniStrip, PanelEmpty, PanelSkeleton, SectionLabel, TextLink } from '../../../components/ui';
+import { Mini, MiniStrip, PanelEmpty, PanelSkeleton, SectionLabel } from '../../../components/ui';
 import { cn } from '../../../lib/utils';
 
 const PERIODS: AnalyticsDays[] = [7, 30, 90];
@@ -60,7 +60,6 @@ export const ShopItemPerformance: React.FC<{ item: AdminShopItemDTO }> = ({ item
           <PerformanceBody item={item} sales={q.data.economy.sales} days={days} now={new Date()} t={thresholdsOf(q.data)} />
         </div>
       ) : q.isPending ? <PanelSkeleton rows={2} /> : <p className="text-xs text-text-muted">Không tải được số liệu Phân tích.</p>}
-      <TextLink to="/analytics/economy">So với vật phẩm khác</TextLink>
     </div>
   );
 };

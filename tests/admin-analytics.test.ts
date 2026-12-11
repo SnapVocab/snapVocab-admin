@@ -13,9 +13,7 @@ import { DEFAULT_THRESHOLDS as T, trendOf } from '../src/domains/admin-overview/
 import type { AdminAnalytics } from '../src/domains/admin-analytics/types';
 import type { AdminShopItemDTO } from '../src/domains/shop/types';
 import { analyticsKeys } from '../src/domains/admin-analytics/queries';
-import { adminShopKeys, CATALOG_PARAMS } from '../src/domains/shop/queries';
-import { missionKeys } from '../src/domains/admin-missions/queries';
-import { AnalyticsPage } from '../src/features/analytics/AnalyticsPage';
+import { DashboardPage } from '../src/features/dashboard/DashboardPage';
 
 const NOW = new Date('2026-10-19T02:30:00Z');
 const T0 = '2026-10-01T00:00:00Z';
@@ -162,34 +160,18 @@ test('A7. CSV quotes every cell, doubles quotes, starts with a BOM', () => {
   assert.equal(toCsv([['a', 'b "c"'], [1, 'x,y']]), '﻿"a","b ""c"""\r\n"1","x,y"');
 });
 
-test('A8. every tab renders from cached data: findings sit in the data, rows link out, no advice boxes, no raw codes, no out-of-scope concepts', async () => {
+test('A8. the Dashboard shows the learning breakdown directly: findings sit in the data, rows link out, no tabs, no scan, no out-of-scope concepts', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(analyticsKeys.byDays(30), await fixtureAnalytics(30));
-  client.setQueryData(adminShopKeys.list(CATALOG_PARAMS), { data: [item(1, 'XP_BOOSTER_X2_30M', { type: 'XP_BOOSTER', name: 'Booster x2' }), item(2, 'FRAME_LEGENDARY', { name: 'Khung Huyền Thoại' })], meta: { page: 0, size: 100, total: 2, pages: 1 } });
-  client.setQueryData(missionKeys.list, []);
-  const render = (sub: string) => renderToStaticMarkup(React.createElement(QueryClientProvider, { client }, React.createElement(AnalyticsPage, { sub })));
-  const expect: Record<string, string[]> = {
-    // Hard words open the Dictionary from the word itself; topics open from their rows.
-    // Abandoned quizzes are counted next to the answers (DDR-ANL-02).
-    learning: ['Học trong 30 ngày', 'Người học mỗi ngày', 'Nhớ khi ôn', 'Mức chấm', 'Trạng thái thẻ', 'Độ chính xác quiz theo nhóm chủ đề', 'Chủ đề khó', 'Từ hay sai và hay quên', 'Phrasal Verb', 'href="/dictionary/', 'href="/topics/', 'Quiz bỏ dở', 'tự hủy'],
-    // The biggest streak drop is a computed finding: it must still be on the page.
-    // B3: chains alive today and Streak Freeze days (PD-SF approved 2026-10-21, so no longer out of scope).
-    // P3: under 200 learners the streak chart is hidden and the milestones say "x trong y người đủ thời gian quan sát".
-    retention: ['Mẫu nhỏ', 'đủ thời gian quan sát đã quay lại ở tuần 1', 'Cohort theo tuần đăng ký', 'Chuỗi học đi được bao xa', 'Biểu đồ chuỗi ngày ẩn', 'Nhóm cần chú ý', 'Đang giữ chuỗi', 'đang giữ', 'Ngày dùng Streak Freeze'],
-    // ADMIN_ADJUSTMENT stays reachable for support, as a tooltip only. F1: badge Coin is a Coin-in row.
-    economy: ['Cân bằng Coin', 'Nguồn Coin vào', 'Thưởng huy hiệu', 'Coin tiêu theo loại vật phẩm', 'Hiệu quả vật phẩm', 'chưa ai mua trong 30 ngày', 'Ngày tiêu nhiều nhất', 'title="ADMIN_ADJUSTMENT', 'so với 30 ngày trước'],
-    // The worst funnel step is marked in the funnel; AI Scan is a plain link (label mapping is not built).
-    scan: ['Phễu scan → từ học', 'mất nhiều nhất', 'Độ tin cậy nhãn', 'Thời gian xử lý và lỗi', 'Nhãn chưa có từ', 'Hàng đợi đầy', 'href="/ai-scan"'],
-  };
-  for (const [tab, strings] of Object.entries(expect)) {
-    const html = render(tab);
-    for (const s of [...strings, 'Học tập', 'Giữ chân', 'Kinh tế', 'Scan']) assert.ok(html.includes(s), `${tab}: ${s}`);
-    // PO 2026-11-29: the band says where spending sits, never "dư"/"thiếu" Coin; P1 drops the duplicate KPI.
-    for (const s of ['Dư Coin', 'Thiếu Coin', 'Rơi nhiều nhất']) assert.ok(!html.includes(s), `${tab}: ${s}`);
-    for (const s of ['CEFR', 'Leitner', 'Gems', 'League', 'Doanh thu', 'Gemini', 'GPU', 'R2']) assert.ok(!html.includes(s), `${tab}: ${s}`);
-    // design.md §3.7: no appended advice boxes, no fake "map label" action, no enum shown as visible text.
-    for (const s of ['Nên làm', 'Chẩn đoán', 'Gán nhãn → từ', 'Gán từ', '>AI_QUEUE_FULL<', '>ADMIN_ADJUSTMENT<', '>MISSION_REWARD<', 'NEW ·']) assert.ok(!html.includes(s), `${tab}: ${s}`);
-    // AC-ANL-08: the analytics API is real by default, so no tab says its numbers are samples.
-    assert.ok(!html.includes('Dữ liệu mẫu'), `${tab}: sample-data notice`);
-  }
+  const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client }, React.createElement(DashboardPage)));
+  // Hard words open the Dictionary from the word itself; topics open from their rows.
+  // Abandoned quizzes are counted next to the answers (DDR-ANL-02).
+  for (const s of ['Chỉ số chính', 'Học trong 30 ngày', 'Quay lại ở tuần 1', 'Coin tiêu/phát', 'Người học mỗi ngày', 'Nhớ khi ôn', 'Mức chấm', 'Trạng thái thẻ', 'Độ chính xác quiz theo nhóm chủ đề', 'Chủ đề khó', 'Từ hay sai và hay quên', 'Phrasal Verb', 'href="/dictionary/', 'href="/topics/', 'Quiz bỏ dở', 'tự hủy']) assert.ok(html.includes(s), s);
+  // PO 2026-12-10: no tab bar, no Giữ chân / LiveOps / Scan sections, no "Cần xử lý"; the headline cells are not links.
+  for (const s of ['role="tablist"', 'Cohort theo tuần đăng ký', 'Cân bằng Coin', 'Lượt scan', 'Phễu scan', 'Cần xử lý', 'href="/dashboard/']) assert.ok(!html.includes(s), s);
+  for (const s of ['CEFR', 'Leitner', 'Gems', 'League', 'Doanh thu', 'Gemini', 'GPU', 'R2']) assert.ok(!html.includes(s), s);
+  // design.md §3.7: no appended advice boxes, no enum shown as visible text.
+  for (const s of ['Nên làm', 'Chẩn đoán', 'NEW ·']) assert.ok(!html.includes(s), s);
+  // AC-ANL-08: the analytics API is real by default, so the page does not say its numbers are samples.
+  assert.ok(!html.includes('Dữ liệu mẫu'), 'sample-data notice');
 });

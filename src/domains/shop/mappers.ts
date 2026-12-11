@@ -152,9 +152,9 @@ export function deriveSaleState(
 }
 
 /**
- * Most Coin a learner on the current app can earn in a day: Daily Mission is the only Coin source and pays at most
+ * Most Coin a learner can earn in a day: Daily Mission is the only Coin source and pays at most
  * 75 Coin/day (daily_mission.md PD-DM-02, PO 2026-10-22). Prices read best in "full days" of missions.
- * Compare it with dailyOutlook(…, [CLIENTS.current]): older apps keep the legacy set (up to 85) until they are gone.
+ * Compare it with dailyOutlook(…).
  */
 export const MAX_COIN_PER_DAY = 75;
 
