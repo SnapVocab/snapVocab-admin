@@ -3,7 +3,7 @@ import { ApiClientError } from '../../lib/api-client';
 
 /** Operator-facing field names, used in error summaries. */
 export const SHOP_FIELD_LABELS: Record<string, string> = {
-  code: 'Mã', name: 'Tên', description: 'Mô tả', type: 'Loại', iconKey: 'Icon', purchasable: 'Cho phép mua',
+  code: 'Mã', name: 'Tên', description: 'Mô tả', nameEn: 'Tên tiếng Anh', descriptionEn: 'Mô tả tiếng Anh', type: 'Loại', iconKey: 'Icon', purchasable: 'Cho phép mua',
   price: 'Giá', availableFrom: 'Bắt đầu bán', availableUntil: 'Kết thúc bán', sortOrder: 'Thứ tự',
   frameAssetKey: 'Ảnh khung', boostDurationMinutes: 'Thời lượng', maxQuantity: 'Số lượng tối đa',
 };
@@ -26,6 +26,8 @@ export function itemToForm(item: AdminShopItemDTO): ShopItemForm {
     code: item.code,
     name: item.name,
     description: item.description || '',
+    nameEn: item.nameEn || '',
+    descriptionEn: item.descriptionEn || '',
     type: item.type,
     iconKey: item.iconKey || null,
     purchasable: item.purchasable,

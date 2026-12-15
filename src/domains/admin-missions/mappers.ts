@@ -130,11 +130,11 @@ export function poolShortage(items: MissionTemplate[]) {
 }
 export function emptyForm(): MissionForm {
   const p = presets[0];
-  return { code: '', name: '', description: '', category: p.category, triggerEvent: p.triggerEvent, eligibilityRule: p.eligibilityRule,
+  return { code: '', name: '', description: '', nameEn: '', descriptionEn: '', category: p.category, triggerEvent: p.triggerEvent, eligibilityRule: p.eligibilityRule,
     targetValue: p.targetValue, minQuizAccuracyPercent: '', quizRequestedCount: '', rewardCoin: '0', rewardXp: '0', rewardItemCode: null, rewardItemFallbackCoin: '', weight: '1' };
 }
 export function toForm(item: MissionTemplate): MissionForm {
-  return { code: item.code, name: item.name, description: item.description, category: item.category, triggerEvent: item.triggerEvent,
+  return { code: item.code, name: item.name, description: item.description, nameEn: item.nameEn ?? '', descriptionEn: item.descriptionEn ?? '', category: item.category, triggerEvent: item.triggerEvent,
     eligibilityRule: item.eligibilityRule, rewardItemCode: item.rewardItemCode,
     targetValue: String(item.targetValue), rewardCoin: String(item.rewardCoin), rewardXp: String(item.rewardXp), weight: String(item.weight),
     minQuizAccuracyPercent: item.minQuizAccuracyPercent === null ? '' : String(item.minQuizAccuracyPercent),
@@ -146,6 +146,9 @@ export function validateForm(f: MissionForm): Record<string, string> {
   for (const [field, max] of [['code', 64], ['name', 100], ['description', 255]] as const) {
     if (!f[field].trim()) errors[field] = 'Vui lòng nhập trường này.';
     else if (f[field].length > max) errors[field] = `Tối đa ${max} ký tự.`;
+  }
+  for (const [field, max] of [['nameEn', 100], ['descriptionEn', 255]] as const) {
+    if (f[field].trim().length > max) errors[field] = `Tối đa ${max} ký tự.`;
   }
   for (const [field, min, max] of [['targetValue', 1, 2147483647], ['weight', 1, 2147483647], ['rewardCoin', 0, 2147483647], ['rewardXp', 0, 2147483647],
     ...(f.minQuizAccuracyPercent !== '' ? [['minQuizAccuracyPercent', 1, 100] as const] : []),
@@ -160,7 +163,7 @@ export function validateForm(f: MissionForm): Record<string, string> {
   return errors;
 }
 export function createPayload(f: MissionForm): CreateMission {
-  return { code: f.code.trim(), name: f.name.trim(), description: f.description.trim(), category: f.category, triggerEvent: f.triggerEvent,
+  return { code: f.code.trim(), name: f.name.trim(), description: f.description.trim(), nameEn: f.nameEn.trim() || null, descriptionEn: f.descriptionEn.trim() || null, category: f.category, triggerEvent: f.triggerEvent,
     eligibilityRule: f.eligibilityRule, targetValue: Number(f.targetValue), weight: Number(f.weight), rewardCoin: Number(f.rewardCoin), rewardXp: Number(f.rewardXp),
     minQuizAccuracyPercent: f.minQuizAccuracyPercent === '' ? null : Number(f.minQuizAccuracyPercent),
     quizRequestedCount: f.quizRequestedCount === '' ? null : Number(f.quizRequestedCount) as 5 | 10 | 20,
@@ -170,7 +173,7 @@ export function savePayload(f: MissionForm, original: MissionTemplate): SaveMiss
   const { code: _code, ...content } = createPayload(f);
   const patch: SaveMission = { version: original.version };
   for (const key of Object.keys(content) as (keyof MissionContent)[]) {
-    if (content[key] !== original[key]) Object.assign(patch, { [key]: content[key] });
+    if (content[key] !== (original[key] ?? null)) Object.assign(patch, { [key]: content[key] });
   }
   if ('rewardItemCode' in patch || 'rewardItemFallbackCoin' in patch) {
     patch.rewardItemCode = content.rewardItemCode;
@@ -178,7 +181,7 @@ export function savePayload(f: MissionForm, original: MissionTemplate): SaveMiss
   }
   return patch;
 }
-const formLabels: Record<keyof MissionForm, string> = { code: 'Mã', name: 'Tên hiển thị', description: 'Mô tả', category: 'Nhóm', triggerEvent: 'Sự kiện', eligibilityRule: 'Điều kiện cấp',
+const formLabels: Record<keyof MissionForm, string> = { code: 'Mã', name: 'Tên hiển thị', description: 'Mô tả', nameEn: 'Tên tiếng Anh', descriptionEn: 'Mô tả tiếng Anh', category: 'Nhóm', triggerEvent: 'Sự kiện', eligibilityRule: 'Điều kiện cấp',
   targetValue: 'Mục tiêu', quizRequestedCount: 'Số câu quiz', minQuizAccuracyPercent: 'Độ chính xác tối thiểu (%)', rewardCoin: 'Coin', rewardXp: 'XP',
   rewardItemCode: 'Vật phẩm thưởng', rewardItemFallbackCoin: 'Coin dự phòng', weight: 'Trọng số' };
 /** Fields where the draft differs from the server copy, for the conflict comparison. */

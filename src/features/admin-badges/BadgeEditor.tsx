@@ -20,7 +20,7 @@ import { BadgeArtifact } from './BadgeArtifact';
 import { badgeErrorMessage } from './ui';
 
 const FIELD_LABEL: Record<keyof BadgeForm, string> = {
-  name: 'Tên', description: 'Mô tả', imageKey: 'Ảnh huy hiệu', sortOrder: 'Thứ tự', rewardCoin: 'Coin thưởng', rewardXp: 'XP thưởng',
+  name: 'Tên', description: 'Mô tả', nameEn: 'Tên tiếng Anh', descriptionEn: 'Mô tả tiếng Anh', imageKey: 'Ảnh huy hiệu', sortOrder: 'Thứ tự', rewardCoin: 'Coin thưởng', rewardXp: 'XP thưởng',
   rewardItemCode: 'Vật phẩm thưởng',
 };
 const shown = (f: BadgeForm, k: keyof BadgeForm) => (k === 'imageKey' ? f.imageKey?.split('/').pop() ?? 'Không có' : f[k] ?? 'Không có');
@@ -241,6 +241,12 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
                   <span>Mô tả chưa nêu ngưỡng {formatCount(original.threshold)}, người học có thể hiểu nhầm điều kiện.</span>
                 </p>
               )}
+              <Field label="Tên tiếng Anh" error={errors.nameEn} hint="Để trống: app tiếng Anh hiện tên tiếng Việt.">
+                <input className={fieldControl} maxLength={100} value={form.nameEn} onChange={(e) => change('nameEn', e.target.value)} />
+              </Field>
+              <Field label="Mô tả tiếng Anh" error={errors.descriptionEn} hint={`${form.descriptionEn.trim().length}/255 ký tự.`}>
+                <textarea rows={2} maxLength={255} className={fieldControl} value={form.descriptionEn} onChange={(e) => change('descriptionEn', e.target.value)} />
+              </Field>
               <AssetUploadField label="Ảnh huy hiệu" type="badge" upload={uploadBadgeImage} valueKey={form.imageKey} previewUrl={draft.imageUrl}
                 error={errors.imageKey} onUploadingChange={setUploading}
                 helperText="Ảnh vuông, nền trong suốt. Cập nhật khi ứng dụng tải lại."
@@ -249,6 +255,8 @@ export function BadgeEditor({ badge, all, editable, refreshing, onRefresh, onBac
               <dl className="m-0 space-y-3">
                 <Row label="Tên">{original.name}</Row>
                 <Row label="Mô tả">{original.description}</Row>
+                <Row label="Tên tiếng Anh">{original.nameEn || '—'}</Row>
+                <Row label="Mô tả tiếng Anh">{original.descriptionEn || '—'}</Row>
                 <Row label="Ảnh huy hiệu">
                   {original.imageUrl ? <BadgeArtifact imageUrl={original.imageUrl} size={48} /> : <span className="text-warning-dark">Chưa có ảnh: người học thấy ô trống.</span>}
                 </Row>

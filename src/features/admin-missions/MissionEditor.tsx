@@ -158,6 +158,10 @@ function MissionEditorForm({ initial, fresh, refreshFailed, onRefresh, onBack, o
             <Field label="Tên hiển thị" error={errors.name} hint={`${form.name.length}/100 ký tự`} required><input maxLength={100} className={inputClass} value={form.name} onChange={e => change('name', e.target.value)} /></Field>
           </div>
           <Field label="Mô tả" error={errors.description} hint={`${form.description.length}/255 ký tự`} required><textarea maxLength={255} rows={2} className={inputClass} value={form.description} onChange={e => change('description', e.target.value)} /></Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Tên tiếng Anh" error={errors.nameEn} hint="Để trống: app tiếng Anh hiện tên tiếng Việt."><input maxLength={100} className={inputClass} value={form.nameEn} onChange={e => change('nameEn', e.target.value)} /></Field>
+            <Field label="Mô tả tiếng Anh" error={errors.descriptionEn} hint={`${form.descriptionEn.length}/255 ký tự`}><textarea maxLength={255} rows={2} className={inputClass} value={form.descriptionEn} onChange={e => change('descriptionEn', e.target.value)} /></Field>
+          </div>
         </section>
         <section className="space-y-4 px-5 py-3">
           <SectionLabel>Mục tiêu</SectionLabel>

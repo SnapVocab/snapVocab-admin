@@ -52,6 +52,9 @@ export interface AdminShopItemDTO {
   behavior: 'EQUIP' | 'ACTIVATE' | 'PASSIVE';
   name: string;
   description: string | null;
+  /** English copy for learners who chose English; null (or absent on an older server) shows the Vietnamese. */
+  nameEn?: string | null;
+  descriptionEn?: string | null;
   iconKey: string | null;
   iconUrl: string | null;
   status: ShopItemStatus;
@@ -75,6 +78,8 @@ export interface ShopItemForm {
   type?: ShopItemType;
   name?: string;
   description?: string;
+  nameEn?: string;
+  descriptionEn?: string;
   iconKey?: string | null;
   purchasable?: boolean;
   price?: number | null;
