@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, RefreshCw, Search } from 'lucide-react';
 import { getMissionTemplate, setTemplateActive } from '../../domains/admin-missions/api';
-import { CLIENTS, catalogSummary, categoryLabels, dailyOutlook, eligibilityLabels, invariantHint, missionGroup, objective, poolShortage, supportedPreset, type MissionGroup } from '../../domains/admin-missions/mappers';
+import { catalogSummary, categoryLabels, dailyOutlook, eligibilityLabels, invariantHint, missionGroup, objective, poolShortage, supportedPreset, type MissionGroup } from '../../domains/admin-missions/mappers';
 import { missionKeys, useMissionTemplates } from '../../domains/admin-missions/queries';
 import type { MissionTemplate } from '../../domains/admin-missions/types';
 import { Badge, Button, PageHeader, StripCell, StripNote, SummaryStrip, toolbarControl } from '../../components/ui';
@@ -64,11 +64,10 @@ export function AdminMissionsPage({ onDirtyChange, sub }: { onDirtyChange: (dirt
   useEffect(() => { if (busy) onDirtyChange(true); return () => { if (busy) onDirtyChange(false); }; }, [busy, onDirtyChange]);
   const items = catalog.data ?? [];
   const summary = catalogSummary(items);
-  // Current app only (§3.5): the 75 Coin ceiling the backend checks; no legacy-app users exist before the store release.
-  const outlook = dailyOutlook(items, [CLIENTS.current]);
+  const outlook = dailyOutlook(items);
   const toggled = (target: MissionTemplate) => items.map(i => i.id === target.id ? { ...i, isActive: !target.isActive } : i);
   const after = activation && catalog.data ? catalogSummary(toggled(activation)) : undefined;
-  const afterOutlook = activation && catalog.data ? dailyOutlook(toggled(activation), [CLIENTS.current]) : undefined;
+  const afterOutlook = activation && catalog.data ? dailyOutlook(toggled(activation)) : undefined;
   function closeEditor(notice?: string) { navigate('/missions'); onDirtyChange(false); if (notice) showToast(notice, true); }
   function openEditor(id?: number) { listScroll.current = scroller.current?.scrollTop ?? 0; navigate(id ? `/missions/${id}` : '/missions/new'); }
   function openActivation(item: MissionTemplate) { setActivation(item); setActivationError(''); setBlocked(false); }

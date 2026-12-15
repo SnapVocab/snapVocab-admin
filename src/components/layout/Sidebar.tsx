@@ -9,6 +9,9 @@ interface SidebarProps {
   activePath: string;
   onNavigate: (path: string) => void;
   onOpenCommandPalette: () => void;
+  /** Below lg the shell slides the sidebar in as a drawer. */
+  className?: string;
+  id?: string;
 }
 
 /** Dev/demo builds only (release shows NOW screens alone): a quiet word, the tooltip says what it means. */
@@ -19,12 +22,12 @@ const SCOPE_TAG: Partial<Record<NavScope, { label: string; title: string }>> = {
 
 const SHORTCUT = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
-export const Sidebar: React.FC<SidebarProps> = ({ activePath, onNavigate, onOpenCommandPalette }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activePath, onNavigate, onOpenCommandPalette, className, id }) => {
   const { user, logout } = useAuth();
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || 'Quản trị viên';
 
   return (
-    <aside className="flex h-screen w-60 shrink-0 select-none flex-col border-r border-border bg-surface">
+    <aside id={id} className={cn('flex h-screen w-60 shrink-0 select-none flex-col border-r border-border bg-surface', className)}>
       <div className="space-y-3 px-3 pb-3 pt-4">
         <Wordmark className="px-1.5" />
         <button

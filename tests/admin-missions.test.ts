@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { catalogSummary, CLIENTS, dailyOutlook, missionGroup, createPayload, emptyForm, matchPreset, poolShortage, presets, savePayload, supportedPreset, toForm, validateForm } from '../src/domains/admin-missions/mappers';
+import { catalogSummary, dailyOutlook, missionGroup, createPayload, emptyForm, matchPreset, poolShortage, presets, savePayload, supportedPreset, toForm, validateForm } from '../src/domains/admin-missions/mappers';
 import { createMissionTemplate, getMissionTemplates, patchTemplate, setTemplateActive } from '../src/domains/admin-missions/api';
 import type { MissionTemplate, SaveMission } from '../src/domains/admin-missions/types';
 import { missionKeys } from '../src/domains/admin-missions/queries';
@@ -173,24 +173,20 @@ test('Daily outlook mirrors MissionTracker.choose: seed catalog pays 80–85 Coi
   // the daily ceiling stays at 85 Coin / 160 XP.
   const srs = dailyOutlook([...seed, t(8, 'STUDY_5_CARDS', 'SRS', 15, 30)]);
   assert.deepEqual(srs.slots.map(s => s.fallback), [true, false, false, false, false]);
-  // PD-DM-13: an older app never gets the SRS template, so for its users slot 3 still falls back to a quiz.
-  assert.deepEqual(dailyOutlook([...seed, t(8, 'STUDY_5_CARDS', 'SRS', 15, 30)], [CLIENTS.current]).slots[2].reachable.map(x => x.id), [8]);
-  assert.deepEqual(srs.slots[2].reachable.map(x => x.id).sort((a, b) => a - b), [2, 3, 4, 8]);
+  assert.deepEqual(srs.slots[2].reachable.map(x => x.id), [8]);
   assert.deepEqual(srs.coin, [70, 85]); assert.deepEqual(srs.xp, [135, 160]);
   // With SCAN_SAVE_3_WORDS too, every slot has its own template: one quiz a day, ceiling down to 75 Coin / 140 XP.
   const fullItems = [...seed, t(8, 'STUDY_5_CARDS', 'SRS', 15, 30), t(9, 'SCAN_SAVE_3_WORDS', 'SCAN', 10, 20)];
-  const full = dailyOutlook(fullItems, [CLIENTS.current]);
+  const full = dailyOutlook(fullItems);
   assert.deepEqual(full.slots.map(s => s.fallback), [false, false, false, false, false]);
   assert.deepEqual(full.slots[0].reachable.map(x => x.id), [9]);
   assert.deepEqual(full.coin, [60, 75]); assert.deepEqual(full.xp, [115, 140]);
-  // Until older apps are gone their users keep the legacy set, which pays up to 85 Coin.
-  assert.deepEqual(dailyOutlook(fullItems).coin, [60, 85]);
-  // Invariant counts only legacy triggers: SCAN/SRS templates cannot stand in for two removed quizzes.
-  assert.equal(catalogSummary(fullItems.filter(x => x.id !== 2 && x.id !== 3)).valid, false);
+  // SCAN/SRS templates count toward the invariant: they stand in for two removed quizzes.
+  assert.equal(catalogSummary(fullItems.filter(x => x.id !== 2 && x.id !== 3)).valid, true);
   // PD-DM-12 variants: two templates in slots 1–3 (STUDY_10_CARDS gated); Coin ceiling still 75, XP back to 160.
   const variants = dailyOutlook([...seed, t(8, 'STUDY_5_CARDS', 'SRS', 15, 30), t(9, 'SCAN_SAVE_3_WORDS', 'SCAN', 10, 20),
     t(10, 'ADD_3_WORDS', 'VOCABULARY', 10, 15), t(11, 'SCAN_SAVE_5_WORDS', 'SCAN', 10, 30),
-    t(12, 'STUDY_10_CARDS', 'SRS', 15, 40, 'HAS_STUDY_CARDS_FOR_TARGET')], [CLIENTS.current]);
+    t(12, 'STUDY_10_CARDS', 'SRS', 15, 40, 'HAS_STUDY_CARDS_FOR_TARGET')]);
   assert.deepEqual(variants.slots.slice(0, 3).map(s => s.reachable.map(x => x.id).sort((a, b) => a - b)), [[9, 11], [1, 10], [8, 12]]);
   assert.deepEqual(variants.coin, [55, 75]); assert.deepEqual(variants.xp, [105, 160]);
 });
@@ -199,12 +195,12 @@ test('Daily outlook mirrors MissionTracker.choose: seed catalog pays 80–85 Coi
 // MissionTracker.choose unnoticed. Regenerate only together with a deliberate change on both sides.
 test('Daily outlook matches the shared backend vectors', () => {
   const vectors = JSON.parse(readFileSync(process.env.MISSION_OUTLOOK_VECTORS_PATH ?? new URL('./fixtures/mission-outlook-vectors.json', import.meta.url), 'utf8')) as {
-    name: string; clients: (keyof typeof CLIENTS)[]; templates: MissionTemplate[];
+    name: string; templates: MissionTemplate[];
     expect: { coin: [number, number] | null; xp: [number, number] | null; insufficient: boolean; reachable: string[][] };
   }[];
   assert.ok(vectors.length > 0);
   for (const v of vectors) {
-    const o = dailyOutlook(v.templates.map((t, i) => ({ ...t, id: i + 1 })), v.clients.map(c => CLIENTS[c]));
+    const o = dailyOutlook(v.templates.map((t, i) => ({ ...t, id: i + 1 })));
     assert.deepEqual({ coin: o.coin, xp: o.xp, insufficient: o.insufficient, reachable: o.slots.map(s => s.reachable.map(t => t.code).sort()) }, v.expect, v.name);
   }
 });

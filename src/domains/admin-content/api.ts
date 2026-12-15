@@ -1,6 +1,6 @@
 import { apiClient } from '../../lib/api-client';
 import type {
-  CollectionDTO, CreateCollection, CreateTopic, CreateTopicItem, DeletedWordDTO, HiddenTopicDTO, LookupResultDTO, Page, SchemaDTO,
+  CollectionDTO, CreateCollection, CreateTopic, CreateTopicItem, CreateWord, DeletedWordDTO, HiddenTopicDTO, LookupResultDTO, Page, SchemaDTO,
   TopicDTO, TopicItemData, TopicSchemaDTO, UpdateCollection, UpdateTopic, UpdateWord, WordSuggestDTO,
 } from './types';
 
@@ -52,6 +52,8 @@ export const updateTopic = (id: number, body: UpdateTopic) => apiClient<TopicDTO
 export const deleteTopic = (id: number, reason: string) =>
   apiClient<void>(`/api/admin/topics/${id}`, { method: 'DELETE', body: { reason } });
 
+export const createWord = (body: CreateWord) =>
+  apiClient<LookupResultDTO>('/api/admin/words', { method: 'POST', body });
 export const updateWord = (id: number, body: UpdateWord) =>
   apiClient<LookupResultDTO>(`/api/admin/words/${id}`, { method: 'PUT', body });
 export const deleteWord = (id: number, reason: string | null) =>

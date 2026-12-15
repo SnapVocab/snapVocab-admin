@@ -6,6 +6,9 @@ export interface AdminBadge {
   code: string;
   name: string;
   description: string;
+  /** English copy for learners who chose English; null (or absent on an older server) shows the Vietnamese. */
+  nameEn?: string | null;
+  descriptionEn?: string | null;
   /** A metric the admin does not map yet must still render, so this is not narrowed to BadgeMetric. */
   metric: string;
   threshold: number;
@@ -37,7 +40,8 @@ export type StatusFilter = 'ALL' | 'ON' | 'OFF' | 'ISSUES';
 
 /** P2 PATCH bodies (badges.md §8.4): content and on/off go separately; code, metric and threshold never. */
 export interface BadgeContentPatch {
-  version: number; name?: string; description?: string; imageKey?: string; sortOrder?: number;
+  version: number; name?: string; description?: string; nameEn?: string | null; descriptionEn?: string | null;
+  imageKey?: string; sortOrder?: number;
   rewardCoin?: number; rewardXp?: number; rewardItemCode?: string | null;
 }
 export interface BadgeActivePatch { version: number; isActive: boolean }
@@ -47,6 +51,6 @@ export interface BadgeRefillEstimate { eligibleCount: number; calculatedAt: stri
 
 /** Editor draft; numbers stay text until they validate. */
 export interface BadgeForm {
-  name: string; description: string; imageKey: string | null; sortOrder: string;
+  name: string; description: string; nameEn: string; descriptionEn: string; imageKey: string | null; sortOrder: string;
   rewardCoin: string; rewardXp: string; rewardItemCode: string | null;
 }

@@ -77,7 +77,7 @@ export function ActivityLogPage({ rest }: { rest: string[] }) {
           <div role="radiogroup" aria-label="Khoảng thời gian" className="inline-flex rounded-md border border-border bg-surface p-0.5">
             {PERIODS.map((p) => (
               <button key={p} type="button" role="radio" aria-checked={days === p} onClick={() => { setDays(p); setDay(null); setPage(0); }}
-                className={cn('h-7 rounded px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', days === p ? 'bg-text text-white' : 'text-text-muted hover:text-text')}>
+                className={cn('h-7 rounded px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', days === p ? 'bg-surface-subtle font-semibold text-text ring-1 ring-inset ring-border-strong' : 'text-text-muted hover:text-text')}>
                 {p} ngày
               </button>
             ))}
@@ -226,7 +226,7 @@ function DayChart({ daily, day, now, onSelect }: { daily: AuditLogResponse['summ
           return (
             <button key={d.day} type="button" disabled={!d.count} aria-pressed={on} aria-label={text} title={text} onClick={() => onSelect(on ? null : d.day)}
               className="group flex h-full min-w-0 flex-1 items-end rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info disabled:cursor-default">
-              <span className={cn('w-full rounded-[2px]', !d.count ? 'bg-border' : on ? 'bg-text' : day ? 'bg-border-strong group-hover:bg-text-muted' : 'bg-text-light group-hover:bg-text-muted')}
+              <span className={cn('w-full rounded-[2px]', !d.count ? 'bg-border' : on ? 'bg-primary-solid' : day ? 'bg-primary/30 group-hover:bg-primary/60' : 'bg-primary group-hover:bg-primary-hover')}
                 style={{ height: d.count ? `${Math.max(4, (d.count / max) * 100)}%` : '1px' }} />
             </button>
           );
@@ -260,7 +260,7 @@ function Facet<K extends string | number>({ title, rows, active, onSelect }: {
               <button type="button" aria-pressed={on} onClick={() => onSelect(on ? 'ALL' : r.key)} title={`${r.label}: ${r.count} thay đổi`}
                 className={cn('flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-xs transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', on && 'bg-surface-subtle')}>
                 <span className={cn('w-36 shrink-0 truncate', on ? 'font-medium text-text' : 'text-text')}>{r.label}</span>
-                <span className="min-w-0 flex-1"><Bar value={r.count} max={max} tone={on ? 'bg-text-muted' : 'bg-text-light'} /></span>
+                <span className="min-w-0 flex-1"><Bar value={r.count} max={max} tone={on ? 'bg-primary-solid' : 'bg-primary'} /></span>
                 <span className="w-8 shrink-0 text-right tabular-nums text-text-muted">{r.count}</span>
               </button>
             </li>

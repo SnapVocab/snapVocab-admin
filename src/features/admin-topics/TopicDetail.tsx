@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, AlertTriangle, ChevronRight, EyeOff, FolderPlus, Layers, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { Badge, Button, ConfirmModal, Drawer, SectionLabel, StatCell, StripCell, SummaryStrip, toolbarControl } from '../../components/ui';
+import { Badge, Button, ConfirmModal, Drawer, SectionLabel, SourceError, StatCell, StripCell, SummaryStrip, toolbarControl } from '../../components/ui';
 import { contentErrorText, coverage, duplicateWords, GAP_LABEL, itemGaps, itemSummary, offSchemaFields, type Gap, type ItemSummary } from '../../domains/admin-content/mappers';
 import { useDeleteItem, useTopicItems, useTopics, useTopicSchema } from '../../domains/admin-content/queries';
 import type { AttrValues, CollectionDTO, SchemaAttributeGroupDTO, TopicDTO, TopicItemData } from '../../domains/admin-content/types';
@@ -39,7 +39,7 @@ export function TopicDetail({ collection, topic, parent, onOpenChild, onAddItem,
 
   const groups = schema.data?.groups ?? [];
   const rows = useMemo(
-    () => (items.data?.data ?? []).map((raw) => ({ raw, s: itemSummary(raw), off: offSchemaFields(raw, schema.data?.groups ?? []) })),
+    () => (items.data?.data ?? []).map((raw) => ({ raw, s: itemSummary(raw), off: schema.data ? offSchemaFields(raw, schema.data.groups) : [] })),
     [items.data, schema.data],
   );
   const cov = coverage(rows.map((r) => r.s));
@@ -112,6 +112,7 @@ export function TopicDetail({ collection, topic, parent, onOpenChild, onAddItem,
       )}
 
       {/* ITEMS — coverage strip doubles as filter; level distribution comes from the items themselves. */}
+      {schema.isError && <SourceError what="cấu trúc dữ liệu của chủ đề" onRetry={() => void schema.refetch()} />}
       {items.isError ? (
         <div role="alert" className="flex items-center justify-between rounded-lg border border-danger/30 bg-danger-light px-4 py-3 text-body text-danger-dark">
           <span className="flex items-center gap-2"><AlertCircle size={16} />Không tải được mục từ của chủ đề.</span>
@@ -128,7 +129,7 @@ export function TopicDetail({ collection, topic, parent, onOpenChild, onAddItem,
               <StripCell key={g} value={cov.by[g]} label={SHORT[g]} dot={GAP_DOT[g]} active={gap === g} onClick={() => toggle(g)} />
             ))}
             <StripCell value={rows.filter((r) => isDup(r.s)).length} label="Trùng" dot="bg-snapy" active={gap === 'DUP'} onClick={() => toggle('DUP')} />
-            <StripCell value={offCount} label="Lệch schema" dot="bg-text" active={gap === 'OFF'} onClick={() => toggle('OFF')} />
+            {schema.data && <StripCell value={offCount} label="Lệch schema" dot="bg-text" active={gap === 'OFF'} onClick={() => toggle('OFF')} />}
           </SummaryStrip>
 
           {offCount > 0 && (
@@ -184,7 +185,10 @@ export function TopicDetail({ collection, topic, parent, onOpenChild, onAddItem,
                       }}
                       className="cursor-pointer hover:bg-surface-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
                     >
-                      <td className="whitespace-nowrap px-4 py-2 text-body font-semibold">{s.word}{isDup(s) && <Badge tone="warning" className="ml-1.5 align-middle">Trùng</Badge>}</td>
+                      <td className="px-4 py-2 text-body font-semibold">
+                        <span className="inline-block max-w-48 break-all align-middle">{s.word}</span>
+                        {isDup(s) && <Badge tone="warning" className="ml-1.5 align-middle">Trùng</Badge>}
+                      </td>
                       <td className="whitespace-nowrap px-3 py-2 font-mono text-text-muted">{s.phonetic ?? '—'}</td>
                       <td className="px-3 py-2"><div className="max-w-40 truncate" title={s.translation ?? undefined}>{s.translation ?? <span className="text-text-muted">—</span>}</div></td>
                       <td className="hidden px-3 py-2 text-text-muted 2xl:table-cell"><div className="max-w-72 truncate" title={s.meaning ?? undefined}>{s.meaning ?? '—'}</div></td>

@@ -29,6 +29,7 @@ Từ DB clone, 2026-10-19:
 
 | Việc | Endpoint | Scope |
 | :--- | :--- | :--- |
+| Thêm từ tiếng Anh | `POST /api/admin/words` với `word`, `pronunciations`, `translations`, `meanings`. Trả về mục từ mới (201). Nếu đã có từ cùng cách viết, trả về 409 `WORD_ALREADY_EXISTS`, kể cả từ đã xóa mềm. | NOW |
 | Một trang từ (30 từ) | `GET /api/words/suggest?q=&page=&size=30` | NOW |
 | Chi tiết cả trang | `POST /api/words/lookup { words }`, một lần cho cả trang (≤ 100 từ) | NOW |
 | Chi tiết một từ | `GET /api/words/lookup?q=` | NOW |
@@ -43,7 +44,7 @@ Từ DB clone, 2026-10-19:
 
 | Khối | Nội dung |
 | :--- | :--- |
-| Header | Eyebrow "Learning", tiêu đề "Từ điển"; mô tả nói rõ phần thật và phần mẫu |
+| Header | Tiêu đề “Từ điển” và nút “Thêm từ”. Lưu thành công sẽ mở chi tiết từ vừa thêm. |
 | Ghi chú (thông tin, không phải mẫu) | Từ điển Anh–Việt; cách lấy nghĩa Việt |
 | Toolbar | Ô tìm tiền tố · làm mới · thanh A–Z |
 | Dải số liệu (của **trang hiện tại**, kiêm bộ lọc) | Từ trong trang · Thiếu nghĩa Việt · Thiếu IPA · Thiếu định nghĩa · Thiếu ví dụ · ô bên phải "Khớp 'a': 8.692 từ" (tổng của server) |

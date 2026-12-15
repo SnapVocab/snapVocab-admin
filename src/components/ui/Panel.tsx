@@ -70,7 +70,7 @@ export const Bar: React.FC<{ value: number; max: number; tone?: string }> = ({ v
 
 /** One small number inside a panel; `bad` when it breaks a rule. */
 /** `sub`: an optional status line under the label (K-05 rate state), so the label itself stays short. */
-export const Mini: React.FC<{ value: React.ReactNode; label: string; bad?: boolean; hint?: string; sub?: string }> = ({ value, label, bad, hint, sub }) => (
+export const Mini: React.FC<{ value: React.ReactNode; label: string; bad?: boolean; hint?: string; sub?: React.ReactNode }> = ({ value, label, bad, hint, sub }) => (
   <div title={hint} className="min-w-0 px-3 py-2">
     <div className={cn('truncate text-base font-semibold tabular-nums', bad ? 'text-danger-dark' : isBlankValue(value) ? 'text-text-light' : 'text-text')}>{value}</div>
     <div className="text-xs text-text-muted">{label}</div>

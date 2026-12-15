@@ -176,7 +176,7 @@ export const ShopItemListPage: React.FC<ShopItemListPageProps> = ({ onCreateItem
                 onClick={() => setTypeTab(type)}
                 className={cn(
                   'flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info',
-                  active ? 'bg-text text-white' : 'text-text-muted hover:text-text',
+                  active ? 'bg-surface-subtle font-semibold text-text ring-1 ring-inset ring-border-strong' : 'text-text-muted hover:text-text',
                 )}
               >
                 {Icon && <Icon size={15} />}

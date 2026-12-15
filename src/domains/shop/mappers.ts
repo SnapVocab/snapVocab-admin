@@ -3,7 +3,7 @@ import { ApiClientError } from '../../lib/api-client';
 
 /** Operator-facing field names, used in error summaries. */
 export const SHOP_FIELD_LABELS: Record<string, string> = {
-  code: 'Mã', name: 'Tên', description: 'Mô tả', type: 'Loại', iconKey: 'Icon', purchasable: 'Cho phép mua',
+  code: 'Mã', name: 'Tên', description: 'Mô tả', nameEn: 'Tên tiếng Anh', descriptionEn: 'Mô tả tiếng Anh', type: 'Loại', iconKey: 'Icon', purchasable: 'Cho phép mua',
   price: 'Giá', availableFrom: 'Bắt đầu bán', availableUntil: 'Kết thúc bán', sortOrder: 'Thứ tự',
   frameAssetKey: 'Ảnh khung', boostDurationMinutes: 'Thời lượng', maxQuantity: 'Số lượng tối đa',
 };
@@ -26,6 +26,8 @@ export function itemToForm(item: AdminShopItemDTO): ShopItemForm {
     code: item.code,
     name: item.name,
     description: item.description || '',
+    nameEn: item.nameEn || '',
+    descriptionEn: item.descriptionEn || '',
     type: item.type,
     iconKey: item.iconKey || null,
     purchasable: item.purchasable,
@@ -152,9 +154,9 @@ export function deriveSaleState(
 }
 
 /**
- * Most Coin a learner on the current app can earn in a day: Daily Mission is the only Coin source and pays at most
+ * Most Coin a learner can earn in a day: Daily Mission is the only Coin source and pays at most
  * 75 Coin/day (daily_mission.md PD-DM-02, PO 2026-10-22). Prices read best in "full days" of missions.
- * Compare it with dailyOutlook(…, [CLIENTS.current]): older apps keep the legacy set (up to 85) until they are gone.
+ * Compare it with dailyOutlook(…).
  */
 export const MAX_COIN_PER_DAY = 75;
 

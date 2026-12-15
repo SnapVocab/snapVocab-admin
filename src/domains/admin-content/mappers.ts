@@ -300,8 +300,11 @@ export function wordDraftErrors(d: WordDraft): Record<string, string> {
 
 /** Blank IPA and translation rows are dropped; a meaning row always needs its definition (wordDraftErrors). */
 export function toUpdateWord(d: WordDraft, version: number): UpdateWord {
+  return { version, ...wordFields(d) };
+}
+
+export function wordFields(d: WordDraft): Omit<UpdateWord, 'version'> {
   return {
-    version,
     pronunciations: d.ipa.filter((p) => filled(p.ipa)).map((p) => ({ ipa: p.ipa.trim(), region: p.region.trim() || null })),
     translations: d.vi.filter(filled).map((v) => v.trim()),
     meanings: d.meanings.map((m) => ({ id: m.id, pos: m.pos || null, definitionLang: m.lang, definition: m.definition.trim(), example: m.example.trim() || null })),
@@ -316,6 +319,7 @@ export function contentErrorText(e: unknown, what = 'Dữ liệu này'): string 
   if (!(e instanceof ApiClientError)) return e instanceof Error ? e.message : 'Thao tác thất bại.';
   const d = (e.details ?? {}) as Record<string, unknown>;
   switch (e.code) {
+    case 'WORD_ALREADY_EXISTS': return d.deleted ? 'Từ này đã được xóa mềm. Bạn có thể mở lại từ và khôi phục.' : 'Từ này đã có trong từ điển.';
     case 'VERSION_CONFLICT': return `${what} vừa được sửa ở phiên khác. Tải lại để xem bản mới rồi sửa tiếp.`;
     case 'WORD_DELETED': return 'Từ đang ở trạng thái đã xóa mềm. Khôi phục trước khi sửa.';
     case 'WORD_NOT_DELETED': return 'Từ không ở trạng thái đã xóa.';
