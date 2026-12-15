@@ -94,6 +94,20 @@ test('T1. deep link /topics/1/70/71 loads the real tree, items and schema; cover
   assert.equal(button('Xóa').disabled, false, 'topic delete is live (DELETE /api/admin/topics/{id})');
 });
 
+test('Collections are one picker however many there are; choosing one opens it', async () => {
+  const many = Array.from({ length: 20 }, (_, i) => ({ ...COLLECTIONS[0], id: i + 1, name: `Collection ${i + 1}` }));
+  serve((c) => (c.path === '/api/collections/system' ? ok(many) : c.path.endsWith('/topics') ? ok(page([])) : contentApi()(c)));
+  window.history.replaceState(null, '', '/topics/1');
+  await render(React.createElement(TopicsPage, { rest: ['1'] }));
+  await waitFor(() => document.querySelector('select'), 'picker');
+  const select = document.querySelector('select')!;
+  assert.equal(select.options.length, 20);
+  assert.equal(select.options[0].textContent, 'Collection 1 — Từ vựng');
+  assert.equal(document.querySelector('[role="tablist"]'), null);
+  await act(async () => { select.value = '7'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  assert.equal(window.location.pathname, '/topics/7');
+});
+
 test('T2. add item: dictionary prefill, then POST /api/topics/71/items with the schema-shaped body', async () => {
   serve(contentApi((c) => {
     if (c.path === '/api/words/lookup' && c.query.get('q') === 'apple') return ok(APPLE);
@@ -157,6 +171,25 @@ test('D1. dictionary browses by letter: suggest for the prefix, one batch lookup
   await click(button('b'));
   await waitFor(() => text().includes('bpple'), 'letter b');
   assert.ok(calls.some((c) => c.path === '/api/words/suggest' && c.query.get('q') === 'b'));
+});
+
+test('Creating a word validates the headword, sends its translation, and opens the created entry', async () => {
+  serve((c) => {
+    if (c.path === '/api/words/suggest') return ok(page([]));
+    if (c.method === 'POST' && c.path === '/api/admin/words') return ok({ ...APPLE, wordId: 72 }, 201);
+  });
+  await render(React.createElement(DictionaryPage, { rest: [] }));
+  await click(button('Thêm từ'));
+  await click(button('Lưu từ'));
+  assert.ok(text().includes('Nhập từ tiếng Anh.'));
+  assert.equal(calls.some((c) => c.path === '/api/admin/words'), false);
+  await type(inputLabelled('Từ tiếng Anh'), ' apple ');
+  await type(document.querySelector('[aria-label="Bản dịch tiếng Việt 1"]')!, 'quả táo');
+  await click(button('Lưu từ'));
+  await waitFor(() => window.location.pathname === '/dictionary/72', 'new word opened');
+  assert.deepEqual(calls.find((c) => c.path === '/api/admin/words')?.body, {
+    word: 'apple', meanings: [], translations: ['quả táo'], pronunciations: [],
+  });
 });
 
 test('D2. opening a dictionary word by id calls GET /api/words/{id} instead of lookup?q=', async () => {

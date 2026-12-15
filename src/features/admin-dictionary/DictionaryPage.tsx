@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Archive, ChevronLeft, ChevronRight, RotateCw, Search } from 'lucide-react';
+import { AlertCircle, Archive, ChevronLeft, ChevronRight, Plus, RotateCw, Search } from 'lucide-react';
 import { Button, PageHeader, StripCell, StripNote, SummaryStrip, toolbarControl, useToast } from '../../components/ui';
 import { viGloss, WORD_GAP_LABEL, wordGaps, type WordGap } from '../../domains/admin-content/mappers';
 import { useDeletedWords, useWordPage } from '../../domains/admin-content/queries';
@@ -7,6 +7,7 @@ import { formatDate } from '../../domains/admin-learners/mappers';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { WordDrawer } from './WordDrawer';
+import { CreateWordDrawer } from './CreateWordDrawer';
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
 const PAGE_SIZE = 30;
@@ -27,6 +28,7 @@ export function DictionaryPage({ rest }: { rest: string[] }) {
   const [page, setPage] = useState(0);
   const [gap, setGap] = useState<WordGap | 'ALL'>('ALL');
   const [showDeleted, setShowDeleted] = useState(false);
+  const [creating, setCreating] = useState(false);
   const { show: flash, node: toastNode } = useToast();
   useEffect(() => {
     const t = window.setTimeout(() => { setQ(search.trim()); setPage(0); setGap('ALL'); }, 300);
@@ -47,7 +49,8 @@ export function DictionaryPage({ rest }: { rest: string[] }) {
     <div className="h-full min-w-0 space-y-4 overflow-y-auto bg-background p-4 text-text sm:p-6">
       {toastNode}
       <PageHeader title="Từ điển"
-        description="Từ điển gốc Anh - Việt." />
+        description="Từ điển gốc Anh - Việt."
+        actions={<Button variant="primary" icon={<Plus />} onClick={() => setCreating(true)}>Thêm từ</Button>} />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[240px] max-w-sm flex-1">
@@ -65,7 +68,7 @@ export function DictionaryPage({ rest }: { rest: string[] }) {
       <nav aria-label="Duyệt theo chữ cái" className="flex flex-wrap gap-1">
         {LETTERS.map((l) => (
           <button key={l} type="button" aria-pressed={!q && letter === l} onClick={() => pickLetter(l)}
-            className={cn('h-7 w-7 rounded-md text-xs font-bold uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', !q && letter === l ? 'bg-text text-white' : 'bg-surface text-text-muted hover:text-text border border-border')}>
+            className={cn('h-7 w-7 rounded-md text-xs font-bold uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', !q && letter === l ? 'bg-surface-subtle font-semibold text-text ring-1 ring-inset ring-border-strong' : 'bg-surface text-text-muted hover:text-text border border-border')}>
             {l}
           </button>
         ))}
@@ -151,7 +154,13 @@ export function DictionaryPage({ rest }: { rest: string[] }) {
 
       </>}
 
-      {(openWordId !== null || openWord) && (
+      {creating && <CreateWordDrawer onClose={() => setCreating(false)}
+        onOpenWord={(id) => { setCreating(false); open(id); }}
+        onCreated={(id, word) => {
+          setCreating(false); setShowDeleted(false); setSearch(word); setQ(word); setPage(0); setGap('ALL');
+          flash(`Đã thêm "${word}" vào từ điển.`); open(id);
+        }} />}
+      {!creating && (openWordId !== null || openWord) && (
         <WordDrawer
           key={openWordId !== null ? `id:${openWordId}` : `w:${openWord}`}
           wordId={openWordId}

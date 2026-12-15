@@ -48,9 +48,6 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
     const cancelEdit = () => {
       if (JSON.stringify(draft) === JSON.stringify(toWordDraft(r)) || window.confirm('Bỏ các thay đổi chưa lưu của từ này?')) setDraft(null);
     };
-    const set = <K extends keyof WordDraft>(k: K, v: WordDraft[K]) => setDraft({ ...draft, [k]: v });
-    const setMeaning = (i: number, patch: Partial<WordDraft['meanings'][number]>) =>
-      set('meanings', draft.meanings.map((x, j) => (j === i ? { ...x, ...patch } : x)));
     const conflict = update.error instanceof ApiClientError && update.error.code === 'VERSION_CONFLICT';
     const save = () => {
       setShowErrors(true);
@@ -65,36 +62,8 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
     return (
       <Drawer title={<span className="break-words">Sửa "{r.word}"</span>} subtitle="Lưu ghi thẳng vào từ điển: tra cứu, gợi ý và scan dùng bản mới ngay." onClose={cancelEdit} width="lg" busy={update.isPending}
         footer={<><Button onClick={cancelEdit} disabled={update.isPending} data-autofocus>Hủy</Button><Button variant="primary" loading={update.isPending} loadingText="Đang lưu…" onClick={save}>Lưu</Button></>}>
-        <ListEditor title="Phát âm (IPA)" values={draft.ipa.map((p) => p.ipa)} placeholder="/ˈæpəl/" mono
-          errors={showErrors ? draft.ipa.map((_, i) => errors[`ipa.${i}`]) : []}
-          extra={(i) => (
-            <input aria-label={`Vùng phát âm ${i + 1}`} className={cn(fieldControl, 'w-24')} placeholder="US" value={draft.ipa[i].region}
-              onChange={(e) => set('ipa', draft.ipa.map((x, j) => (j === i ? { ...x, region: e.target.value } : x)))} />
-          )}
-          onChange={(v) => set('ipa', v.map((ipa, i) => ({ ipa, region: draft.ipa[i]?.region ?? '' })))} />
-        <ListEditor title="Bản dịch tiếng Việt" values={draft.vi} onChange={(v) => set('vi', v)} placeholder="quả táo"
-          errors={showErrors ? draft.vi.map((_, i) => errors[`vi.${i}`]) : []} />
-        <section className="space-y-2">
-          <SectionLabel>Định nghĩa</SectionLabel>
-          {draft.meanings.map((m, i) => (
-            <div key={m.id ?? `new-${i}`} className="space-y-2 rounded-lg border border-border p-3">
-              <div className="grid gap-2 sm:grid-cols-[150px_90px_1fr_auto]">
-                <Field label="Từ loại">
-                  <select className={fieldControl} value={m.pos} onChange={(e) => setMeaning(i, { pos: e.target.value })}>
-                    <option value="">(không rõ)</option>
-                    {POS_OPTIONS.map((p) => <option key={p.code} value={p.code}>{p.label}</option>)}
-                  </select>
-                </Field>
-                <Field label="Ngôn ngữ"><select className={fieldControl} value={m.lang} onChange={(e) => setMeaning(i, { lang: e.target.value as 'vi' | 'en' })}><option value="vi">vi</option><option value="en">en</option></select></Field>
-                <Field label="Định nghĩa" required error={showErrors ? errors[`meanings.${i}`] : undefined}><input className={fieldControl} value={m.definition} onChange={(e) => setMeaning(i, { definition: e.target.value })} /></Field>
-                <div className="flex items-end"><Button size="sm" variant="ghost" icon={<Trash2 />} label={`Xóa định nghĩa ${i + 1}`} onClick={() => set('meanings', draft.meanings.filter((_, j) => j !== i))} /></div>
-              </div>
-              <Field label="Ví dụ"><input className={fieldControl} value={m.example} onChange={(e) => setMeaning(i, { example: e.target.value })} /></Field>
-            </div>
-          ))}
-          <Button size="sm" icon={<Plus />} onClick={() => set('meanings', [...draft.meanings, { id: null, pos: '', lang: 'vi', definition: '', example: '' }])}>Thêm định nghĩa</Button>
-          <p className="text-xs text-text-muted">Sửa ở đây chỉ áp dụng cho từ này, không ảnh hưởng các từ dùng chung định nghĩa.</p>
-        </section>
+        <WordFields draft={draft} setDraft={setDraft} errors={showErrors ? errors : {}} />
+        <p className="text-xs text-text-muted">Sửa ở đây chỉ áp dụng cho từ này, không ảnh hưởng các từ dùng chung định nghĩa.</p>
         {update.isError && (
           <div role="alert" className="flex items-center justify-between gap-2 rounded-lg bg-danger-light p-3 text-xs text-danger-dark">
             <span>{contentErrorText(update.error, 'Từ này')}</span>
@@ -207,9 +176,49 @@ export function WordDrawer({ wordId = null, word = null, onClose, onChanged }: {
   );
 }
 
-function ListEditor({ title, values, onChange, placeholder, mono, errors = [], extra }: {
+export function WordFields({ draft, setDraft, errors }: {
+  draft: WordDraft; setDraft: (value: WordDraft) => void; errors: Record<string, string>;
+}) {
+  const set = <K extends keyof WordDraft>(k: K, v: WordDraft[K]) => setDraft({ ...draft, [k]: v });
+  const setMeaning = (i: number, patch: Partial<WordDraft['meanings'][number]>) =>
+    set('meanings', draft.meanings.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (<>
+    <ListEditor title="Phát âm (IPA)" values={draft.ipa.map((p) => p.ipa)} placeholder="/ˈæpəl/" mono
+      errors={draft.ipa.map((_, i) => errors[`ipa.${i}`])}
+      onRemove={(i) => set('ipa', draft.ipa.filter((_, j) => j !== i))}
+      extra={(i) => (
+        <input aria-label={`Vùng phát âm ${i + 1}`} className={cn(fieldControl, 'w-24')} placeholder="US" value={draft.ipa[i].region}
+          onChange={(e) => set('ipa', draft.ipa.map((x, j) => (j === i ? { ...x, region: e.target.value } : x)))} />
+      )}
+      onChange={(v) => set('ipa', v.map((ipa, i) => ({ ipa, region: draft.ipa[i]?.region ?? '' })))} />
+    <ListEditor title="Bản dịch tiếng Việt" values={draft.vi} onChange={(v) => set('vi', v)} placeholder="quả táo"
+      errors={draft.vi.map((_, i) => errors[`vi.${i}`])} />
+    <section className="space-y-2">
+      <SectionLabel>Định nghĩa</SectionLabel>
+      {draft.meanings.map((m, i) => (
+        <div key={m.id ?? `new-${i}`} className="space-y-2 rounded-lg border border-border p-3">
+          <div className="grid gap-2 sm:grid-cols-[150px_90px_1fr_auto]">
+            <Field label="Từ loại">
+              <select className={fieldControl} value={m.pos} onChange={(e) => setMeaning(i, { pos: e.target.value })}>
+                <option value="">(không rõ)</option>
+                {POS_OPTIONS.map((p) => <option key={p.code} value={p.code}>{p.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Ngôn ngữ"><select className={fieldControl} value={m.lang} onChange={(e) => setMeaning(i, { lang: e.target.value as 'vi' | 'en' })}><option value="vi">vi</option><option value="en">en</option></select></Field>
+            <Field label="Định nghĩa" required error={errors[`meanings.${i}`]}><input className={fieldControl} value={m.definition} onChange={(e) => setMeaning(i, { definition: e.target.value })} /></Field>
+            <div className="flex items-end"><Button size="sm" variant="ghost" icon={<Trash2 />} label={`Xóa định nghĩa ${i + 1}`} onClick={() => set('meanings', draft.meanings.filter((_, j) => j !== i))} /></div>
+          </div>
+          <Field label="Ví dụ"><input className={fieldControl} value={m.example} onChange={(e) => setMeaning(i, { example: e.target.value })} /></Field>
+        </div>
+      ))}
+      <Button size="sm" icon={<Plus />} onClick={() => set('meanings', [...draft.meanings, { id: null, pos: '', lang: 'vi', definition: '', example: '' }])}>Thêm định nghĩa</Button>
+    </section>
+  </>);
+}
+
+function ListEditor({ title, values, onChange, onRemove, placeholder, mono, errors = [], extra }: {
   title: string; values: string[]; onChange: (v: string[]) => void; placeholder: string; mono?: boolean;
-  errors?: (string | undefined)[]; extra?: (i: number) => React.ReactNode;
+  errors?: (string | undefined)[]; extra?: (i: number) => React.ReactNode; onRemove?: (i: number) => void;
 }) {
   return (
     <section className="space-y-2">
@@ -219,7 +228,7 @@ function ListEditor({ title, values, onChange, placeholder, mono, errors = [], e
           <div className="flex gap-2">
             <input aria-label={`${title} ${i + 1}`} aria-invalid={errors[i] ? true : undefined} className={`${fieldControl} ${mono ? 'font-mono' : ''}`} value={v} placeholder={placeholder} onChange={(e) => onChange(values.map((x, j) => (j === i ? e.target.value : x)))} />
             {extra?.(i)}
-            <Button size="sm" variant="ghost" icon={<Trash2 />} label={`Xóa ${title} ${i + 1}`} onClick={() => onChange(values.filter((_, j) => j !== i))} />
+            <Button size="sm" variant="ghost" icon={<Trash2 />} label={`Xóa ${title} ${i + 1}`} onClick={() => onRemove ? onRemove(i) : onChange(values.filter((_, j) => j !== i))} />
           </div>
           {errors[i] && <p className="text-xs text-danger-dark">{errors[i]}</p>}
         </div>
