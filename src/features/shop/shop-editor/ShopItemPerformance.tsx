@@ -48,7 +48,7 @@ export const ShopItemPerformance: React.FC<{ item: AdminShopItemDTO }> = ({ item
         <div role="radiogroup" aria-label="Kỳ" className="flex rounded-md border border-border p-0.5">
           {PERIODS.map((p) => (
             <button key={p} type="button" role="radio" aria-checked={days === p} onClick={() => setDays(p)}
-              className={cn('h-6 rounded px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', days === p ? 'bg-text text-white' : 'text-text-muted hover:text-text')}>
+              className={cn('h-6 rounded px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', days === p ? 'bg-surface-subtle font-semibold text-text ring-1 ring-inset ring-border-strong' : 'text-text-muted hover:text-text')}>
               {p} ngày
             </button>
           ))}

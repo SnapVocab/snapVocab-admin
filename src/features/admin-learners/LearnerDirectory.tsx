@@ -131,7 +131,7 @@ export function LearnerDirectory() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-2">{l.status === 'ACTIVE' ? <span className="text-text-muted">{meta.label}</span> : <Badge tone={meta.tone}>{meta.label}</Badge>}</td>
+                      <td className="px-3 py-2">{l.status === 'ACTIVE' ? <span className="inline-flex items-center gap-1.5 text-text"><span className="h-1.5 w-1.5 rounded-full bg-primary" />{meta.label}</span> : <Badge tone={meta.tone}>{meta.label}</Badge>}</td>
                       <td className={cn('whitespace-nowrap px-3 py-2', ACTIVITY_TEXT[act])} title={act === 'DORMANT_30D' ? 'Ngừng học hơn 30 ngày' : undefined}>{formatAgo(l.lastStudiedAt, now)}</td>
                       <td className={cn('hidden px-3 py-2 text-right font-medium tabular-nums lg:table-cell', !l.streakDays && 'font-normal text-text-light')}>{l.streakDays}</td>
                       <td className="hidden px-3 py-2 text-right tabular-nums text-text-muted lg:table-cell">{l.longestStreakDays}</td>

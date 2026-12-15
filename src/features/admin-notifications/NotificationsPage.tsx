@@ -46,7 +46,9 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
     onDirtyChange?.(isComposeOpen);
   }, [isComposeOpen, onDirtyChange]);
 
+  // Admin messages only: SRS/streak reminders are one row per learner per day and would bury them.
   const params: AdminNotificationParams = {
+    type: 'SYSTEM',
     page,
     size: 20,
     status: status === 'ALL' ? undefined : status,
@@ -157,7 +159,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
         <StatCell
           label="Lượt tiếp nhận"
           value={summary.totalRecipients.toLocaleString('vi-VN')}
-          hint="Tin in-app đã phân phối"
+          hint="Của các tin đang hoạt động"
         />
         <StatCell
           label="Tỷ lệ đã đọc"
@@ -194,7 +196,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
               }}
               className={cn(
                 'h-7 rounded px-2.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info',
-                status === 'ALL' ? 'bg-text text-white' : 'text-text-muted hover:text-text'
+                status === 'ALL' ? 'bg-surface-subtle font-semibold text-text ring-1 ring-inset ring-border-strong' : 'text-text-muted hover:text-text'
               )}
             >
               Tất cả ({summary.totalSent})
@@ -209,7 +211,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
               }}
               className={cn(
                 'h-7 rounded px-2.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info',
-                status === 'SENT' ? 'bg-text text-white' : 'text-text-muted hover:text-text'
+                status === 'SENT' ? 'bg-surface-subtle font-semibold text-text ring-1 ring-inset ring-border-strong' : 'text-text-muted hover:text-text'
               )}
             >
               Hoạt động ({summary.activeCount})
@@ -224,7 +226,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
               }}
               className={cn(
                 'h-7 rounded px-2.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info',
-                status === 'REVOKED' ? 'bg-text text-white' : 'text-text-muted hover:text-text'
+                status === 'REVOKED' ? 'bg-surface-subtle font-semibold text-text ring-1 ring-inset ring-border-strong' : 'text-text-muted hover:text-text'
               )}
             >
               Đã thu hồi ({summary.revokedCount})
@@ -236,7 +238,7 @@ export function NotificationsPage({ onDirtyChange }: NotificationsPageProps) {
         <div className="flex items-center gap-2 text-xs text-text-muted">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-light text-info-dark font-medium border border-info/30">
             <Users size={12} aria-hidden="true" className="text-info-dark" />
-            <span>{audienceQuery.data?.activatedUserCount ?? 41} người học kích hoạt</span>
+            <span>{audienceQuery.data?.activatedUserCount?.toLocaleString('vi-VN') ?? '–'} người học kích hoạt</span>
           </span>
         </div>
       </div>
