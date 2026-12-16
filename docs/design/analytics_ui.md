@@ -1,5 +1,7 @@
 # Admin · Phân tích — Đặc tả màn hình
 
+> **2026-12-08: màn này đã gộp vào Dashboard** ([dashboard_ui.md](./dashboard_ui.md) rev 4). Bốn tab là bốn ngăn của Dashboard (`/dashboard/learning|retention|liveops|scan`; Kinh tế thành LiveOps, gộp thêm Nhiệm vụ hằng ngày và Cửa hàng của Dashboard cũ). Quy tắc dữ liệu §2 dưới đây vẫn đúng; dải KPI riêng của từng tab đã bỏ, tổng của kỳ nằm trên biểu đồ của nó.
+
 > **Rev 2 · 2026-10-20 · Scope: MOCK** (tên chủ đề, vật phẩm, giá, trạng thái bán và mẫu nhiệm vụ là **NOW**; giữ chân theo % là **FUTURE**).
 > Rev 2 áp ngôn ngữ giao diện [design.md](./design.md) §3.7 (PD-ADS-20), đang chờ PO duyệt. Rev 1 (2026-10-19) có "kết luận + nút" ở cuối mọi biểu đồ.
 > Yêu cầu sản phẩm: FR-13.06. Đánh giá: [admin_product_review_2026-10-19.md](../../../docs/reviews/admin_product_review_2026-10-19.md) §3.2, §6.

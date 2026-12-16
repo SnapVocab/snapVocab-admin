@@ -1,4 +1,4 @@
-import type { CreateMission, MissionCategory, MissionContent, MissionForm, MissionTemplate, MissionTrigger, SaveMission } from './types';
+import type { CreateMission, MissionCategory, MissionContent, MissionForm, MissionTemplate, SaveMission } from './types';
 
 export const categoryLabels: Record<MissionCategory, string> = { SCAN: 'Quét ảnh', VOCABULARY: 'Từ vựng', FLASHCARD: 'Flashcard', SRS: 'Ôn tập SRS', QUIZ: 'Quiz', PRONUNCIATION: 'Phát âm', RETENTION: 'Duy trì học', SHOP: 'Cửa hàng' };
 export const eligibilityLabels = { NONE: 'Không có điều kiện cấp', HAS_IDLE_XP_BOOSTER: 'Có booster XP chưa dùng', HAS_PURCHASABLE_ITEM: 'Có vật phẩm mua được', HAS_STUDY_CARDS_FOR_TARGET: 'Có đủ thẻ học hôm nay cho mục tiêu' };
@@ -46,12 +46,6 @@ export function missionGroup(t: Pick<MissionTemplate, 'isActive' | 'eligibilityR
   return isCore(t.category) ? 'CORE' : 'SLOT5';
 }
 
-/** Triggers an app that sends no X-Mission-Triggers header can render (backend MissionTriggerEvent.LEGACY, PD-DM-13). */
-export const LEGACY_TRIGGERS: MissionTrigger[] = ['QUIZ_COMPLETED', 'LEARNING_ACTIVITY_RECORDED', 'TOPIC_ITEM_CREATED', 'SHOP_ITEM_PURCHASED', 'BOOSTER_USED'];
-/** The apps a learner may be on: the current build renders every trigger, an older one only the legacy ones. */
-export const CLIENTS = { current: (_: MissionTrigger) => true, legacy: (t: MissionTrigger) => LEGACY_TRIGGERS.includes(t) };
-type Client = (t: MissionTrigger) => boolean;
-
 type Picked = Pick<MissionTemplate, 'id' | 'category' | 'triggerEvent' | 'eligibilityRule' | 'rewardCoin' | 'rewardXp' | 'rewardItemCode' | 'rewardItemFallbackCoin'>;
 export interface DailyOutlook<T extends Picked> {
   /**
@@ -62,7 +56,7 @@ export interface DailyOutlook<T extends Picked> {
   xp: [number, number] | null;
   /** Per slot: templates that can land there, and whether its own groups have no active template (core fallback). */
   slots: { label: string; fallback: boolean; reachable: T[] }[];
-  /** One set a learner on the current app with no gate passed gets (lowest id per slot). */
+  /** One set a learner with no gate passed gets (lowest id per slot). */
   example: T[] | null;
   /** Some eligibility mix cannot fill all 5 slots (MISSION_POOL_INSUFFICIENT for those learners). */
   insufficient: boolean;
@@ -75,13 +69,13 @@ const GATE_MIXES: string[][] = GATES.reduce<string[][]>((mixes, g) => [...mixes,
  * Weights ≥ 1 and the "not yesterday" preference only change odds, so every branch is reachable.
  * ponytail: exhaustive search, fine for tens of templates; switch to per-slot bounds if the catalog grows past that.
  */
-export function dailyOutlook<T extends Picked & { isActive: boolean }>(items: T[], clients: Client[] = Object.values(CLIENTS)): DailyOutlook<T> {
+export function dailyOutlook<T extends Picked & { isActive: boolean }>(items: T[]): DailyOutlook<T> {
   const active = items.filter(t => t.isActive).sort((a, b) => a.id - b.id);
   const reach = SLOTS.map(() => new Set<T>());
   let coin: [number, number] | null = null; let xp: [number, number] | null = null;
   let insufficient = false; let example: T[] | null = null;
-  for (const [client, mix] of clients.flatMap(c => GATE_MIXES.map(m => [c, m] as const))) {
-    const eligible = active.filter(t => client(t.triggerEvent) && (t.eligibilityRule === 'NONE' || mix.includes(t.eligibilityRule)));
+  for (const mix of GATE_MIXES) {
+    const eligible = active.filter(t => t.eligibilityRule === 'NONE' || mix.includes(t.eligibilityRule));
     // Same order as MissionTracker.choose: slots with own candidates first, then the core fallback for the rest.
     const own = (slot: number) => eligible.some(t => SLOTS[slot].categories.includes(t.category));
     const order = SLOTS.map((_, i) => i).sort((a, b) => Number(own(b)) - Number(own(a)));
@@ -113,8 +107,8 @@ export function dailyOutlook<T extends Picked & { isActive: boolean }>(items: T[
 
 export function catalogSummary(items: MissionTemplate[]) {
   const active = items.filter(i => i.isActive);
-  // Same rule as MissionTracker.satisfiesInvariant: only what an older app can render counts (PD-DM-13).
-  const none = active.filter(i => i.eligibilityRule === 'NONE' && LEGACY_TRIGGERS.includes(i.triggerEvent));
+  // Same rule as MissionTracker.satisfiesInvariant.
+  const none = active.filter(i => i.eligibilityRule === 'NONE');
   const core = none.filter(i => isCore(i.category)).length;
   const slotFive = none.length - core;
   // No active template = "not activated" (spec §7.7): allowed by backend, not a violation.
@@ -136,11 +130,11 @@ export function poolShortage(items: MissionTemplate[]) {
 }
 export function emptyForm(): MissionForm {
   const p = presets[0];
-  return { code: '', name: '', description: '', category: p.category, triggerEvent: p.triggerEvent, eligibilityRule: p.eligibilityRule,
+  return { code: '', name: '', description: '', nameEn: '', descriptionEn: '', category: p.category, triggerEvent: p.triggerEvent, eligibilityRule: p.eligibilityRule,
     targetValue: p.targetValue, minQuizAccuracyPercent: '', quizRequestedCount: '', rewardCoin: '0', rewardXp: '0', rewardItemCode: null, rewardItemFallbackCoin: '', weight: '1' };
 }
 export function toForm(item: MissionTemplate): MissionForm {
-  return { code: item.code, name: item.name, description: item.description, category: item.category, triggerEvent: item.triggerEvent,
+  return { code: item.code, name: item.name, description: item.description, nameEn: item.nameEn ?? '', descriptionEn: item.descriptionEn ?? '', category: item.category, triggerEvent: item.triggerEvent,
     eligibilityRule: item.eligibilityRule, rewardItemCode: item.rewardItemCode,
     targetValue: String(item.targetValue), rewardCoin: String(item.rewardCoin), rewardXp: String(item.rewardXp), weight: String(item.weight),
     minQuizAccuracyPercent: item.minQuizAccuracyPercent === null ? '' : String(item.minQuizAccuracyPercent),
@@ -152,6 +146,9 @@ export function validateForm(f: MissionForm): Record<string, string> {
   for (const [field, max] of [['code', 64], ['name', 100], ['description', 255]] as const) {
     if (!f[field].trim()) errors[field] = 'Vui lòng nhập trường này.';
     else if (f[field].length > max) errors[field] = `Tối đa ${max} ký tự.`;
+  }
+  for (const [field, max] of [['nameEn', 100], ['descriptionEn', 255]] as const) {
+    if (f[field].trim().length > max) errors[field] = `Tối đa ${max} ký tự.`;
   }
   for (const [field, min, max] of [['targetValue', 1, 2147483647], ['weight', 1, 2147483647], ['rewardCoin', 0, 2147483647], ['rewardXp', 0, 2147483647],
     ...(f.minQuizAccuracyPercent !== '' ? [['minQuizAccuracyPercent', 1, 100] as const] : []),
@@ -166,7 +163,7 @@ export function validateForm(f: MissionForm): Record<string, string> {
   return errors;
 }
 export function createPayload(f: MissionForm): CreateMission {
-  return { code: f.code.trim(), name: f.name.trim(), description: f.description.trim(), category: f.category, triggerEvent: f.triggerEvent,
+  return { code: f.code.trim(), name: f.name.trim(), description: f.description.trim(), nameEn: f.nameEn.trim() || null, descriptionEn: f.descriptionEn.trim() || null, category: f.category, triggerEvent: f.triggerEvent,
     eligibilityRule: f.eligibilityRule, targetValue: Number(f.targetValue), weight: Number(f.weight), rewardCoin: Number(f.rewardCoin), rewardXp: Number(f.rewardXp),
     minQuizAccuracyPercent: f.minQuizAccuracyPercent === '' ? null : Number(f.minQuizAccuracyPercent),
     quizRequestedCount: f.quizRequestedCount === '' ? null : Number(f.quizRequestedCount) as 5 | 10 | 20,
@@ -176,7 +173,7 @@ export function savePayload(f: MissionForm, original: MissionTemplate): SaveMiss
   const { code: _code, ...content } = createPayload(f);
   const patch: SaveMission = { version: original.version };
   for (const key of Object.keys(content) as (keyof MissionContent)[]) {
-    if (content[key] !== original[key]) Object.assign(patch, { [key]: content[key] });
+    if (content[key] !== (original[key] ?? null)) Object.assign(patch, { [key]: content[key] });
   }
   if ('rewardItemCode' in patch || 'rewardItemFallbackCoin' in patch) {
     patch.rewardItemCode = content.rewardItemCode;
@@ -184,7 +181,7 @@ export function savePayload(f: MissionForm, original: MissionTemplate): SaveMiss
   }
   return patch;
 }
-const formLabels: Record<keyof MissionForm, string> = { code: 'Mã', name: 'Tên hiển thị', description: 'Mô tả', category: 'Nhóm', triggerEvent: 'Sự kiện', eligibilityRule: 'Điều kiện cấp',
+const formLabels: Record<keyof MissionForm, string> = { code: 'Mã', name: 'Tên hiển thị', description: 'Mô tả', nameEn: 'Tên tiếng Anh', descriptionEn: 'Mô tả tiếng Anh', category: 'Nhóm', triggerEvent: 'Sự kiện', eligibilityRule: 'Điều kiện cấp',
   targetValue: 'Mục tiêu', quizRequestedCount: 'Số câu quiz', minQuizAccuracyPercent: 'Độ chính xác tối thiểu (%)', rewardCoin: 'Coin', rewardXp: 'XP',
   rewardItemCode: 'Vật phẩm thưởng', rewardItemFallbackCoin: 'Coin dự phòng', weight: 'Trọng số' };
 /** Fields where the draft differs from the server copy, for the conflict comparison. */

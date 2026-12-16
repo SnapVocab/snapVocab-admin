@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   addTopicItem, createCollection, createTopic, deleteCollection, deleteTopic, deleteTopicItem, deleteWord, getDeletedWords, getHiddenTopics, hideTopic, restoreTopic,
   getSchema, getSystemCollections, getTopicItems, getTopics, getTopicSchema, getWordById, lookupWord, lookupWords,
-  restoreWord, setActiveTemplate, suggestWords, updateCollection, updateTopic, updateTopicItem, updateWord,
+  createWord, restoreWord, setActiveTemplate, suggestWords, updateCollection, updateTopic, updateTopicItem, updateWord,
 } from './api';
 import type {
   CreateCollection, CreateTopic, CreateTopicItem, LookupResultDTO, UpdateCollection, UpdateTopic, UpdateWord, WordSuggestDTO,
@@ -121,6 +121,11 @@ export const useWordById = (id: number | null) =>
 /** Every dictionary view that can show the word: the letter pages, both detail queries and the deleted list. */
 function invalidateWords(client: ReturnType<typeof useQueryClient>) {
   for (const key of ['words', 'word', 'wordById', 'deletedWords']) void client.invalidateQueries({ queryKey: ['adminContent', key] });
+}
+
+export function useCreateWord() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: createWord, onSuccess: () => invalidateWords(client) });
 }
 
 export function useUpdateWord(id: number) {

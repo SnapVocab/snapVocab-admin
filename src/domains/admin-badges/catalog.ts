@@ -131,7 +131,8 @@ export function reviewIssues(b: Pick<AdminBadge, 'metric' | 'imageKey' | 'descri
 export const appShelves = (all: AdminBadge[]) => groupCatalog(all.filter(b => b.isActive));
 
 export const toForm = (b: AdminBadge): BadgeForm => ({
-  name: b.name, description: b.description, imageKey: b.imageKey, sortOrder: String(b.sortOrder),
+  name: b.name, description: b.description, nameEn: b.nameEn ?? '', descriptionEn: b.descriptionEn ?? '',
+  imageKey: b.imageKey, sortOrder: String(b.sortOrder),
   rewardCoin: String(b.rewardCoin), rewardXp: String(b.rewardXp), rewardItemCode: b.rewardItemCode,
 });
 
@@ -151,6 +152,8 @@ export function validateBadgeForm(f: BadgeForm): Partial<Record<keyof BadgeForm,
   const name = f.name.trim(), description = f.description.trim();
   if (!name) errors.name = 'Nhập tên huy hiệu.'; else if (name.length > 100) errors.name = 'Tối đa 100 ký tự.';
   if (!description) errors.description = 'Nhập mô tả.'; else if (description.length > 255) errors.description = 'Tối đa 255 ký tự.';
+  if (f.nameEn.trim().length > 100) errors.nameEn = 'Tối đa 100 ký tự.';
+  if (f.descriptionEn.trim().length > 255) errors.descriptionEn = 'Tối đa 255 ký tự.';
   if (!f.imageKey) errors.imageKey = 'Tải lên ảnh huy hiệu.';
   if (!/^-?\d+$/.test(f.sortOrder.trim()) || !Number.isSafeInteger(Number(f.sortOrder))) errors.sortOrder = 'Nhập số nguyên.';
   if (reward(f.rewardCoin) === null) errors.rewardCoin = `Nhập số nguyên từ 0 đến ${formatCount(REWARD_MAX)}.`;
@@ -164,6 +167,7 @@ export function validateBadgeForm(f: BadgeForm): Partial<Record<keyof BadgeForm,
  */
 export const applyForm = (b: AdminBadge, f: BadgeForm, uploadedUrl: string | null = null): AdminBadge => ({
   ...b, name: f.name.trim() || b.name, description: f.description.trim() || b.description,
+  nameEn: f.nameEn.trim() || null, descriptionEn: f.descriptionEn.trim() || null,
   imageKey: f.imageKey, imageUrl: f.imageKey === b.imageKey ? b.imageUrl : uploadedUrl,
   sortOrder: /^-?\d+$/.test(f.sortOrder.trim()) ? Number(f.sortOrder) : b.sortOrder,
   rewardCoin: reward(f.rewardCoin) ?? b.rewardCoin, rewardXp: reward(f.rewardXp) ?? b.rewardXp,
@@ -176,6 +180,8 @@ export function contentPatch(b: AdminBadge, f: BadgeForm): BadgeContentPatch | n
   const patch: BadgeContentPatch = { version: b.version ?? 0 };
   if (next.name !== b.name) patch.name = next.name;
   if (next.description !== b.description) patch.description = next.description;
+  if (next.nameEn !== (b.nameEn ?? null)) patch.nameEn = next.nameEn;
+  if (next.descriptionEn !== (b.descriptionEn ?? null)) patch.descriptionEn = next.descriptionEn;
   if (next.imageKey !== b.imageKey && next.imageKey) patch.imageKey = next.imageKey;
   if (next.sortOrder !== b.sortOrder) patch.sortOrder = next.sortOrder;
   if (next.rewardCoin !== b.rewardCoin) patch.rewardCoin = next.rewardCoin;

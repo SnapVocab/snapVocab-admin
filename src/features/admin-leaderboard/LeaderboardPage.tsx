@@ -51,7 +51,7 @@ export function LeaderboardPage() {
           <div role="radiogroup" aria-label="Tuần" className="inline-flex rounded-md border border-border bg-surface p-0.5">
             {WEEKS.map((w) => (
               <button key={w.key} type="button" role="radio" aria-checked={week === w.key} onClick={() => { setWeek(w.key); setOpenId(null); setShown(STEP); }}
-                className={cn('h-7 rounded px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', week === w.key ? 'bg-text text-white' : 'text-text-muted hover:text-text')}>
+                className={cn('h-7 rounded px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', week === w.key ? 'bg-surface-subtle font-semibold text-text ring-1 ring-inset ring-border-strong' : 'text-text-muted hover:text-text')}>
                 {w.label}
               </button>
             ))}

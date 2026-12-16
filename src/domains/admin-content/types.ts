@@ -121,6 +121,7 @@ export interface UpdateWord {
   meanings: { id: number | null; pos: string | null; definitionLang: 'vi' | 'en'; definition: string; example: string | null }[];
 }
 export interface DeletedWordDTO { id: number; word: string; deletedAt: string }
+export type CreateWord = Omit<UpdateWord, 'version'> & { word: string };
 export interface UpdateTopic { name: string; translation: string | null; description: string | null; descriptionTranslation: string | null }
 /** A hidden system topic (OQ-CNT-01); `learners` counts the topic and its subtopics, `subtopics` those hidden with it. */
 export interface HiddenTopicDTO {

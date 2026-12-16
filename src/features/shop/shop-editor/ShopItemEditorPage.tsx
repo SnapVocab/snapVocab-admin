@@ -82,6 +82,8 @@ const DEFAULT_FORM_DATA: ShopItemForm = {
   code: '',
   name: '',
   description: '',
+  nameEn: '',
+  descriptionEn: '',
   type: 'AVATAR_FRAME',
   iconKey: null,
   purchasable: false,
@@ -393,6 +395,12 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
 
     if ((formData.description?.length ?? 0) > 500) {
       errors.description = 'Mô tả tối đa 500 ký tự.';
+    }
+    if ((formData.nameEn?.trim().length ?? 0) > 100) {
+      errors.nameEn = 'Tên tiếng Anh tối đa 100 ký tự.';
+    }
+    if ((formData.descriptionEn?.trim().length ?? 0) > 500) {
+      errors.descriptionEn = 'Mô tả tiếng Anh tối đa 500 ký tự.';
     }
 
     if (!Number.isInteger(formData.sortOrder) || formData.sortOrder! < 0) {
@@ -830,6 +838,34 @@ export const ShopItemEditorPage: React.FC<ShopItemEditorPageProps> = ({
                 <p id="shop-description-error" className="text-xs text-danger-dark">{fieldErrors.description}</p>
               )}
             </div>
+
+            {/* English twins: optional; blank means the English app shows the Vietnamese. */}
+            {(['nameEn', 'descriptionEn'] as const).map((field) => (
+              <div key={field} className="sm:col-span-2 space-y-1">
+                <label htmlFor={`shop-${field}`} className="text-body font-semibold text-text">
+                  {field === 'nameEn' ? 'Tên tiếng Anh' : 'Mô tả tiếng Anh'}
+                </label>
+                <input
+                  {...a11y(field)}
+                  type="text"
+                  maxLength={field === 'nameEn' ? 100 : 500}
+                  value={formData[field] || ''}
+                  onChange={(e) => handleFieldChange(field, e.target.value)}
+                  disabled={!isEditable(field) || isSaving}
+                  placeholder="Để trống: app tiếng Anh hiện chữ tiếng Việt"
+                  className={`w-full px-3 py-2 text-body rounded-lg border bg-surface text-text ${
+                    fieldErrors[field]
+                      ? 'border-danger bg-danger-light/30 ring-1 ring-danger'
+                      : !isEditable(field)
+                      ? 'border-border bg-surface-subtle text-text-muted cursor-not-allowed'
+                      : 'border-border focus:ring-2 focus:ring-primary/20 focus:border-primary'
+                  }`}
+                />
+                {fieldErrors[field] && (
+                  <p id={`shop-${field}-error`} className="text-xs text-danger-dark">{fieldErrors[field]}</p>
+                )}
+              </div>
+            ))}
           </div>
 
         </div>

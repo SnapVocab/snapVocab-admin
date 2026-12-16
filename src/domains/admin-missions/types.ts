@@ -4,6 +4,9 @@ export type MissionEligibility = 'NONE' | 'HAS_IDLE_XP_BOOSTER' | 'HAS_PURCHASAB
 export interface MissionContent {
   name: string;
   description: string;
+  /** English copy for learners who chose English; null (or absent on an older server) shows the Vietnamese. */
+  nameEn?: string | null;
+  descriptionEn?: string | null;
   category: MissionCategory;
   triggerEvent: MissionTrigger;
   minQuizAccuracyPercent: number | null;
@@ -27,7 +30,7 @@ export interface MissionTemplate extends MissionContent {
 export type CreateMission = MissionContent & { code: string };
 export type SaveMission = Partial<MissionContent> & { version: number };
 export type ActivateMission = { version: number; isActive: boolean };
-export type MissionForm = Omit<CreateMission, 'targetValue' | 'rewardCoin' | 'rewardXp' | 'weight' | 'minQuizAccuracyPercent' | 'quizRequestedCount' | 'rewardItemFallbackCoin'> & {
-  targetValue: string; rewardCoin: string; rewardXp: string; weight: string;
+export type MissionForm = Omit<CreateMission, 'nameEn' | 'descriptionEn' | 'targetValue' | 'rewardCoin' | 'rewardXp' | 'weight' | 'minQuizAccuracyPercent' | 'quizRequestedCount' | 'rewardItemFallbackCoin'> & {
+  nameEn: string; descriptionEn: string; targetValue: string; rewardCoin: string; rewardXp: string; weight: string;
   minQuizAccuracyPercent: string; quizRequestedCount: string; rewardItemFallbackCoin: string;
 };

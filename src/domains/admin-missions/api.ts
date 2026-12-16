@@ -9,7 +9,7 @@ export const createMissionTemplate = (body: CreateMission & AuditReasonInput) =>
 export const patchTemplate = (id: number, payload: SaveMission & AuditReasonInput) => {
   // Whitelist at transport boundary: never send code, active state or DTO metadata.
   const body: Record<string, unknown> = { version: payload.version };
-  const fields = ['name', 'description', 'category', 'triggerEvent', 'targetValue', 'rewardCoin', 'rewardXp', 'rewardItemCode', 'rewardItemFallbackCoin', 'weight', 'eligibilityRule', 'minQuizAccuracyPercent', 'quizRequestedCount', 'reason'] as const;
+  const fields = ['name', 'description', 'nameEn', 'descriptionEn', 'category', 'triggerEvent', 'targetValue', 'rewardCoin', 'rewardXp', 'rewardItemCode', 'rewardItemFallbackCoin', 'weight', 'eligibilityRule', 'minQuizAccuracyPercent', 'quizRequestedCount', 'reason'] as const;
   for (const key of fields) if (payload[key] !== undefined) body[key] = payload[key];
   return apiClient<MissionTemplate>(`${base}/${id}`, { method: 'PATCH', body });
 };

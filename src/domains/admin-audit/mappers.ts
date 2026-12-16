@@ -22,7 +22,7 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   SHOP_ITEM_CREATED: 'Tạo bản nháp', SHOP_ITEM_UPDATED: 'Sửa', SHOP_ITEM_PUBLISHED: 'Phát hành', SHOP_ITEM_ARCHIVED: 'Ngừng bán vĩnh viễn', SHOP_ITEM_DELETED: 'Xóa bản nháp',
   MISSION_TEMPLATE_CREATED: 'Tạo mẫu', MISSION_TEMPLATE_UPDATED: 'Sửa', MISSION_TEMPLATE_ENABLED: 'Bật', MISSION_TEMPLATE_DISABLED: 'Tắt',
   BADGE_UPDATED: 'Sửa', BADGE_ENABLED: 'Bật', BADGE_DISABLED: 'Tắt',
-  WORD_UPDATED: 'Sửa', WORD_DELETED: 'Xóa mềm', WORD_RESTORED: 'Khôi phục',
+  WORD_CREATED: 'Thêm từ', WORD_UPDATED: 'Sửa', WORD_DELETED: 'Xóa mềm', WORD_RESTORED: 'Khôi phục',
   COLLECTION_CREATED: 'Tạo collection', COLLECTION_UPDATED: 'Sửa collection', COLLECTION_DELETED: 'Xóa collection',
   TOPIC_CREATED: 'Tạo chủ đề', TOPIC_UPDATED: 'Sửa chủ đề', TOPIC_DELETED: 'Xóa vĩnh viễn chủ đề', TOPIC_HIDDEN: 'Ẩn chủ đề', TOPIC_RESTORED: 'Khôi phục chủ đề',
   TOPIC_ITEM_ADDED: 'Thêm mục từ', TOPIC_ITEM_UPDATED: 'Sửa mục từ', TOPIC_ITEM_DELETED: 'Xóa mục từ',
@@ -49,7 +49,7 @@ const LIFECYCLE_ACTIONS = new Set<AuditAction>([
   'MISSION_TEMPLATE_CREATED', 'MISSION_TEMPLATE_ENABLED', 'MISSION_TEMPLATE_DISABLED',
   'BADGE_ENABLED', 'BADGE_DISABLED',
   'COLLECTION_CREATED', 'COLLECTION_DELETED', 'TOPIC_CREATED', 'TOPIC_DELETED', 'TOPIC_HIDDEN', 'TOPIC_RESTORED',
-  'WORD_DELETED', 'WORD_RESTORED', 'CARD_TEMPLATE_DEFAULT_CHANGED',
+  'WORD_CREATED', 'WORD_DELETED', 'WORD_RESTORED', 'CARD_TEMPLATE_DEFAULT_CHANGED',
 ]);
 
 /** Which strip question an entry answers. The backend applies the same rules to `kind=` (admin_audit_log_backend.md §5.3). */
@@ -82,7 +82,6 @@ export function targetPath(t: AuditTarget): string | null {
     case 'COLLECTION': return `/topics/${t.id}`;
     case 'TOPIC': return `/topics/${[...(t.parents ?? []), t.id].join('/')}`;
     case 'LEARNER': return `/learners/${t.id}`;
-    case 'SCAN_LABEL': return '/ai-scan';
     case 'CARD_TEMPLATE': return `/templates/${t.id}`;
     default: return null;
   }

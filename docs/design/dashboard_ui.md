@@ -1,5 +1,16 @@
 # Admin · Dashboard — Đặc tả màn hình
 
+> **Rev 4 · 2026-12-08 · Gộp Dashboard và Phân tích thành một màn** (thay §1 bên dưới; §2 quy tắc "Cần xử lý" giữ nguyên). Lý do: 8 số/biểu đồ có ở cả hai màn với khung thời gian khác nhau (người học mỗi ngày, Coin phát/tiêu theo ngày, tỉ lệ tiêu/phát, số dư TB/người tính hai công thức, bán chạy, kệ chưa ai mua, lỗi scan, nhãn chưa có từ); Dashboard dùng cùng lúc 4 khung cố định (hôm nay, 7, 14, 30 ngày). Báo cáo đầy đủ (audit, ma trận KEEP/MERGE/SIMPLIFY/MOVE/REMOVE, 3 phương án, trước/sau, QA): https://claude.ai/artifact/PrBAoCbfy94K67G6d6hD6b
+>
+> | Tầng | Nội dung | Theo kỳ? |
+> | :--- | :--- | :--- |
+> | 1 | **Cần xử lý** (11 quy tắc, `runChecks`) | Không (hôm nay / 7 ngày như cũ) |
+> | 2 | **Theo kỳ** 7 · 30 · 90 ngày, kèm một dòng nói kỳ áp dụng cho gì và không áp dụng cho gì | — |
+> | 3 | **5 chỉ số chính** (`HeadlineStrip`), mỗi ô mở ngăn của nó: Học trong kỳ (+ hôm nay) · Nhớ khi ôn · Quay lại ở tuần 1 (theo tuần đăng ký, ghi "không theo kỳ") · Coin tiêu/phát · Lượt scan + kết luận lỗi | Có, trừ tuần 1 |
+> | 4 | **Ngăn** `/dashboard/:tab`: **Học tập** (Người học mỗi ngày + Hôm nay; Hoạt động học + Nhớ khi ôn; Trạng thái thẻ, Độ chính xác, Chủ đề khó, Từ hay sai) · **Giữ chân** (cohort, còn học sau N tuần, chuỗi học kèm đang giữ chuỗi/Streak Freeze, nhóm cần chú ý) · **LiveOps** (Coin theo ngày + Cân bằng Coin; Nhiệm vụ hằng ngày = một bảng hoàn thành 7 ngày × Coin phát trong kỳ; Cửa hàng = Coin theo loại + hiệu quả vật phẩm + kệ chưa ai mua; Thay đổi gần đây) · **Scan** (lượt theo ngày + Hôm nay; phễu; độ tin cậy; thời gian và lỗi; nhãn chưa có từ) | Có; khối "Hôm nay" thì không |
+>
+> Mỗi số có một chỗ: tổng của kỳ nằm trên biểu đồ mà chúng cộng thành, không còn dải KPI thứ hai trong từng ngăn. Đã bỏ (trùng): biểu đồ 14 ngày của người học, Coin và scan; "Bán chạy 30 ngày"; kệ ảnh "chưa ai mua" thứ hai; "Lỗi scan 7 ngày"; "Nhãn chưa có từ 7 ngày"; "Tiêu / phát 7 ngày"; "Số dư TB/người" của overview; ô "Còn học ở tuần 4" và "Người học đã kích hoạt" (đã có trong bảng tuần và mẫu số); thanh trạng thái bán (thành một dòng meta). API, công thức và ngưỡng không đổi. Ngoại lệ so với rev 3: tỉ lệ tiêu/phát lên dải chỉ số, Coin phát/tiêu xuống ngăn LiveOps (vẫn một chỗ mỗi số, chờ PO xác nhận vị trí).
+
 > **Rev 2 · 2026-10-20 · Scope: MOCK** (khối "Cần xử lý" của Cửa hàng/Nhiệm vụ, trạng thái catalog và "Thay đổi gần đây" là **NOW**).
 > Hướng: **C · Bảng điều phối vận hành** (OQ-ADS-03). Nền tảng: [design.md](./design.md) rev 4 §3.7. Rev 2 (PD-ADS-21, chờ PO duyệt) giữ đủ mọi tầng, số liệu và 11 quy tắc; chỉ đổi cách trình bày:
 > - "Cần xử lý" là danh sách việc theo mức độ: mỗi dòng có dấu mức độ, khu vực, "dữ liệu mẫu" nếu quy tắc đọc số mẫu, tiêu đề, chi tiết và nút mở đúng màn. Không còn lưới thẻ viền trái.

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AlertCircle, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Button, PageHeader } from '../../components/ui';
+import { Button, PageHeader, toolbarControl } from '../../components/ui';
 import { useHiddenTopics, useSystemCollections, useTopics } from '../../domains/admin-content/queries';
 import type { ItemSummary } from '../../domains/admin-content/mappers';
 import type { CollectionDTO, SchemaAttributeGroupDTO, TopicDTO, TopicItemData } from '../../domains/admin-content/types';
@@ -62,17 +62,17 @@ export function TopicsPage({ rest }: { rest: string[] }) {
         </div>
       )}
 
-      {/* COLLECTIONS — system collections as tabs; actions apply to the selected one. */}
+      {/* COLLECTIONS — one picker, one row however many collections there are; actions apply to the selected one. */}
       {list.length > 0 && collection && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="tablist" aria-label="Collection hệ thống" className="inline-flex flex-wrap rounded-lg border border-border bg-surface p-0.5">
-            {list.map((c) => (
-              <button key={c.id} type="button" role="tab" aria-selected={c.id === collection.id} onClick={() => go(c)}
-                className={cn('h-8 rounded-md px-3 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info', c.id === collection.id ? 'bg-text text-white' : 'text-text-muted hover:text-text')}>
-                {c.name}{c.translation && <span className={cn('ml-1.5 text-xs font-normal', c.id === collection.id ? 'text-white/70' : 'text-text-light')}>{c.translation}</span>}
-              </button>
-            ))}
-          </div>
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-body font-medium text-text-muted sm:max-w-xl">
+            <span className="shrink-0">Collection</span>
+            <select className={cn(toolbarControl, 'min-w-0 flex-1 truncate')} value={collection.id}
+              onChange={(e) => go(list.find((c) => c.id === Number(e.target.value)) ?? null)}>
+              {list.map((c) => <option key={c.id} value={c.id}>{c.translation ? `${c.name} — ${c.translation}` : c.name}</option>)}
+            </select>
+            <span className="shrink-0 text-xs font-normal">{list.length} collection</span>
+          </label>
           <div className="flex gap-2">
             <Button size="sm" icon={<EyeOff />} onClick={() => setDialog({ kind: 'hidden' })}>Đã ẩn{hidden.data ? ` (${hidden.data.length})` : ''}</Button>
             <Button size="sm" icon={<Pencil />} onClick={() => setDialog({ kind: 'collection', collection })}>Đổi tên</Button>
