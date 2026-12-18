@@ -36,6 +36,7 @@ export function normalizeSchema(raw: Raw): SchemaDTO {
 
 /** The app's own role names (template-builder DEFAULT_SEMANTIC_ROLES). */
 export const ROLE_LABEL: Record<SemanticRole, string> = {
+  PART_OF_SPEECH: 'Từ loại',
   TARGET_WORD: 'Từ vựng chính', DEFINITION: 'Giải nghĩa', NATIVE_TRANSLATION: 'Bản dịch / Nghĩa',
   EXAMPLE_SENTENCE: 'Câu ví dụ', AUDIO: 'Âm thanh', IMAGE: 'Hình ảnh',
 };
