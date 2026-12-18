@@ -191,6 +191,7 @@ export function sampleValue(field: Pick<CardField, 'role' | 'attributeName' | 'l
   if (role === 'TARGET_WORD') return 'perseverance';
   if (role === 'DEFINITION') return 'Persistence in doing something despite difficulty or delay in achieving success.';
   if (role === 'NATIVE_TRANSLATION') return 'sự kiên trì, bền bỉ';
+  if (role === 'PART_OF_SPEECH') return 'noun';
   if (role === 'EXAMPLE_SENTENCE') return 'Through hard work and perseverance, she reached her goal.';
   if (role === 'AUDIO') return 'https://ssl.gstatic.com/dictionary/static/sounds/20200429/perseverance--_gb_1.mp3';
   if (role === 'IMAGE') return 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=500';

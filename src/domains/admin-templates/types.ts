@@ -7,7 +7,7 @@ import type { SchemaAttributeGroupDTO } from '../admin-content/types';
  * run on an in-memory draft behind VITE_ADMIN_TEMPLATES_FIXTURES until built (config.ts).
  * Never call PUT /api/schemas/{id} from the admin: it rebuilds attribute groups (orphanRemoval) and can drop item values.
  */
-export type SemanticRole = 'TARGET_WORD' | 'EXAMPLE_SENTENCE' | 'NATIVE_TRANSLATION' | 'DEFINITION' | 'AUDIO' | 'IMAGE';
+export type SemanticRole = 'TARGET_WORD' | 'EXAMPLE_SENTENCE' | 'NATIVE_TRANSLATION' | 'DEFINITION' | 'PART_OF_SPEECH' | 'AUDIO' | 'IMAGE';
 export type CardSide = 'FRONT' | 'BACK';
 export type ElementType = 'FIELD' | 'COLUMN_BREAK' | 'SECTION_BREAK';
 export type Alignment = 'LEFT' | 'CENTER' | 'RIGHT' | 'JUSTIFY';
