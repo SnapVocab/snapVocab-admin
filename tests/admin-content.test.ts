@@ -178,3 +178,11 @@ test('C10. content API errors read in Vietnamese with their numbers', () => {
   assert.match(contentErrorText(err('VERSION_CONFLICT', 409, { currentVersion: 4 }), 'Từ này'), /^Từ này vừa được sửa ở phiên khác/);
   assert.match(contentErrorText(err('WHATEVER', 403)), /ROLE_ADMIN/);
 });
+
+test('repeated Vietnamese translations stay separate in the editor and appear in the summary', () => {
+  const entry = { ...APPLE, translations: [...APPLE.translations, { langCode: 'vi', translation: 'trái táo' }] };
+  const draft = { ...emptyDraft(SCHEMA), translations: [{ translation: 'táo' }] };
+  const result = fillFromLookup(draft, entry).draft;
+  assert.deepEqual(result.translations, [{ translation: 'táo' }, { translation: 'quả táo' }, { translation: 'trái táo' }]);
+  assert.equal(itemSummary({ topicItemId: 1, createdAt: '', translations: result.translations }).translation, 'táo · quả táo · trái táo');
+});

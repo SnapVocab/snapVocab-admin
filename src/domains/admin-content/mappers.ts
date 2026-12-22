@@ -27,9 +27,9 @@ export function itemSummary(item: TopicItemData): ItemSummary {
     id: item.topicItemId,
     word: main.word ?? '—',
     phonetic: main.phonetic ?? null,
-    translation: main.translation ?? null,
+    translation: asRows(item.translations).map(row => row.translation).filter(filled).join(' · ') || main.translation || null,
     // Real system items keep the definition in main.meaning, an attribute outside DEFAULT_ENGLISH (see offSchemaFields).
-    meaning: meaning.meaning ?? main.meaning ?? null,
+    meaning: meaning.meaning ?? main.meaning ?? asRows(item.examples).find(row => filled(row.definition))?.definition ?? null,
     level: main.level ?? null,
     examples: asRows(item.examples).filter((r) => filled(r.content)).length,
     createdAt: item.createdAt,
@@ -180,7 +180,7 @@ export function draftFromItem(groups: SchemaAttributeGroupDTO[], item: TopicItem
 export function fillFromLookup(draft: ItemDraft, r: LookupResultDTO): { draft: ItemDraft; filledFields: string[] } {
   const next: ItemDraft = structuredClone(draft);
   const done: string[] = [];
-  const vi = viGloss(r).slice(0, 3).join(', ');
+  const vi = viGloss(r).filter(filled);
   const ipa = (r.pronunciations.find((p) => p.region?.toLowerCase().includes('us')) ?? r.pronunciations[0])?.ipa;
   const en = r.meanings.find((m) => m.definitionLang === 'en');
   const viDef = r.meanings.find((m) => m.definitionLang === 'vi');
@@ -192,11 +192,20 @@ export function fillFromLookup(draft: ItemDraft, r: LookupResultDTO): { draft: I
   };
   // Real items keep IPA as "/ˈsətʃ/", the Vietnamese gloss in main.translation and the English definition in meaning.meaning.
   set('main', 'phonetic', ipa ? `/${ipa.replace(/^[/[]|[/\]]$/g, '')}/` : null, 'Phiên âm');
-  set('main', 'translation', vi, 'Bản dịch');
+  if (next.translations) {
+    const existing = new Set(next.translations.map(row => row.translation?.trim()));
+    const missing = vi.filter(text => !existing.has(text));
+    if (missing.length) {
+      next.translations.push(...missing.map(translation => ({ translation })));
+      done.push('Bản dịch');
+    }
+  } else {
+    set('main', 'translation', vi.join('; '), 'Bản dịch');
+  }
   set('meaning', 'meaning', en?.definition, 'Giải nghĩa');
   set('main', 'definition_translation', viDef?.definition, 'Dịch định nghĩa');
   if (next.examples && next.examples.length === 0) {
-    const ex = r.meanings.map((m) => m.example).filter(filled).slice(0, 2) as string[];
+    const ex = r.meanings.map((m) => m.example).filter(filled) as string[];
     if (ex.length) {
       next.examples = ex.map((content) => ({ content, translation: '' }));
       done.push(`${ex.length} ví dụ`);
