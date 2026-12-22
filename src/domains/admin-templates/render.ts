@@ -218,6 +218,10 @@ export function resolveFieldValue(field: CardField, data: Data | null | undefine
       if (row && typeof row === 'object') value = getValueFromObject(row, attr);
     } else if (isObj(target)) value = getValueFromObject(target, attr);
   }
+  if (value === undefined && attr === 'translation' && (field.groupName === 'translations' || field.groupName === 'examples')) {
+    return field.groupName === 'translations' && instanceIndex === 0 && isObj(groups.main)
+      ? String(groups.main.translation ?? '') : '';
+  }
   if (value === undefined) {
     for (const g of Object.values(groups)) {
       if (repeatable || field.groupMultiple) {
@@ -261,6 +265,8 @@ export function sectionInstances(section: CardSection, data: Data | null | undef
   const groups = extractGroups(data);
   if (section.groupName && Array.isArray(groups[section.groupName])) return (groups[section.groupName] as unknown[]).length;
   for (const f of section.fields) if (f.groupName && Array.isArray(groups[f.groupName])) return (groups[f.groupName] as unknown[]).length;
+  if (section.groupName === 'translations') return isObj(groups.main) && groups.main.translation ? 1 : 0;
+  if (section.groupName === 'examples' && Array.isArray(groups.translations)) return 0;
   for (const g of Object.values(groups)) {
     if (Array.isArray(g) && g.length > 0 && section.fields.some((f) => g.some((row) => row && typeof row === 'object' && getValueFromObject(row, f.attributeName) !== undefined))) return g.length;
   }
